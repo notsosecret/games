@@ -432,10 +432,24 @@ let noteT; function note(s) { $('note').textContent = s; $('note').classList.tog
 // ---------------------------------------------------------------- sound
 const sfx = (() => {
   let ac, out, o1, o2, eg, lp, ng, nf, on = store.get('sound') !== false;
+  // iPhones mute web audio when the ring switch is on silent unless the page asks for media playback.
+  let silent;
+  function claim() {
+    if (navigator.audioSession) { try { navigator.audioSession.type = on ? 'playback' : 'ambient'; } catch { /* unsupported type */ } return; }
+    if (!/iP(hone|ad|od)/.test(navigator.userAgent)) return;
+    if (!silent) { // older iOS: a silent looping media element has the same effect
+      const n = 4000, d = new DataView(new ArrayBuffer(44 + n)), w = (o, t) => [...t].forEach((c, i) => d.setUint8(o + i, c.charCodeAt(0)));
+      w(0, 'RIFF'); d.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, 8000, true); d.setUint32(28, 8000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); w(36, 'data'); d.setUint32(40, n, true);
+      for (let i = 0; i < n; i++) d.setUint8(44 + i, 128);
+      silent = new Audio(URL.createObjectURL(new Blob([d.buffer], { type: 'audio/wav' }))); silent.loop = true; silent.setAttribute('playsinline', '');
+    }
+    if (on) silent.play().catch(() => {}); else silent.pause();
+  }
   function init() {
+    claim();
     if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
-    ac = new A(); out = ac.createGain(); out.gain.value = on ? 0.5 : 0; out.connect(ac.destination);
+    ac = new A(); out = ac.createGain(); out.gain.value = on ? 0.9 : 0; const cap = ac.createDynamicsCompressor(); cap.threshold.value = -14; cap.ratio.value = 8; out.connect(cap); cap.connect(ac.destination);
     eg = ac.createGain(); eg.gain.value = 0; lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600; lp.connect(eg); eg.connect(out);
     o1 = ac.createOscillator(); o1.type = 'sawtooth'; o2 = ac.createOscillator(); o2.type = 'square'; const m = ac.createGain(); m.gain.value = 0.4;
     o1.connect(lp); o2.connect(m); m.connect(lp); o1.start(); o2.start();
@@ -445,14 +459,16 @@ const sfx = (() => {
   }
   const tone = (f, t, type = 'square', v = 0.2, to = f, at = 0) => { if (!ac) return; const o = ac.createOscillator(), a = ac.createGain(), s = ac.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(to, s + t); a.gain.setValueAtTime(v, s); a.gain.exponentialRampToValueAtTime(0.001, s + t); o.connect(a); a.connect(out); o.start(s); o.stop(s + t); };
   return {
-    init, get on() { return on; },
-    toggle() { on = !on; store.set('sound', on); init(); if (out) out.gain.value = on ? 0.5 : 0; },
+    init, get on() { return on; }, wake() { if (ac && on && !document.hidden && ac.state !== 'running') init(); },
+    hush() { if (ac) ac.suspend().catch(() => {}); if (silent) silent.pause(); },
+    toggle() { on = !on; store.set('sound', on); init(); if (out) out.gain.value = on ? 0.9 : 0; },
     beep: (f, t) => tone(f, t), bump: v => { tone(120, 0.22, 'triangle', 0.5 * v + 0.2, 40); tone(300, 0.08, 'sawtooth', 0.2, 80); }, whoosh: () => tone(160, 0.5, 'sawtooth', 0.12, 900),
     fanfare: p => (p === 1 ? [523, 659, 784, 1047] : [392, 523]).forEach((f, i) => tone(f, 0.35, 'triangle', 0.35, f, i * 0.14)),
     engine() {
       if (!ac) return; const t = ac.currentTime, live = screen === 'race' && !demo, sp = me.v / VMAX, gear = Math.min(4, Math.floor(sp * 5)), rev = count > 0 ? 0.25 + 0.2 * Math.abs(Math.sin(count * 4)) : 0.35 + (sp * 5 - gear) * 0.5 + gear * 0.07;
-      const f = 45 + rev * 120; o1.frequency.setTargetAtTime(f, t, 0.04); o2.frequency.setTargetAtTime(f / 2, t, 0.04); lp.frequency.setTargetAtTime(350 + rev * 1100 + (me.boosting ? 900 : 0), t, 0.05);
-      eg.gain.setTargetAtTime(live ? 0.13 : 0, t, 0.06);
+      const f = 70 + rev * 170; // phone speakers lose most of what is below 300 Hz, so keep the harmonics
+      o1.frequency.setTargetAtTime(f, t, 0.04); o2.frequency.setTargetAtTime(f / 2, t, 0.04); lp.frequency.setTargetAtTime(900 + rev * 2400 + (me.boosting ? 1200 : 0), t, 0.05);
+      eg.gain.setTargetAtTime(live ? 0.24 : 0, t, 0.06);
       const skid = Math.abs(me.steer) > 0.9 && sp > 0.8 ? 0.05 : 0; nf.frequency.setTargetAtTime(me.off ? 350 : 1500, t, 0.05); ng.gain.setTargetAtTime(live ? (me.off ? 0.3 * Math.min(1, sp * 3) : me.boosting ? 0.14 : skid) : 0, t, 0.06);
     },
   };
@@ -519,7 +535,9 @@ const keys = v => document.body.classList.toggle('keys', v);
 keys(matchMedia('(hover: hover) and (pointer: fine)').matches);
 addEventListener('pointerdown', e => { if (e.pointerType === 'touch') keys(false); });
 addEventListener('blur', release);
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); sfx.hush(); } });
+// iOS suspends audio after calls, app switches and locks; the next tap brings it back.
+for (const t of ['touchend', 'click', 'keydown']) addEventListener(t, () => sfx.wake(), { capture: true, passive: true });
 
 // ---------------------------------------------------------------- loop
 let last = 0, slow = 0;
