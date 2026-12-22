@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Hollowpyre</title>
+<meta name="description" content="A dark action RPG for phones and desktop browsers: three heroes, random dungeons, loot and bosses.">
+<meta name="theme-color" content="#0b0706">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hollowpyre">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="modulepreload" href="../drift/lib/three.min.js">
+<link rel="preload" href="fonts/grenze-gotisch-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body data-screen="load">
+<canvas id="view" aria-label="The dungeon seen from above"></canvas>
+<canvas id="over" aria-hidden="true"></canvas>
+<div id="shade" aria-hidden="true"></div><div id="blood" aria-hidden="true"></div>
+
+<div id="hud">
+  <div id="vitals">
+    <div class="orb life"><i id="h-life"></i><b id="h-lifet"></b></div>
+    <div class="orb spirit"><i id="h-spirit"></i></div>
+    <div id="who"><b id="h-lv"></b><span id="h-gold"></span><div class="xp"><i id="h-xp"></i></div></div>
+  </div>
+  <div id="buffs"></div>
+  <div id="corner"><canvas id="mini" width="220" height="220" role="button" aria-label="Map"></canvas><button id="b-bag" aria-label="Hero and bag"><svg viewBox="0 0 24 24"><path d="M8 7V5a4 4 0 0 1 8 0v2h3l2 14H3L5 7zm2 0h4V5a2 2 0 0 0-4 0zM9 12v3h6v-3z" fill-rule="evenodd"/></svg><em id="badge"></em></button><button id="b-pause" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 5h16v3H4zM4 10.5h16v3H4zM4 16h16v3H4z"/></svg></button></div>
+  <div id="bossbar"><b id="bb-n"></b><div><i id="bb-f"></i></div></div>
+  <div id="banner" role="status"><b></b><span></span></div>
+  <div id="find"></div>
+  <div id="note" role="status"></div>
+  <button id="b-use" class="go"></button>
+  <canvas id="bigmap" width="920" height="920" aria-hidden="true"></canvas>
+  <div id="stick"><i></i></div>
+  <div id="pads">
+    <button id="b-s0" class="sk"></button><button id="b-s1" class="sk"></button><button id="b-s2" class="sk"></button>
+    <button id="b-dodge" class="sk" aria-label="Dodge"><svg viewBox="0 0 24 24"><path d="M3 6l6 6-6 6h4l6-6-6-6zM11 6l6 6-6 6h4l6-6-6-6z"/></svg><u></u><kbd>Space</kbd></button>
+    <button id="b-pot" class="sk" aria-label="Health potion"><svg viewBox="0 0 24 24"><path fill="#ff6358" d="M9 2h6v2h-1v4l5 7a7 6.5 0 0 1-14 0l5-7V4H9z"/></svg><em id="h-pot"></em><u></u><kbd>Q</kbd></button>
+    <button id="b-atk" aria-label="Attack"><svg viewBox="0 0 24 24" id="i-atk"><path/></svg></button>
+  </div>
+</div>
+
+<main id="menu" class="screen"><div class="sheet scroll">
+  <h1>Hollowpyre</h1>
+  <p class="lead">The last pyre is dying, and the dead are getting up. Go down and take back the fire.</p>
+  <div id="heroes" role="radiogroup" aria-label="Hero"></div>
+  <p id="about"></p>
+  <div class="row"><button id="b-play" class="go"></button><button id="b-new" class="alt">Start over</button></div>
+  <p class="how touch-only">Slide your left thumb to move. Hold the big button to fight; it aims for you.</p>
+  <p class="how key-only">Hold the left mouse button to walk and strike, or move with WASD. Skills on 1, 2, 3. Space dodges, Q drinks, I opens your bag.</p>
+  <div class="links"><button id="b-sound" class="link"></button><a href="../">Switchback</a><a href="../drift/">Opposite Lock</a></div>
+</div></main>
+
+<section id="panel" class="screen" aria-label="Hero"><div class="book">
+  <nav id="tabs"></nav><button id="b-close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 3l7 7 7-7 2 2-7 7 7 7-2 2-7-7-7 7-2-2 7-7-7-7z"/></svg></button>
+  <div id="page" class="scroll"></div><div id="card"></div>
+</div></section>
+
+<section id="fell" class="screen"><div class="slab"><h2>You have fallen</h2><p id="fell-t"></p><button id="b-rise" class="go">Rise again</button><button id="b-leave" class="alt">Back to the pyre</button></div></section>
+<section id="won" class="screen"><div class="slab"><h2>The pyre burns again</h2><p>Vhargul is ash, and the fire he stole is yours. But the stairs keep going down, and something below has noticed the light.</p><button id="b-deep" class="go">Keep descending</button></div></section>
+<noscript>This game needs JavaScript.</noscript>
+<script type="module" src="game.js?v=1"></script>
+</body>
+</html>

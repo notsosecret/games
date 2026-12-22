@@ -29,3 +29,15 @@ A top-down 3D drift simulator in `drift/`. Play: https://notsosecret.github.io/r
 - `lib/three.min.js`: a trimmed bundle of three.js r188 (MIT)
 
 Keyboard: arrows or WASD to drive, Space for the handbrake, R to restart, Esc to pause.
+
+# Hollowpyre
+
+A Diablo-style action RPG in `hollowpyre/`: three heroes, random dungeons, loot and three bosses. Play: https://notsosecret.github.io/racing-game/hollowpyre/
+
+- `game.js`: simulation, combat, monsters, input and the frame loop
+- `dungeon.js`: floor generation, stone textures and static geometry
+- `items.js`: classes, loot tables, stats and saves (localStorage)
+- `models.js`, `fx.js`, `audio.js`, `ui.js`: characters, effects, synthesised sound, and HUD and menus
+- It shares `drift/lib/three.min.js` with Opposite Lock. The Grenze fonts are under the SIL Open Font License (`hollowpyre/fonts/OFL.txt`)
+
+Keyboard and mouse: hold the left button to walk and strike, or WASD to move and J to attack. 1, 2, 3 for skills, Space to dodge, Q for a potion, E to use, I for the bag, M for the map.
