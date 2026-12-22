@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Opposite Lock</title>
+<meta name="description" content="A top-down 3D drift simulator for phones and desktop browsers.">
+<meta name="theme-color" content="#0b1722">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Opposite Lock">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="modulepreload" href="lib/three.min.js">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="load">
+<canvas id="view" aria-label="Drift course seen from above"></canvas>
+<div id="shade" aria-hidden="true"></div>
+
+<div id="hud" aria-hidden="true">
+  <div class="score"><b id="h-score">0</b><span>points</span></div>
+  <div class="time" id="h-timebox"><b id="h-time">1:30</b></div>
+  <button id="b-pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+  <div id="chain"><b id="c-pts"></b><span id="c-info"></span><i><u id="c-bar"></u></i></div>
+  <div class="speed"><b id="h-speed">0</b> km/h</div>
+</div>
+<div id="note" role="status"></div>
+<div id="count" aria-hidden="true"></div>
+
+<div id="touch">
+  <div id="pad" aria-label="Steering"><svg viewBox="0 0 24 24"><path d="M16 4v16L5 12z"/></svg><i id="knob"></i><svg viewBox="0 0 24 24"><path d="M8 4v16l11-8z"/></svg></div>
+  <div class="pedals"><button id="b-brake">Brake</button><button id="b-hand">Hand-<br>brake</button><button id="b-gas">Gas</button></div>
+</div>
+
+<main id="menu" class="screen">
+  <div class="sheet">
+    <h1>Opposite Lock</h1>
+    <p class="lead">Slide sideways, hold the angle, link the corners.</p>
+    <div id="courses" role="radiogroup" aria-label="Course"></div>
+    <div class="row"><span id="paint-name"></span><div id="paints" role="radiogroup" aria-label="Paint"></div></div>
+    <div class="go-row"><button id="b-start" class="go">90 second run</button><button id="b-free" class="alt">Free practice</button></div>
+    <div class="opts">
+      <label><input type="checkbox" id="o-help"><span>Steering help</span></label>
+      <label class="touch-only"><input type="checkbox" id="o-auto"><span>Automatic gas</span></label>
+      <label><input type="checkbox" id="o-sound"><span>Sound</span></label>
+    </div>
+    <p class="how touch-only">Steer into the corner with the gas held down. If the tail won't step out, tap the handbrake.</p>
+    <p class="how key-only">Arrow keys or WASD to drive, Space for the handbrake, R to restart, Esc to pause.</p>
+    <a href="../">Play Switchback instead</a>
+  </div>
+</main>
+
+<section id="pause" class="screen" aria-label="Paused"><div class="sheet small"><h2>Paused</h2><button id="b-resume" class="go">Resume</button><button id="b-restart" class="alt">Start again</button><button id="b-quit" class="alt">Back to menu</button></div></section>
+<section id="result" class="screen" aria-label="Result"><div class="sheet small">
+  <h2 id="r-title"></h2><p id="r-line"></p><b id="r-score"></b>
+  <dl><div><dt>Best chain</dt><dd id="r-chain"></dd></div><div><dt>Longest drift</dt><dd id="r-long"></dd></div><div><dt>Clipping points</dt><dd id="r-clips"></dd></div><div><dt>Your record</dt><dd id="r-best"></dd></div></dl>
+  <button id="b-again" class="go">Run it again</button><button id="b-menu" class="alt">Back to menu</button></div></section>
+<section id="fail" class="screen"><div class="sheet small"><h2>3D is off</h2><p>This game needs WebGL 2, which this browser isn't offering. Try an up-to-date Safari or Chrome.</p><a href="../">Play Switchback instead</a></div></section>
+<script type="module" src="main.js"></script>
+</body>
+</html>

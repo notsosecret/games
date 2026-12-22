@@ -57,7 +57,7 @@ h1{font-size:clamp(58px,17vw,112px);line-height:.82;letter-spacing:-.02em}
 .go{display:block;width:100%;background:var(--red);color:#fff;font-size:27px;padding:13px;border-radius:14px}
 .go:active,.alt:active{transform:translateY(2px)}
 .how{font-size:17px;margin-top:10px}
-.text-btn{text-decoration:underline;text-underline-offset:4px;min-height:44px;padding:0}
+.text-btn{color:inherit;display:inline-block;line-height:44px;margin-right:18px;text-decoration:underline;text-underline-offset:4px;min-height:44px;padding:0}
 #pause,#result{background:#10262b99}
 .panel{max-width:380px;background:var(--paper);color:var(--ink);border-radius:20px;padding:24px;display:grid;gap:10px}
 .panel h2{font-size:52px;line-height:.9}
