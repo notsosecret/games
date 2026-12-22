@@ -5,10 +5,11 @@ import { buildWorld } from './world.js';
 import { buildCar, PAINTS } from './model.js';
 import { Puffs, Marks } from './fx.js';
 import * as snd from './audio.js';
+const Tilt = window.Tilt;
 
 const $ = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem('oppositelock.' + k)); return v === null ? d : v; } catch { return d; } }, set(k, v) { try { localStorage.setItem('oppositelock.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
-const RUN = 90, FOV = 40, opt = { help: store.get('help', true), auto: store.get('auto', false), sound: store.get('sound', true) };
+const RUN = 90, FOV = 40, opt = { help: store.get('help', true), auto: store.get('auto', false), tilt: store.get('tilt', false), sound: store.get('sound', true) };
 let picked = clamp(store.get('course', 0) | 0, 0, 1), paint = clamp(store.get('paint', 0) | 0, 0, PAINTS.length - 1);
 
 let renderer;
@@ -40,6 +41,7 @@ function place(kind) {
 }
 
 // ---------------------------------------------------------------- scoring
+const tilting = () => opt.tilt && !document.body.classList.contains('keys');
 const run = {}, mult = () => 1 + Math.min(4, Math.floor(run.time / 2.5)), num = n => Math.round(n).toLocaleString('en-US');
 function judge(dt) {
   const p = car.at.p, S = Math.sin(car.h), C = Math.cos(car.h), along = (car.vx * S + car.vy * C) * p.tx + (car.vx * C - car.vy * S) * p.tz, deg = Math.abs(car.beta) * 57.3;
@@ -80,7 +82,7 @@ function step(dt) {
   clock += dt;
   if (mode === 'demo') Object.assign(drive, pilot(car, course, 1));
   else {
-    const aim = clamp(input.right - input.left + input.pad, -1, 1), rate = input.pad ? 14 : 6; drive.steer += clamp(aim - drive.steer, -rate * dt, rate * dt);
+    const lean = tilting() ? Tilt.value : 0, aim = clamp(input.right - input.left + input.pad + lean, -1, 1), rate = input.pad || lean ? 14 : 6; drive.steer += clamp(aim - drive.steer, -rate * dt, rate * dt);
     const lock = run.count > 0 || run.over; drive.brake = lock ? 1 : input.brake; drive.hand = input.hand; drive.gas = lock ? 0 : input.brake ? 0 : opt.auto && !document.body.classList.contains('keys') ? 1 : input.up;
     if (run.count > 0) { const a = Math.ceil(run.count); run.count -= dt; const b = Math.ceil(run.count); if (a !== b || $('count').textContent === '') { if (b > 0 && b < 4) { $('count').textContent = b; snd.tone(440, 0.15); } else if (b <= 0) { $('count').textContent = 'Go'; snd.tone(880, 0.4); setTimeout(() => { if ($('count').textContent === 'Go') $('count').textContent = ''; }, 700); } } car.vx = car.vy = car.r = 0; return; }
   }
@@ -102,13 +104,22 @@ function draw(dt) {
 }
 let hudT = 0;
 function hud(now) {
-  if (now - hudT < 60) return; hudT = now; $('h-score').textContent = num(run.score); $('h-speed').textContent = Math.round(car.speed * 3.6); $('h-timebox').className = 'time' + (mode === 'free' ? ' off' : run.left < 10 ? ' low' : ''); const s = Math.ceil(run.left); $('h-time').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  if (now - hudT < 60) return; hudT = now; $('h-score').textContent = num(run.score); if (opt.tilt) $('t-dot').style.transform = `translateX(${(Tilt.value * 79).toFixed(1)}px)`; $('h-speed').textContent = Math.round(car.speed * 3.6); $('h-timebox').className = 'time' + (mode === 'free' ? ' off' : run.left < 10 ? ' low' : ''); const s = Math.ceil(run.left); $('h-time').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   if (run.chain > 30) { $('chain').className = 'on'; $('c-pts').textContent = num(run.chain); $('c-info').textContent = `×${mult()}  ${Math.round(Math.abs(car.beta) * 57.3)}°`; $('c-bar').style.transform = `scaleX(${clamp(1 - run.idle / 1.1, 0, 1)})`; } else if ($('chain').className === 'on lost' && clock - run.lostAt > 1.2) $('chain').className = '';
 }
 
 // ---------------------------------------------------------------- interface
-function show(s) { screen = s; document.body.dataset.screen = s; if (s !== 'run') release(); if (s === 'menu') menu(); }
-function start(kind) { snd.init(); place(kind); show('run'); if (kind === 'free') note('No clock, no pressure'); }
+function show(s) { screen = s; document.body.dataset.screen = s; if (s !== 'run') release(); if (s === 'menu') menu(); Tilt.awake(s === 'run' && tilting()); }
+// Turns the sensor on. Browsers only allow the permission prompt straight after a tap.
+async function setTilt(v) {
+  $('tilt-msg').textContent = ''; const r = v ? await Tilt.enable() : (Tilt.disable(), 'off');
+  opt.tilt = r === 'ok'; $('o-tilt').checked = opt.tilt; store.set('tilt', opt.tilt); document.body.classList.toggle('tilt', opt.tilt); if (Tilt.why[r]) $('tilt-msg').textContent = Tilt.why[r];
+}
+let asking = false;
+async function start(kind) {
+  if (asking) return; snd.init();
+  if (tilting() && !Tilt.on) { asking = true; await setTilt(true); asking = false; if (!opt.tilt) return; } // stay on the menu and say why
+  place(kind); show('run'); if (kind === 'free') note('No clock, no pressure'); }
 function menu() {
   const box = $('courses'); box.textContent = '';
   COURSES.forEach((d, i) => {
@@ -121,6 +132,7 @@ function menu() {
   PAINTS.forEach(([name, hue], i) => { const b = document.createElement('button'), c = document.createElement('i'); b.className = 'paint'; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', name); b.setAttribute('aria-checked', i === paint); c.style.background = hue; b.append(c); b.onclick = () => { paint = i; store.set('paint', i); dress(); [...row.children].forEach((e, j) => e.setAttribute('aria-checked', j === i)); $('paint-name').textContent = name; }; row.append(b); });
 }
 for (const [id, k] of [['o-help', 'help'], ['o-auto', 'auto'], ['o-sound', 'sound']]) { $(id).checked = opt[k]; $(id).onchange = e => { opt[k] = e.target.checked; store.set(k, opt[k]); if (k === 'sound') { snd.init(); snd.setOn(opt.sound); } document.body.classList.toggle('auto', opt.auto); }; }
+$('o-tilt').checked = opt.tilt; $('o-tilt').onchange = e => setTilt(e.target.checked); document.body.classList.toggle('tilt', opt.tilt);
 document.body.classList.toggle('auto', opt.auto); snd.setOn(opt.sound);
 const pause = () => { if (screen === 'run' && !run.over) show('pause'); }, home = () => { place('demo'); show('menu'); }, resume = () => { snd.init(); show('run'); };
 for (const [id, f] of [['b-start', () => start('run')], ['b-free', () => start('free')], ['b-pause', pause], ['b-resume', resume], ['b-restart', () => start(mode)], ['b-quit', home], ['b-again', () => start('run')], ['b-menu', home]]) $(id).onclick = f;

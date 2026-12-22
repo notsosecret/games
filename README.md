@@ -6,7 +6,7 @@ Play: https://notsosecret.github.io/racing-game/
 
 | | Touch | Keyboard |
 |---|---|---|
-| Steer | Slide on the left pad | ← → or A D |
+| Steer | Slide on the left pad, or lean the phone with tilt steering on | ← → or A D |
 | Brake | Brake button | ↓ or S |
 | Boost | Boost button | Space |
 | Pause | Pause button | Esc or P |
@@ -16,6 +16,8 @@ The throttle is automatic. Drive close behind a rival to fill the boost meter fa
 To run it locally: `python3 -m http.server`, then open http://localhost:8000.
 
 Tracks are lists of corners and hills near the top of `game.js`. The Barlow Condensed font is under the SIL Open Font License (`fonts/OFL.txt`).
+
+`tilt.js` is the tilt steering used by both games.
 
 # Opposite Lock
 

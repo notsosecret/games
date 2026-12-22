@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body data-screen="menu">
 <canvas id="view" aria-label="Race view"></canvas>
@@ -34,6 +34,7 @@
 
 <div id="touch">
   <div id="pad" aria-label="Steering"><svg viewBox="0 0 24 24"><path d="M16 4v16L5 12z"/></svg><i id="knob"></i><svg viewBox="0 0 24 24"><path d="M8 4v16l11-8z"/></svg></div>
+  <div class="tiltbar" aria-hidden="true"><i id="t-dot"></i></div>
   <div class="pedals">
     <button id="b-brake">Brake</button>
     <button id="b-boost"><span>Boost</span></button>
@@ -46,9 +47,11 @@
     <p class="lead">Three laps, eight cars, and you start last.</p>
     <div id="tracks" role="radiogroup" aria-label="Track"></div>
     <button id="b-start" class="go">Start race</button>
-    <p class="how touch-only">Slide on the left pad to steer. The throttle is automatic.</p>
+    <p class="how touch-only"><span class="pad-only">Slide on the left pad to steer.</span><span class="tilt-only">Lean the phone left or right to steer.</span> The throttle is automatic.</p>
+    <p id="tilt-msg" role="status"></p>
     <p class="how key-only">Steer with ← →, brake with ↓, boost with Space, pause with Esc.</p>
     <p class="how">Sit close behind a rival to fill your boost faster.</p>
+    <button id="b-tilt" class="text-btn touch-only"></button>
     <button id="b-sound" class="text-btn"></button>
     <a class="text-btn" href="drift/">Play Opposite Lock, the drift game</a>
   </div>
@@ -73,6 +76,7 @@
     <button id="b-menu" class="alt">Back to tracks</button>
   </div>
 </section>
-<script src="game.js?v=2"></script>
+<script src="tilt.js"></script>
+<script src="game.js?v=3"></script>
 </body>
 </html>

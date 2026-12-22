@@ -344,7 +344,7 @@ function driveAI(c, dt) {
 
 function driveMe(dt) {
   const s = track.segs[mod(Math.floor(me.d / SEG), track.N)], sp = me.v / VMAX;
-  const aim = clamp(input.right - input.left + input.pad, -1, 1);
+  const aim = clamp(input.right - input.left + input.pad + (tilting() ? Tilt.value : 0), -1, 1);
   me.steer += (aim - me.steer) * Math.min(1, dt * (aim ? 9 : 13));
   me.lean += (clamp(me.steer * 0.8 + s.curve * 0.045, -1, 1) - me.lean) * Math.min(1, dt * 9);
   const slide = Math.min(1, sp * 1.7);
@@ -478,6 +478,7 @@ const sfx = (() => {
 const stripCv = $('strip'), sg = stripCv.getContext('2d'); let hudT = 0;
 function hud(now) {
   $('b-boost').style.setProperty('--f', me.boost.toFixed(3)); $('b-boost').classList.toggle('ready', me.boost > 0.12); $('h-boost').style.transform = `scaleX(${me.boost})`;
+  if (tilt) $('t-dot').style.transform = `translateX(${(Tilt.value * 49).toFixed(1)}px)`;
   if (now - hudT < 80) return; hudT = now;
   $('h-pos').textContent = place(); $('h-lap').textContent = `Lap ${clamp(me.lap, 1, LAPS)}/${LAPS}`;
   const t = me.done || clock; $('h-time').textContent = `${Math.floor(t / 60)}:${(Math.floor(t % 60 * 10) / 10).toFixed(1).padStart(4, '0')}`; $('h-speed').textContent = Math.round(me.v / VMAX * 280);
@@ -486,8 +487,20 @@ function hud(now) {
   sg.fillStyle = '#f6f1e4'; for (let i = 1; i < LAPS; i++) sg.fillRect(i * w / LAPS - 1, 3, 2, 8);
   for (const c of [...cars].sort((a, b) => (a === me) - (b === me))) { const x = 7 + clamp(c.d / (LAPS * track.len), 0, 1) * (w - 14), m = c === me; blob(sg, '#10262b', x, 7, m ? 7 : 4.5); blob(sg, m ? '#e2412b' : RIVALS[c.art][0], x, 7, m ? 5.5 : 3.5); }
 }
-function show(s) { screen = s; document.body.dataset.screen = s; if (s !== 'race') release(); if (s === 'menu') renderTracks(); }
-function start(no) { picked = no; store.set('track', no); sfx.init(); setup(no, false); note(''); show('race'); }
+let tilt = store.get('tilt') === true;
+const tilting = () => tilt && !document.body.classList.contains('keys');
+// Turns the sensor on. Browsers only allow the permission prompt straight after a tap.
+async function setTilt(v) {
+  $('tilt-msg').textContent = ''; const r = v ? await Tilt.enable() : (Tilt.disable(), 'off');
+  tilt = r === 'ok'; store.set('tilt', tilt); tiltLabel(); if (Tilt.why[r]) $('tilt-msg').textContent = Tilt.why[r];
+}
+function tiltLabel() { document.body.classList.toggle('tilt', tilt); $('b-tilt').textContent = tilt ? 'Turn tilt steering off' : 'Turn tilt steering on'; }
+let asking = false;
+function show(s) { screen = s; document.body.dataset.screen = s; Tilt.awake(s === 'race' && tilting()); if (s !== 'race') release(); if (s === 'menu') renderTracks(); }
+async function start(no) {
+  if (asking) return; sfx.init();
+  if (tilting() && !Tilt.on) { asking = true; await setTilt(true); asking = false; if (!tilt) return; } // stay on the menu and say why
+  picked = no; store.set('track', no); setup(no, false); note(''); show('race'); }
 function toMenu() { $('lights').className = ''; note(''); setup(picked, true); show('menu'); }
 function pause() { if (screen === 'race' && !me.done) show('pause'); }
 function thumb(c, def, no) {
@@ -506,6 +519,7 @@ function renderTracks() {
   $('b-sound').textContent = sfx.on ? 'Turn sound off' : 'Turn sound on';
 }
 const tap = (id, f) => { $(id).onclick = f; };
+tap('b-tilt', () => setTilt(!tilt)); tiltLabel();
 tap('b-start', () => start(picked)); tap('b-pause', pause); tap('b-resume', () => { sfx.init(); show('race'); }); tap('b-restart', () => start(picked)); tap('b-quit', toMenu);
 tap('b-again', () => start(picked)); tap('b-next', () => start((picked + 1) % TRACKS.length)); tap('b-menu', toMenu); tap('b-sound', () => { sfx.toggle(); $('b-sound').textContent = sfx.on ? 'Turn sound off' : 'Turn sound on'; });
 
@@ -553,6 +567,6 @@ function frame(now) {
 picked = clamp(store.get('track') | 0, 0, TRACKS.length - 1);
 resize(); toMenu();
 if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('italic 800 20px Barlow'), document.fonts.load('600 20px Barlow')]).then(paintSigns, () => {});
-if (location.hash === '#test') window.game = { input, advance, draw, hud, start, get me() { return me; }, get cars() { return cars; }, get track() { return track; }, get clock() { return clock; }, place, SEG, VMAX, freeze() { screen = 'pause'; }, thaw() { screen = 'race'; } };
+if (location.hash === '#test') window.game = { input,  advance, draw, hud, start, get me() { return me; }, get cars() { return cars; }, get track() { return track; }, get clock() { return clock; }, place, SEG, VMAX, freeze() { screen = 'pause'; }, thaw() { screen = 'race'; } };
 requestAnimationFrame(t => { last = t; frame(t); });
 })();
