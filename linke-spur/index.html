@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preload" href="fonts/schild-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body data-screen="load">
 <canvas id="view" aria-label="View of the road"></canvas>
@@ -35,6 +35,7 @@
   <header><h1>Linke Spur</h1><p>Salzburg to Munich on the real A8</p></header>
   <button id="b-cont" class="alt" hidden></button>
   <label class="field"><span>Start from</span><select id="from"></select></label>
+  <button id="b-map" class="alt">Choose on the map</button>
   <button id="b-start" class="go">Drive</button>
   <section><h2>Car</h2><div id="g-car" class="cars" role="radiogroup" aria-label="Car"></div></section>
   <section><h2>Conditions</h2><div id="g-look" class="seg" role="radiogroup" aria-label="Conditions"></div></section>
@@ -53,11 +54,15 @@
   <a href="../">All games</a>
 </div></main>
 
-<section id="pause" class="screen" aria-label="Paused"><div class="sheet small"><h2>Paused</h2><p id="p-where"></p><button id="b-resume" class="go">Resume</button><a id="b-street" class="alt" target="_blank" rel="noopener">See this spot in Street View</a><button id="b-quit" class="alt">Menu</button></div></section>
+<section id="pause" class="screen" aria-label="Paused"><div class="sheet small"><h2>Paused</h2><p id="p-where"></p><button id="b-resume" class="go">Resume</button><a id="b-street" class="alt" target="_blank" rel="noopener">See this spot in Street View</a><button id="b-skip" class="alt">Map: skip to another place</button><button id="b-quit" class="alt">Menu</button></div></section>
+<section id="map" class="screen" aria-label="Map"><div class="sheet"><h2>Where do you want to drive?</h2>
+  <div id="map-view"><div id="map-in"><canvas id="map-pic"></canvas><svg id="map-svg" aria-hidden="true"></svg><i id="map-now" hidden></i><i id="map-pin"></i></div></div>
+  <input id="map-range" type="range" min="60" step="100" aria-label="Place on the route, from Salzburg to Munich"><p id="map-where" role="status"></p>
+  <div class="two"><button id="b-back" class="alt">Back</button><button id="b-here" class="go">Drive from here</button></div></div></section>
 <section id="result" class="screen" aria-label="Result"><div class="sheet small"><h2 id="r-title"></h2><p id="r-line"></p><dl><div><dt>Distance</dt><dd id="r-dist"></dd></div><div><dt>Time</dt><dd id="r-time"></dd></div><div><dt>Average</dt><dd id="r-avg"></dd></div><div><dt>Top speed</dt><dd id="r-top"></dd></div><div><dt>Fines</dt><dd id="r-fines"></dd></div><div><dt>Crashes</dt><dd id="r-crash"></dd></div></dl><button id="b-on" class="go">Back onto the A8</button><button id="b-menu" class="alt">Menu</button></div></section>
 <section id="fail" class="screen"><div class="sheet small"><h2>3D is off</h2><p>This game needs WebGL 2. Try an up-to-date Safari or Chrome.</p><a href="../">All games</a></div></section>
 <script src="../tilt.js"></script>
 <script src="../engine/engine.js"></script>
-<script type="module" src="main.js?v=1"></script>
+<script type="module" src="main.js?v=2"></script>
 </body>
 </html>

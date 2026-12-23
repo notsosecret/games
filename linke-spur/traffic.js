@@ -1,6 +1,6 @@
 // Everyone else on the road. They follow the car in front (intelligent driver model), overtake on the left and move back right.
 import { G, frame, at, put, bend, lanesAt, limitAt, clamp, lerp, rng } from './geo.js?v=1';
-import { SIZE } from './cars.js?v=1';
+import { SIZE } from './cars.js?v=2';
 const LW = 3.75, KINDS = ['sedan', 'estate', 'hatch', 'suv', 'coupe', 'van', 'truck', 'coach'], COL = [[0.55, 0.56, 0.57], [0.5, 0.51, 0.53], [0.016, 0.017, 0.02], [0.02, 0.02, 0.024], [0.62, 0.62, 0.6], [0.1, 0.105, 0.115], [0.12, 0.13, 0.14], [0.02, 0.05, 0.14], [0.03, 0.09, 0.24], [0.28, 0.014, 0.018], [0.05, 0.085, 0.07], [0.2, 0.17, 0.13]], TARP = [[0.55, 0.55, 0.53], [0.03, 0.1, 0.3], [0.4, 0.03, 0.03], [0.05, 0.2, 0.1], [0.5, 0.3, 0.03], [0.1, 0.11, 0.13]];
 export const cars = []; let R = Math.random, density = 1, id = 0;
 const pickKind = slow => { const r = R(); return slow ? (r < 0.86 ? 'truck' : r < 0.93 ? 'coach' : 'van') : r < 0.24 ? 'sedan' : r < 0.52 ? 'estate' : r < 0.71 ? 'hatch' : r < 0.9 ? 'suv' : r < 0.94 ? 'coupe' : 'van'; };

@@ -1,0 +1,28 @@
+// The map: the real route on the satellite picture. Tap the picture or move the slider to pick a place, then drive from there.
+import { G, frame, clamp } from './geo.js?v=1';
+const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg', PAD = 80;
+const TOWNS = [['Salzburg', 1500, 1], ['Bad Reichenhall', 'Bad Reichenhall', 1], ['Traunstein', 'Traunstein', 1], ['Chiemsee', 'Übersee', 0], ['Rosenheim', 'Rosenheim', 0], ['Irschenberg', 'Irschenberg', 1], ['Holzkirchen', 'Holzkirchen', 1], ['Munich', 1e9, 0]];
+let img, P = [], box, back = 'menu', from = 0, at = 60;
+export const picture = i => { img = i; };
+const px = s => { const f = frame(clamp(s, 0, G.L - 1)), q = G.far.img; return [(f.x - G.far.x) / q, (G.far.y - f.n) / q]; };
+const el = (n, a, to) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); to.append(e); return e; };
+const last = () => G.L - 1500;
+function draw() { // once, the first time the map opens
+  for (let s = 0; s < G.L; s += 250) P.push([...px(s), s]); P.push([...px(G.L), G.L]);
+  const X = P.map(p => p[0]), Y = P.map(p => p[1]), x0 = Math.floor(Math.min(...X) - PAD), y0 = Math.floor(Math.min(...Y) - PAD), w = Math.ceil(Math.max(...X) + PAD) - x0, h = Math.ceil(Math.max(...Y) + PAD) - y0; box = { x0, y0, w, h };
+  const cv = $('map-pic'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(img, x0, y0, w, h, 0, 0, w, h); $('map-in').style.aspectRatio = `${w}/${h}`;
+  const svg = $('map-svg'), d = 'M' + P.map(p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('L'); svg.setAttribute('viewBox', `${x0} ${y0} ${w} ${h}`);
+  el('path', { d, class: 'edge' }, svg); el('path', { d, class: 'line' }, svg); for (const j of G.junc) { const [cx, cy] = px(j.s); el('circle', { cx, cy, r: 4.5 }, svg); }
+  for (const [name, w0, below] of TOWNS) { const j = typeof w0 === 'string' && G.junc.find(q => q.name.startsWith(w0)); if (typeof w0 === 'string' && !j) continue; const [x, y] = px(j ? j.s : w0), t = document.createElement('span'); t.textContent = name; t.className = below ? 'below' : ''; t.style.left = (x - x0) / w * 100 + '%'; t.style.top = (y - y0) / h * 100 + '%'; $('map-in').append(t); }
+}
+const spot = (id, s) => { const [x, y] = px(s); $(id).style.left = (x - box.x0) / box.w * 100 + '%'; $(id).style.top = (y - box.y0) / box.h * 100 + '%'; };
+function pick(s, follow) {
+  at = clamp(Math.round(s), 60, last()); spot('map-pin', at); $('map-range').value = at; const j = G.junc.filter(q => q.s < at).pop(), left = Math.round((G.L - at) / 1000), where = at < 200 ? 'Salzburg, the start' : j ? 'After ' + j.name : 'Salzburg';
+  $('map-where').textContent = `${where}, ${left} km to Munich`; $('map-range').setAttribute('aria-valuetext', $('map-where').textContent); if (follow) { const v = $('map-view'), i = $('map-in'); v.scrollLeft = parseFloat($('map-pin').style.left) / 100 * i.offsetWidth - v.clientWidth / 2; v.scrollTop = parseFloat($('map-pin').style.top) / 100 * i.offsetHeight - v.clientHeight / 2; }
+}
+let show;
+export function init(drive, sh) {
+  show = sh; $('b-here').onclick = () => drive(at); $('b-back').onclick = () => show(back); $('map-range').max = last(); $('map-range').oninput = e => pick(+e.target.value, true);
+  $('map-in').onclick = e => { const r = $('map-in').getBoundingClientRect(), x = box.x0 + (e.clientX - r.left) / r.width * box.w, y = box.y0 + (e.clientY - r.top) / r.height * box.h; let b = 1e9, s = at; for (const p of P) { const q = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (q < b) { b = q; s = p[2]; } } pick(s); };
+}
+export function open(screen, s) { back = screen; if (!box) draw(); from = s; show('map'); $('map-now').hidden = screen !== 'pause'; if (screen === 'pause') spot('map-now', from); pick(s, true); }
