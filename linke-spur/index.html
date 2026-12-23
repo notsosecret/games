@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Linke Spur: Salzburg to Munich</title>
+<meta name="description" content="Drive the real A8 autobahn from Salzburg to Munich, built from map, elevation and satellite data.">
+<meta name="theme-color" content="#0b4a98">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Linke Spur">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" href="fonts/schild-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body data-screen="load">
+<canvas id="view" aria-label="View of the road"></canvas>
+<div id="flash" aria-hidden="true"></div>
+<div id="loading" role="status"><b>Linke Spur</b><span id="load-t">Loading 135 km of autobahn</span></div>
+
+<div id="hud">
+  <div class="next"><i id="h-ref"></i><div><b id="h-exit"></b><span id="h-dist"></span></div></div>
+  <canvas id="mirror" aria-hidden="true"></canvas>
+  <div class="tools"><button id="b-cam" aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-2h6l2 2h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zm8 2.2a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></button><button id="b-pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button></div>
+  <div class="dash"><div id="h-limit" class="free"></div><div class="spd"><b id="h-speed">0</b><span>km/h</span><u><i id="h-rev"></i></u></div></div><div class="cr"><button id="b-minus" aria-label="Cruise slower">−</button><button id="b-cruise"><span id="cruise-v">Cruise</span></button><button id="b-plus" aria-label="Cruise faster">+</button></div>
+  <div class="trip"><span id="h-left"></span><u><i id="h-bar"></i></u><span id="h-time"></span><span id="h-gear" hidden></span></div>
+</div>
+<div id="note" role="status"></div>
+<div id="touch"><div id="pad" aria-label="Steering"><svg viewBox="0 0 24 24"><path d="M15 5v14l-9-7z"/></svg><i id="knob"></i><svg viewBox="0 0 24 24"><path d="M9 5v14l9-7z"/></svg></div><div class="pedals"><button id="b-brake">Brake</button><button id="b-gas">Gas</button></div></div>
+
+<main id="menu" class="screen"><div class="sheet">
+  <header><h1>Linke Spur</h1><p>Salzburg to Munich on the real A8</p></header>
+  <button id="b-cont" class="alt" hidden></button>
+  <label class="field"><span>Start from</span><select id="from"></select></label>
+  <button id="b-start" class="go">Drive</button>
+  <section><h2>Car</h2><div id="g-car" class="cars" role="radiogroup" aria-label="Car"></div></section>
+  <section><h2>Conditions</h2><div id="g-look" class="seg" role="radiogroup" aria-label="Conditions"></div></section>
+  <section><h2>Traffic</h2><div id="g-dens" class="seg" role="radiogroup" aria-label="Traffic"></div></section>
+  <label class="field"><span>Engine sound</span><select id="engine"></select></label>
+  <div class="opts"><label><input type="checkbox" id="o-assist"><span>Lane assist</span></label><label class="touch-only"><input type="checkbox" id="o-tilt"><span>Tilt steering</span></label><label><input type="checkbox" id="o-mirror"><span>Mirror</span></label><label><input type="checkbox" id="o-sound"><span>Sound</span></label></div>
+  <p id="tilt-msg" role="status"></p>
+  <p class="how touch-only">Slide on the left pad to steer. Cruise control is on when you set off: change its speed with − and +, or tap Brake to switch it off.</p>
+  <p class="how key-only">Arrow keys or WASD to drive, E for cruise control, + and − to change its speed, C for the camera, P to pause.</p>
+  <p id="m-best"></p>
+  <details><summary>What is real and what isn't</summary>
+    <p><b>Real:</b> the course of the road, its lanes and speed limits where OpenStreetMap has them, exits, bridges, tunnels, hills and mountains, forests, lakes, and the position and size of the buildings. The ground is a satellite photo from 15 August 2026.</p>
+    <p><b>Made up:</b> the look of buildings and trees, road surface, noise and crash barriers in places, speed cameras, electronic speed signs and all traffic. No street-level photos are used.</p>
+    <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL), <a href="https://docs.overturemaps.org/attribution">Overture Maps Foundation</a>. Contains modified Copernicus Sentinel data 2026. Elevation: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain Tiles</a>, with EU-DEM produced using Copernicus data and information funded by the European Union, DGM Österreich (data.gv.at) and SRTM courtesy of the U.S. Geological Survey. Engine sound: <a href="https://github.com/Meenic/firing-order">Firing Order</a> by Meenic (MIT).</p>
+  </details>
+  <a href="../">All games</a>
+</div></main>
+
+<section id="pause" class="screen" aria-label="Paused"><div class="sheet small"><h2>Paused</h2><p id="p-where"></p><button id="b-resume" class="go">Resume</button><a id="b-street" class="alt" target="_blank" rel="noopener">See this spot in Street View</a><button id="b-quit" class="alt">Menu</button></div></section>
+<section id="result" class="screen" aria-label="Result"><div class="sheet small"><h2 id="r-title"></h2><p id="r-line"></p><dl><div><dt>Distance</dt><dd id="r-dist"></dd></div><div><dt>Time</dt><dd id="r-time"></dd></div><div><dt>Average</dt><dd id="r-avg"></dd></div><div><dt>Top speed</dt><dd id="r-top"></dd></div><div><dt>Fines</dt><dd id="r-fines"></dd></div><div><dt>Crashes</dt><dd id="r-crash"></dd></div></dl><button id="b-on" class="go">Back onto the A8</button><button id="b-menu" class="alt">Menu</button></div></section>
+<section id="fail" class="screen"><div class="sheet small"><h2>3D is off</h2><p>This game needs WebGL 2. Try an up-to-date Safari or Chrome.</p><a href="../">All games</a></div></section>
+<script src="../tilt.js"></script>
+<script src="../engine/engine.js"></script>
+<script type="module" src="main.js?v=1"></script>
+</body>
+</html>

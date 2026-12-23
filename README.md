@@ -10,10 +10,11 @@ Browser games built for phones first. Plain HTML, CSS and JavaScript with no bui
 | Narrowgate | `narrowgate/` | https://notsosecret.github.io/games/narrowgate/ |
 | Sway | `sway/` | https://notsosecret.github.io/games/sway/ |
 | Orrowen | `orrowen/` | https://notsosecret.github.io/games/orrowen/ |
+| Linke Spur | `linke-spur/` | https://notsosecret.github.io/games/linke-spur/ |
 
 To add a game, put it in a new folder with relative links and a 1200 × 750 `cover.jpg`, then add it to the list in `index.html` and to the table above.
 
-Shared files: `engine/` (live engine sound, see below), `tilt.js` (tilt steering, used by both driving games), `fonts/` (Barlow Condensed, SIL Open Font License) and `drift/lib/three.min.js`.
+Shared files: `engine/` (live engine sound, see below), `tilt.js` (tilt steering, used by the driving games), `fonts/` (Barlow Condensed, SIL Open Font License) and `drift/lib/three.min.js`.
 
 To run it locally: `python3 -m http.server`, then open http://localhost:8000.
 
@@ -99,3 +100,20 @@ An open-world fantasy RPG in `orrowen/`: one island, 57 places, 11 dungeons, a m
 The whole game is `orrowen/index.html`: styles, fonts, three.js r186 (MIT) and the game code are all inside it, so it loads nothing else to play. The code sections are marked with their original file names, such as `// ../orrowen/js/player.js`. Saves are kept in the browser (localStorage). Alegreya Sans and Grenze Gotisch are under the SIL Open Font License (`orrowen/OFL.txt`).
 
 Keyboard and mouse: WASD to move, mouse to look, left button to attack, right button to block, F to cast, E to use, Space to jump, X to dodge, M for the map, I for the satchel, Esc for settings. Touch controls appear on phones.
+
+# Linke Spur
+
+A drive from Salzburg to Munich on the A 1 and A 8 in `linke-spur/`, 135 km at true length. Play: https://notsosecret.github.io/games/linke-spur/
+
+| | Touch | Keyboard |
+|---|---|---|
+| Steer | Slide on the left pad, or lean the phone with tilt steering on | ← → or A D |
+| Gas and brake | Gas and Brake buttons | ↑ ↓ or W S |
+| Cruise control | Tap the speed, − and + change it | E, + and − |
+| Camera, pause | Buttons at the top | C, P |
+
+Real: the course of the road, lanes and speed limits where OpenStreetMap has them, exits, bridges, tunnels, terrain, forests, lakes, and the position and size of buildings. The ground is a satellite photo. Made up: the look of buildings and trees, some noise and crash barriers, speed cameras, electronic speed signs and all traffic. There are no street-level photos in it: Google's terms do not allow building a game from Street View pictures, so the pause menu links to the same spot in Street View instead.
+
+Files: `main.js` (driving, controls, rules, camera), `geo.js` (loads the route), `world.js` (landscape and road, built in 500 m pieces), `mats.js` (materials), `signs.js`, `cars.js`, `traffic.js`, `sky.js` (morning, evening, rain, night), `audio.js` (road and wind noise, plus the shared `engine/`). It also uses `drift/lib/three.min.js` and `tilt.js`.
+
+Data in `data/`: © OpenStreetMap contributors (ODbL) and Overture Maps Foundation (December 2026); contains modified Copernicus Sentinel data 2026; elevation from Mapzen Terrain Tiles. Lettering: a subset of D-DIN (SIL Open Font License, `fonts/OFL.txt`).

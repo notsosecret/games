@@ -1,0 +1,100 @@
+// Materials. three.js does the lighting; the patches here add haze, headlights, road paint and ground detail.
+import * as T from '../drift/lib/three.min.js?v=1';
+export const U = { // shared by every patched material
+  uHaze: { value: 1 / 9000 }, uHazeC: { value: new T.Color(0.6, 0.7, 0.82) }, uSunC: { value: new T.Color(1, 0.9, 0.7) }, uSunV: { value: new T.Vector3(0, 1, 0) },
+  uHead: { value: 0 }, uHeadP: { value: new T.Vector3() }, uHeadD: { value: new T.Vector3(0, 0, -1) }, uNight: { value: 0 }, uWet: { value: 0 }, uTime: { value: 0 },
+};
+const HEAD = `uniform float uHaze,uHead,uNight,uWet,uTime;uniform vec3 uHazeC,uSunC,uSunV,uHeadP,uHeadD;
+vec3 hazed(vec3 c,vec3 vp){float d=length(vp);float f=1.-exp(-pow(d*uHaze,1.15));float s=pow(max(0.,dot(normalize(vp),uSunV)),6.);return mix(c,mix(uHazeC,uSunC,s*.55),f);}
+vec3 lamps(vec3 alb,vec3 vp){if(uHead<=0.)return vec3(0.);vec3 r=vp-uHeadP;float d=length(r);vec3 n=r/d;float a=dot(n,uHeadD);float up=n.y-uHeadD.y;float cone=(smoothstep(.55,.97,a)*.16+smoothstep(.9,1.,a)*.75)*(1.-smoothstep(.0,.05,up)*.8);return alb*uHead*cone*(13./(1.+d*d*.0009))*smoothstep(1.,9.,d);}
+`;
+export function patch(m, o = {}) {
+  m.fog = false; m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U, o.uniforms); if (o.vert) sh.vertexShader = o.vert(sh.vertexShader);
+    let f = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + HEAD + (o.head || ''));
+    if (o.color) f = f.replace('#include <color_fragment>', '#include <color_fragment>\n' + o.color);
+    if (o.rough) f = f.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + o.rough);
+    if (o.metal) f = f.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + o.metal);
+    f = f.replace('#include <opaque_fragment>', (o.glow || '') + '\noutgoingLight+=lamps(diffuseColor.rgb,-vViewPosition);\noutgoingLight=hazed(outgoingLight,-vViewPosition);\n#include <opaque_fragment>');
+    sh.fragmentShader = f;
+  }; m.customProgramCacheKey = () => o.key || 'plain'; return m;
+}
+export function canvas(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; }
+export function tex(c, o = {}) { const t = new T.CanvasTexture(c); t.colorSpace = o.data ? '' : T.SRGBColorSpace; if (o.rep) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = o.an || 4; return t; }
+// Tileable noise: R fine grain, G blotches, B large patches.
+function noise() {
+  const N = 512, lay = (cells, seed) => { let a = seed; const g = new Float32Array(cells * cells).map(() => { a = (a * 16807) % 2147483647; return a / 2147483647; }), o = new Float32Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x / N * cells, v = y / N * cells, i = u | 0, j = v | 0; let fx = u - i, fy = v - j; fx *= fx * (3 - 2 * fx); fy *= fy * (3 - 2 * fy); const q = (p, r) => g[(r % cells) * cells + p % cells]; o[y * N + x] = (q(i, j) * (1 - fx) + q(i + 1, j) * fx) * (1 - fy) + (q(i, j + 1) * (1 - fx) + q(i + 1, j + 1) * fx) * fy; } return o; };
+  const a = lay(256, 11), b = lay(128, 23), c = lay(64, 37), d = lay(32, 41), e = lay(16, 53), f = lay(8, 67), g = lay(4, 71);
+  return tex(canvas(N, N, x => { const im = x.createImageData(N, N); for (let i = 0; i < N * N; i++) { im.data[i * 4] = 255 * (a[i] * 0.55 + b[i] * 0.45); im.data[i * 4 + 1] = 255 * (c[i] * 0.3 + d[i] * 0.35 + e[i] * 0.35); im.data[i * 4 + 2] = 255 * (d[i] * 0.12 + e[i] * 0.23 + f[i] * 0.3 + g[i] * 0.35); im.data[i * 4 + 3] = 255; } x.putImageData(im, 0, 0); }), { data: true, rep: true, an: 8 });
+}
+export const N = { value: null }; export const M = {};
+const pos = 'vec4 worldPosition4=modelMatrix*vec4(transformed,1.);';
+export function init(far, treeTex) {
+  N.value = noise(); const un = { uN: N };
+  M.road = patch(new T.MeshStandardMaterial({ roughness: 0.92, metalness: 0 }), { key: 'road', uniforms: un,
+    vert: v => v.replace('#include <common>', '#include <common>\nattribute vec2 aD;attribute vec3 aW;varying vec2 vD;varying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvD=aD;vW=aW;'),
+    head: `uniform sampler2D uN;varying vec2 vD;varying vec3 vW;float paintV;
+float band(float x,float c,float w,float a){return smoothstep(-a,a,w*.5-abs(x-c));}
+float dash(float s,float on,float all,float a){float p=mod(s,all);float b=clamp(all*.5/max(a,1e-3)-1.,0.,1.);float h=smoothstep(-a,a,p)*smoothstep(-a,a,on-p)+smoothstep(-a,a,p-all);return mix(on/all,h,b);}`,
+    color: `float x=vD.x,s=vD.y,ax=fwidth(x)*.7+.003,as=fwidth(s)*.7+.01,tw=vW.x,au=vW.y;
+vec3 n1=texture2D(uN,vD*vec2(.42,.42)).rgb,n2=texture2D(uN,vD*vec2(.13,.021)).rgb,n3=texture2D(uN,vD*vec2(.011,.0021)).rgb;
+float near=1.-smoothstep(20.,90.,length(vViewPosition));
+float g=.112+.03*(n2.g-.5)+.035*(n3.b-.5)+(n1.r-.5)*.07*near;
+float ln=mod(x,3.75)-1.875;float wheel=exp(-pow((abs(ln)-.85)*2.6,2.));g*=1.-.1*wheel;g+=.012*exp(-ln*ln*3.);
+float patchy=step(.86,fract(sin(floor(s/140.)*12.9898+floor(x/3.75)*4.1)*43758.5));g*=1.-.2*patchy;
+float sk=step(.62,n3.g)*exp(-pow((abs(ln)-.8)*5.,2.))*.12;g*=1.-sk;
+float seam=band(x-3.75*floor(x/3.75+.5),.11,.025,ax)*.35;g*=1.-seam*near;
+vec3 col=vec3(g*1.03,g*1.0,g*.95);
+float p=band(x,-.17,.3,ax);
+for(int i=1;i<5;i++){float c=float(i)*3.75;if(c<tw-1.1)p=max(p,band(x,c,.15,ax)*dash(s,6.,18.,as));}
+if(au>.35){p=max(p,band(x,tw,.3,ax)*dash(s,6.,12.,as));p=max(p,band(x,tw+au+.15,.3,ax));if(au>4.6)p=max(p,band(x,tw+3.75,.15,ax)*dash(s,6.,18.,as));}else p=max(p,band(x,tw+.15,.3,ax));
+p*=.86+.14*n1.g-.25*smoothstep(.6,.8,n1.r)*near;paintV=p;diffuseColor.rgb=mix(col,vec3(.74,.74,.7),p);
+float pud=uWet*smoothstep(.35,.62,n3.g*.5+n2.g*.5+wheel*.12);diffuseColor.rgb*=1.-.5*uWet;`,
+    glow: 'outgoingLight*=1.-.35*uWet;',
+    rough: 'roughnessFactor=mix(roughnessFactor,mix(.5,.22,pud),uWet);' });
+  const g = { uniforms: { ...un, uL: { value: null } } };
+  M.land = [0, 1, 2, 3, 4, 5, 6].map(k => { const u = { value: null }; const m = patch(new T.MeshLambertMaterial(), { key: 'land', uniforms: { uN: N, uL: u },
+    vert: v => v.replace('#include <common>', '#include <common>\nattribute vec4 aG;varying vec4 vG;varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG=aG;vP=position;'),
+    head: 'uniform sampler2D uN,uL;varying vec4 vG;varying vec3 vP;',
+    color: `vec3 sat=texture2D(uL,vG.xy).rgb;sat=pow(sat,vec3(2.2));float e=vG.z,wt=smoothstep(.45,.6,vG.w);
+vec3 a=texture2D(uN,vP.xz*.31).rgb,b=texture2D(uN,vP.xz*.037+.3).rgb;float dist=length(vViewPosition);float nr=1.-smoothstep(25.,160.,dist);
+float det=1.+(a.r-.5)*1.1*nr+(b.g-.5)*.55+(a.g-.5)*.4*nr;sat*=1.55;
+float green=clamp((sat.g-max(sat.r,sat.b))*14.+.35,0.,1.);sat=mix(sat,sat*vec3(.98,1.12,.72),green*.75);
+vec3 verge=mix(vec3(.075,.105,.028),vec3(.15,.15,.062),b.b*.9+a.g*.25-.15);
+vec3 c=mix(verge,sat,smoothstep(7.,26.,e));c*=det;c=mix(c,vec3(.17,.16,.14)*(.7+.6*a.r),(1.-smoothstep(.15,.9,e+(a.g-.5)*.9))*.85);
+diffuseColor.rgb=mix(c,vec3(.012,.05,.06)+.02*a.g,wt);diffuseColor.rgb*=1.-.2*uWet;`,
+    glow: 'if(wt>.0){vec3 V=normalize(vViewPosition);float fr=pow(1.-max(0.,abs(dot(V,normal))),4.);outgoingLight+=wt*fr*uHazeC*.75;}' }); m.uL = u; return m; });
+  M.far = patch(new T.MeshLambertMaterial({ map: far }), { key: 'far', uniforms: un,
+    vert: v => v.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', `#include <begin_vertex>
+vP=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;float dd=dot(vP.xz,vP.xz);transformed.y-=dd/14600000.;`).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n'),
+    head: 'uniform sampler2D uN;varying vec3 vP;',
+    color: `diffuseColor.rgb*=1.5;{float g=clamp((diffuseColor.g-max(diffuseColor.r,diffuseColor.b))*14.+.3,0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.96,1.1,.74),g*.7);}` });
+  M.tree = patch(new T.MeshLambertMaterial({ map: treeTex, alphaTest: 0.42, side: T.DoubleSide }), { key: 'tree',
+    vert: v => v.replace('#include <common>', '#include <common>\nattribute vec4 aC;attribute vec2 aT;varying float vT;varying float vTop;varying vec3 vTint;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nfloat sp=aT.x;vMapUv=vec2((mod(sp,4.)+.004+(aC.x+.5)*.992)*.25,1.-(floor(sp/4.)+.996-aC.y*.992)*.5);vT=aT.y;vTop=aC.y;vTint=sp<2.5?vec3(1.12,1.08,.95):sp>6.5?vec3(.62,.68,.5):vec3(.86,.8,.72);')
+      .replace('#include <beginnormal_vertex>', `vec3 cR=vec3(viewMatrix[0][0],0.,viewMatrix[2][0]);cR=normalize(cR);vec3 cF=vec3(cR.z,0.,-cR.x);if(dot(cF,cameraPosition-(modelMatrix*vec4(position,1.)).xyz)<0.)cF=-cF;vec3 objectNormal=normalize(cR*aC.x*1.5+vec3(0.,.35+.5*aC.y,0.)+cF*.75);`)
+      .replace('#include <begin_vertex>', 'vec3 transformed=position+cR*aC.x*aC.z+vec3(0.,aC.y*aC.w,0.);'),
+    head: 'varying float vT;varying float vTop;varying vec3 vTint;', color: 'diffuseColor.rgb*=vT*(.62+.5*vTop)*vTint;' });
+  // three flips normals on back faces; the sprites always want the front one.
+  const old = M.tree.onBeforeCompile; M.tree.onBeforeCompile = sh => { old(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;'); };
+  M.house = patch(new T.MeshLambertMaterial({ vertexColors: true }), { key: 'house', uniforms: un,
+    vert: v => v.replace('#include <common>', '#include <common>\nattribute vec3 aU;varying vec3 vU;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvU=aU;'),
+    head: 'uniform sampler2D uN;varying vec3 vU;float lit;',
+    color: `lit=0.;{float k=vU.z;vec3 q=texture2D(uN,vU.xy*.11).rgb;diffuseColor.rgb*=.86+.28*q.g;
+if(k>.5&&k<1.5){vec2 c=vec2(2.9,2.8),p=mod(vU.xy,c)/c,id=floor(vU.xy/c);float w=step(.3,p.x)*step(p.x,.68)*step(.3,p.y)*step(p.y,.78);float fr=step(.25,p.x)*step(p.x,.73)*step(.26,p.y)*step(p.y,.82);float r=fract(sin(dot(id,vec2(12.98,78.23)))*43758.5);w*=step(.12,r);fr*=step(.12,r);
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.36,.28),fr*.6);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.05,.065,.08),w);lit=w*step(.6,fract(r*7.3));}
+if(k>1.5&&k<2.5){vec2 p=vec2(mod(vU.x,1.6)/1.6,mod(vU.y,3.4)/3.4);float w=step(.06,p.x)*step(.4,p.y)*step(p.y,.82);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.07,.09,.11),w*.9);lit=w*step(.75,fract(sin(dot(floor(vU.xy/vec2(4.8,3.4)),vec2(12.98,78.23)))*43758.5));}
+if(k>2.5&&k<3.5){diffuseColor.rgb*=.8+.35*smoothstep(.1,.25,fract(vU.x*3.2));}
+if(k>3.5&&k<4.5){diffuseColor.rgb*=.78+.3*smoothstep(.05,.3,fract(vU.y*2.6));}}`,
+    glow: 'outgoingLight+=vec3(1.,.72,.38)*lit*uNight*.9;' });
+  M.flat = patch(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), { key: 'flat', uniforms: un,
+    vert: v => v.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;'), head: 'uniform sampler2D uN;varying vec3 vP;',
+    color: 'diffuseColor.rgb*=(.55+.9*texture2D(uN,vP.xz*.33+vP.y*.3).r)*(.72+.56*texture2D(uN,vP.xz*.043+vP.y*.07).g);' });
+  M.steel = patch(new T.MeshStandardMaterial({ color: 0x9aa0a3, roughness: 0.42, metalness: 0.75, side: T.DoubleSide }), { key: 'steel' });
+  M.side = patch(new T.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), { key: 'flat', uniforms: un,
+    vert: v => v.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;'), head: 'uniform sampler2D uN;varying vec3 vP;',
+    color: 'diffuseColor.rgb*=(.55+.9*texture2D(uN,vP.xz*.33+vP.y*.3).r)*(.72+.56*texture2D(uN,vP.xz*.043+vP.y*.07).g);' });
+  return M;
+}
+export const signMat = t => patch(new T.MeshStandardMaterial({ map: t, roughness: 0.45, metalness: 0, transparent: false, alphaTest: 0.5 }), { key: 'sign', glow: 'outgoingLight+=diffuseColor.rgb*uNight*uHead*smoothstep(260.,20.,length(vViewPosition))*.55;' });
+export { T };
