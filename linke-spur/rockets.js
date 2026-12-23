@@ -3,8 +3,8 @@
 import { T, patch } from './mats.js?v=1';
 import { G, at, frame, clamp, lerp } from './geo.js?v=1';
 import * as World from './world.js?v=1';
-import * as Tr from './traffic.js?v=2';
-import * as Snd from './audio.js?v=3';
+import * as Tr from './traffic.js?v=3';
+import * as Snd from './audio.js?v=4';
 const LW = 3.75, MAX = 420, BITS = 72, R = Math.random, spread = v => (R() - 0.5) * 2 * v;
 export const wrecks = []; const shots = [], puffs = [], bits = [], O = new T.Object3D(), pos = {}; let points, chunks, pool, wait = 0, side = 1; O.rotation.order = 'YXZ';
 const spot = (s, d, h) => { const f = frame(s); pos.x = f.x + f.ty * d - World.origin.x; pos.z = -(f.n - f.tx * d) - World.origin.z; pos.y = f.h + h; pos.pitch = Math.atan(f.grade); pos.yaw = Math.atan2(-f.tx, f.ty); return pos; };
@@ -19,7 +19,7 @@ export function init(scene) {
   pool = Array.from({ length: 8 }, () => { const r = new T.Group(), add = (g, m, y) => { const q = new T.Mesh(g, m); q.position.y = y; r.add(q); return q; }; add(new T.CylinderGeometry(0.13, 0.13, 1.2, 10), white, 0); add(new T.CylinderGeometry(0, 0.13, 0.4, 10), red, 0.8); add(new T.BoxGeometry(0.6, 0.3, 0.03), red, -0.5); add(new T.BoxGeometry(0.03, 0.3, 0.6), red, -0.5); r.rotation.order = 'YXZ'; r.scale.setScalar(1.5); r.visible = false; scene.add(r); return r; });
 }
 export function clear() { shots.length = puffs.length = bits.length = wrecks.length = 0; wait = 0.4; }
-const puff = (s, d, h, o) => { if (puffs.length < MAX) puffs.push({ s, d, h, vs: 0, vd: 0, vh: 0, t: 0, life: 1, a: 1, r0: 1, r1: 2, c: [1, 1, 1], smoke: 1, ...o }); };
+export const puff = (s, d, h, o) => { if (puffs.length < MAX) puffs.push({ s, d, h, vs: 0, vd: 0, vh: 0, t: 0, life: 1, a: 1, r0: 1, r1: 2, c: [1, 1, 1], smoke: 1, ...o }); };
 function boom(c, P) {
   const i = Tr.cars.indexOf(c); if (i >= 0) Tr.cars.splice(i, 1); const v = c.v, big = c.big ? 1.7 : 1, L = c.l / 2;
   puff(c.s, c.d, 1.2, { vs: v, r0: 9 * big, r1: 17 * big, life: 0.22, a: 1.6, c: [1, 0.86, 0.6], smoke: 0 });

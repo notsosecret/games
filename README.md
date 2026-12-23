@@ -110,11 +110,11 @@ A drive from Salzburg to Munich on the A 1 and A 8 in `linke-spur/`, 135 km at t
 | Steer | Slide on the left pad, or lean the phone with tilt steering on | ← → or A D |
 | Gas and brake | Gas and Brake buttons | ↑ ↓ or W S |
 | Cruise control | Tap the speed, − and + change it | E, + and − |
-| Rockets, camera, pause | Buttons at the top | R, C, P |
+| Siren, rockets, camera, pause | Buttons at the top | B, R, C, P |
 
 Real: the course of the road, lanes and speed limits where OpenStreetMap has them, exits, bridges, tunnels, terrain, forests, lakes, and the position and size of buildings. The ground is a satellite photo. Made up: the look of buildings and trees, some noise and crash barriers, speed cameras, electronic speed signs and all traffic. There are no street-level photos in it: Google's terms do not allow building a game from Street View pictures, so the pause menu links to the same spot in Street View instead.
 
-There are 13 cars from 51 to 1,100 kW, listed in `MODELS` in `main.js`; the C 63 S uses the real car's 2017 power, weight and size, the others are made up. The map in the menu and the pause screen starts a drive anywhere on the route.
+With the siren on, cars ahead leave your lane and stay out of it (`P.siren` in `traffic.js`). There are 13 cars from 51 to 1,100 kW, listed in `MODELS` in `main.js`; the C 63 S uses the real car's 2017 power, weight and size, the others are made up. The map in the menu and the pause screen starts a drive anywhere on the route.
 
 Files: `main.js` (driving, cars, controls, rules, camera), `map.js` (the map), `geo.js` (loads the route), `world.js` (landscape and road, built in 500 m pieces), `mats.js` (materials), `signs.js`, `cars.js`, `traffic.js`, `rockets.js` (blows up whatever blocks your lane), `sky.js` (morning, evening, rain, night), `audio.js` (road and wind noise, plus the shared `engine/`). It also uses `drift/lib/three.min.js` and `tilt.js`.
 
