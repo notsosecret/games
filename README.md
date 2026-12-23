@@ -84,6 +84,8 @@ The whole game is `sway/index.html`. `lib/` holds Leaflet 1.9.4 (BSD-2) and a sm
 
 To test with a local relay, open `sway/?relay=ws://localhost:7777`. Only localhost addresses are accepted.
 
+The landing page is `sway/welcome.html`: https://notsosecret.github.io/games/sway/welcome.html. Its battles are staged in the `CITIES` list with made-up players and never touch the live game. The maps in `sway/cities/` are water, parks and main roads from Overture Maps and OpenStreetMap (ODbL), in units of 10 m from the city centre.
+
 # Orrowen
 
 An open-world fantasy RPG in `orrowen/`: one island, 57 places, 11 dungeons, a main story and ten side quests. Play: https://notsosecret.github.io/games/orrowen/

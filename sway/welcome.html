@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sway: a turf war on the real map</title>
+<meta name="description" content="A multiplayer map game in your browser. Start a bubble in your part of town, grow it, and squeeze your neighbours off the map.">
+<meta name="theme-color" content="#c62828">
+<meta property="og:title" content="Sway: a turf war on the real map">
+<meta property="og:description" content="Start a bubble in your part of town, grow it, and squeeze your neighbours off the map.">
+<meta property="og:image" content="https://notsosecret.github.io/games/sway/welcome.jpg">
+<meta property="og:url" content="https://notsosecret.github.io/games/sway/welcome.html">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" href="fonts/gabarito-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Gabarito;font-weight:500;src:url(fonts/gabarito-latin-500-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Gabarito;font-weight:800;src:url(fonts/gabarito-latin-800-normal.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light;--ink:#18202c;--soft:#4d5869;--paper:#f4f6f8;--red:#c62828;--blue:#1c4fc0;--yellow:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:500 17px/1.5 Gabarito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}
+ul,ol{list-style:none}
+h1,h2,h3,b{font-weight:800}
+h2{font-size:clamp(32px,4.6vw,52px);line-height:1.05;letter-spacing:-.015em;text-wrap:balance}
+h3{font-size:23px;line-height:1.15}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
+.band{padding:clamp(48px,7vw,96px) max(5vw,16px,env(safe-area-inset-right)) clamp(48px,7vw,96px) max(5vw,16px,env(safe-area-inset-left))}
+.in{max-width:1240px;margin:auto}
+.lead{max-width:60ch;margin-top:14px}
+.play{display:inline-flex;align-items:center;min-height:56px;padding:0 28px;border-radius:28px;background:var(--yellow);color:var(--ink);font-weight:800;font-size:20px;text-decoration:none}
+.play:hover{background:#ffe07a}
+
+#hero{position:relative;height:clamp(600px,94svh,900px);overflow:hidden;background:#e9edf0}
+#say{position:absolute;color:#fff;border-radius:50%;background:radial-gradient(circle,#d03030 40%,#bd2222);border:7px solid #971717;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+ width:clamp(560px,50vw,720px);aspect-ratio:1;left:max(-70px,-5vw);top:50%;transform:translateY(-50%);padding:0 9% 0 max(17%,110px)}
+#say b{font-size:clamp(76px,9vw,124px);line-height:.85;letter-spacing:-.04em}
+#say h1{font-size:clamp(25px,2.5vw,34px);line-height:1.12;margin:18px 0 10px;text-wrap:balance}
+#say p{margin-bottom:22px;max-width:38ch;text-wrap:balance}
+.tag{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:12px;background:#fff;border-radius:14px;padding:6px 14px;font-size:14px;line-height:1.35;max-width:calc(100% - 24px)}
+
+#war{background:var(--blue);color:#fff}
+#war :focus-visible{outline-color:#fff}
+#tabs{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 18px}
+#tabs button,#pause{min-height:46px;padding:0 18px;border-radius:23px;border:2px solid #fff9;background:none}
+#tabs button:hover,#pause:hover{background:#ffffff26}
+#tabs button[aria-pressed=true]{background:#fff;color:var(--ink);border-color:#fff;font-weight:800}
+#arena{display:grid;grid-template-columns:minmax(0,1fr) 340px;border-radius:22px;overflow:hidden;background:#fff;color:var(--ink)}
+#field{position:relative;height:620px;background:#e9edf0;cursor:pointer}
+#side{padding:22px 20px 16px;display:flex;flex-direction:column}
+#side>p{color:var(--soft);font-size:15px;line-height:1.35;margin:6px 0 10px}
+#rank{display:flex;flex-direction:column;flex:1;justify-content:space-between;max-height:460px}
+#rank button{width:100%;border:0;background:none;text-align:left;padding:6px 8px;min-height:48px;border-radius:10px;display:grid;grid-template-columns:1fr auto;column-gap:8px;line-height:1.2}
+#rank button:hover{background:#eef1f4}
+#side :focus-visible{outline-color:var(--ink);outline-offset:-3px}
+#rank small{color:var(--soft);font-size:14px;font-weight:500}
+#rank .n{font-variant-numeric:tabular-nums;font-weight:800}
+#rank i{grid-column:1/3;height:8px;border-radius:4px;margin-top:5px;transition:width .4s;min-width:3px}
+#news{position:absolute;left:12px;top:12px;max-width:calc(100% - 24px);background:var(--ink);color:#fff;border-radius:14px;padding:8px 14px;line-height:1.3;pointer-events:none}
+#foot{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;margin-top:16px}
+#foot p{flex:1 1 300px;max-width:96ch;font-size:15px;text-wrap:pretty}
+
+#how{background:#fff}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:36px 24px;margin-top:36px}
+.four svg{display:block;width:100%;border-radius:18px;margin-bottom:16px}
+.four p{margin-top:6px;color:var(--soft)}
+#up{background:var(--yellow)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px clamp(24px,4vw,56px);margin-top:32px}
+.three p{margin:6px 0 16px}
+dl.lv{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center}
+.lv dt{font-size:15px}
+.lv dd{background:var(--ink);color:#fff;border-radius:8px;min-height:34px;padding:5px 10px;font-weight:800;white-space:nowrap;line-height:24px}
+#more ul li{padding:9px 0;border-bottom:1px solid #d3dae2}
+#more .three{margin-top:0}
+#end{background:var(--red);color:#fff;position:relative;overflow:hidden}
+#end .in{position:relative}
+#end .lead{margin-bottom:26px}
+#end :focus-visible{outline-color:#fff}
+footer{background:var(--ink);color:#dfe5ec;font-size:15px;padding:24px max(5vw,16px) calc(24px + env(safe-area-inset-bottom))}
+footer .in{display:flex;flex-wrap:wrap;gap:8px 28px}
+footer a{display:inline-block;padding:4px 0}
+@media(max-width:1000px){.four{grid-template-columns:repeat(2,minmax(0,1fr))}#arena{grid-template-columns:1fr}#field{height:min(460px,62svh)}}
+@media(max-width:800px){
+ #hero{height:max(700px,94svh)}
+ #say{width:max(128vw,520px);left:50%;top:auto;bottom:calc(100% - 420px);transform:translateX(-50%);justify-content:flex-end;align-items:center;text-align:center;padding:0 0 56px}
+ #heromap{top:290px;height:calc(100% - 290px)}
+ #say>*{max-width:min(82vw,400px)}
+ #say b{font-size:84px}#say h1{font-size:25px;margin:14px 0 8px}#say p{margin-bottom:18px;font-size:16px;line-height:1.4}
+ .three{grid-template-columns:1fr}
+}
+@media(max-width:520px){.four{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<header id="hero">
+  <canvas id="heromap" role="img" aria-label="Map of New York where coloured bubbles press against each other for land"></canvas>
+  <div id="say">
+    <b>Sway</b>
+    <h1>Squeeze your neighbours off the map</h1>
+    <p>Start a bubble in your part of town, grow it, and hold more land than the players around you.</p>
+    <a class="play" href="./">Play in your browser</a>
+  </div>
+  <p class="tag">Staged battle over New York, made-up players</p>
+</header>
+<main>
+<section id="war" class="band"><div class="in">
+  <h2>Five cities, five turf wars</h2>
+  <p class="lead">Pick a city, then tap any bubble or name to send it pushing into its closest rival.</p>
+  <div id="tabs" role="group" aria-label="City"></div>
+  <div id="arena">
+    <div id="field"><canvas id="map" role="img" aria-label="Demo battle map"></canvas><div id="news"></div></div>
+    <div id="side"><h3 id="story"></h3><p id="plot"></p><ol id="rank"></ol></div>
+  </div>
+  <div id="foot"><button id="pause">Pause</button><p>These battles are staged with made-up players, and none of them are in the live game. Borders follow the game’s own rules, but time runs much faster here: a real push lasts two hours.</p></div>
+</div></section>
+
+<section id="how" class="band"><div class="in">
+  <h2>Everything happens on the map, from wherever you are</h2>
+  <ul class="four">
+    <li><svg viewBox="0 0 300 220" aria-hidden="true"><path fill="#cfe0f7" d="M0 0h300v220H0z"/><circle cx="130" cy="125" r="120" fill="#2f6fed"/><circle cx="130" cy="125" r="117" fill="none" stroke="#1c4fc0" stroke-width="6"/><g fill="#ffd23f" stroke="#18202c" stroke-width="5"><circle cx="78" cy="88" r="13"/><circle cx="160" cy="62" r="13"/><circle cx="104" cy="164" r="13"/><circle cx="272" cy="50" r="13"/><circle cx="182" cy="134" r="20"/></g><g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M182 98v-10M218 134h10M207 109l7-7M157 109l-7-7M207 159l7 7"/></g></svg>
+      <h3>Tap the drops</h3><p>Yellow drops land around your bubbles every 20 minutes. Collect up to 10 a round from land you hold.</p></li>
+    <li><svg viewBox="0 0 300 220" aria-hidden="true"><path fill="#d5ecd9" d="M0 0h300v220H0z"/><circle cx="95" cy="120" r="105" fill="#2e9e44"/><circle cx="95" cy="120" r="102" fill="none" stroke="#1f7431" stroke-width="6"/><circle cx="270" cy="60" r="70" fill="#e8710a"/><circle cx="270" cy="60" r="67" fill="none" stroke="#b45304" stroke-width="6"/><g stroke="#18202c" stroke-width="5" stroke-linejoin="round"><path fill="#fff" d="M100 62l40 50-40 50-40-50z"/><path fill="#c6e6cd" stroke="none" d="M100 68v88l-35-44z"/><path fill="#fff" d="M262 34l18 23-18 23-18-23zM226 146l18 23-18 23-18-23z"/></g></svg>
+      <h3>Hold the springs</h3><p>Springs are fixed spots that rivals want too. Each one you hold adds 10% to your income, up to 10 springs.</p></li>
+    <li><svg viewBox="0 0 300 220" aria-hidden="true"><path fill="#e7dcf8" d="M0 0h300v220H0z"/><circle cx="70" cy="150" r="96" fill="#8246e0"/><circle cx="70" cy="150" r="93" fill="none" stroke="#5f2bb0" stroke-width="6"/><circle cx="236" cy="66" r="48" fill="#8246e0"/><circle cx="236" cy="66" r="45" fill="none" stroke="#5f2bb0" stroke-width="6"/><path d="M80 140C90 50 160 20 226 56" fill="none" stroke="#18202c" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 13"/><path d="M236 72V38l24 9-24 10" fill="#ffd23f" stroke="#18202c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      <h3>Plant outposts</h3><p>Tap anywhere in the world to start a second bubble, half the size of your first. You can have five.</p></li>
+    <li><svg viewBox="0 0 300 220" aria-hidden="true"><path fill="#fbd9d2" d="M0 0h300v220H0z"/><circle cx="230" cy="110" r="100" fill="#0b9a9a"/><circle cx="230" cy="110" r="97" fill="none" stroke="#067070" stroke-width="6"/><path d="M158 14A107 107 0 1 0 158 206Q222 110 158 14z" fill="#e23d3d" stroke="#971717" stroke-width="6" stroke-linejoin="round"/><g fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="M62 80l28 30-28 30M102 80l28 30-28 30M142 80l28 30-28 30"/></g></svg>
+      <h3>Push a rival</h3><p>Where bubbles touch, push for 30% more grip against that player for two hours. If you’re the target, dig in for 20% more.</p></li>
+  </ul>
+</div></section>
+
+<section id="up" class="band"><div class="in">
+  <h2>Land pays you sway, and sway buys more land</h2>
+  <div class="three" id="ups"></div>
+</div></section>
+
+<section id="more" class="band"><div class="in three">
+  <div><h2>Five things to do each day</h2><ul style="margin-top:16px"><li>Open the game</li><li>Collect 5 drops</li><li>Hold a spring</li><li>Buy 3 upgrades</li><li>Push a rival</li></ul></div>
+  <div><h2>Bring a crew</h2><p style="margin-top:16px">Type the same crew name as your friends and you’re in. Crew members can’t push each other, and all your land counts together in the crew ranking.</p><p>A friend in another country can join too. Plant an outpost next to theirs and hold the border together.</p></div>
+  <div><h2>What others can see</h2><p style="margin-top:16px">Your bubble starts up to about 2 km from where you really are, and your exact position stays on your device.</p><p>Your name and bubble are public, and outposts sit exactly where you tap. Bubbles are stored on public servers that others run, so use a nickname.</p></div>
+</div></section>
+
+<section id="end" class="band"><canvas id="endmap" aria-hidden="true"></canvas><div class="in">
+  <h2>Your street is still up for grabs</h2>
+  <p class="lead">There’s nothing to install and no account to make. Pick a name and a colour, and your bubble is on the map.</p>
+  <a class="play" href="./">Start your bubble</a>
+</div></section>
+</main>
+<footer><div class="in"><a href="../">More games</a><span>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org">Overture Maps Foundation</a></span></div></footer>
+
+<script>
+'use strict';
+{
+const $=id=>document.getElementById(id);
+const COLORS={red:'#e23d3d',orange:'#e8710a',gold:'#b88a00',green:'#2e9e44',teal:'#0b9a9a',blue:'#2f6fed',purple:'#8246e0',pink:'#d6338a'};
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- staged battles ----------
+   Everyone here is invented. p: name, area, colour, lat, lon, radius km, grip.
+   wild: grey bubbles. springs: lat, lon. script: what happens, in order. */
+const CITIES={
+nyc:{name:'New York',story:'Manhattan is a three-way fight',plot:'Nia holds the island, with Marco across the Hudson and Dee across the East River.',view:[40.742,-73.935,44],
+ p:[['Nia','Midtown','red',40.765,-73.977,5.2,1.7],['Marco','Hoboken','green',40.742,-74.045,5.0,1.5],['Dee','Williamsburg','purple',40.708,-73.945,4.7,1.55],['Kofi','Flushing','orange',40.757,-73.845,5.6,1.4],['Rosa','The Bronx','pink',40.838,-73.893,5.2,1.45],['Ty','Flatbush','blue',40.642,-73.962,5.0,1.4],['Priya','Jamaica','teal',40.690,-73.800,4.6,1.5]],
+ wild:[[40.80,-74.09,3.2],[40.67,-74.09,3],[40.69,-73.885,2.6]],springs:[[40.782,-73.966],[40.703,-73.995],[40.779,-73.868]],
+ script:[['push','Marco','Nia'],['reach','Dee'],['push','Dee','Nia'],['dig','Nia'],['push','Kofi','Dee'],['out','Ty',40.722,-73.995],['push','Nia','Marco'],['reach','Rosa'],['push','Rosa','Nia'],['drops','Priya'],['push','Priya','Kofi'],['push','Ty','Dee']]},
+la:{name:'Los Angeles',story:'Everybody wants Downtown',plot:'Vera sits on every freeway that matters. Hollywood and the Westside are closing in.',view:[34.060,-118.325,40],
+ p:[['Vera','Downtown','gold',34.043,-118.252,5.3,1.75],['Dash','Hollywood','pink',34.100,-118.330,5.1,1.55],['Koa','Santa Monica','blue',34.022,-118.478,5.6,1.5],['Lupe','Boyle Heights','red',34.030,-118.170,5.0,1.5],['Ezra','Culver City','teal',34.010,-118.385,4.7,1.5],['Joon','Koreatown','purple',34.058,-118.312,3.3,1.7],['Tasha','Inglewood','orange',33.953,-118.330,5.4,1.4],['Bo','Burbank','green',34.175,-118.310,4.8,1.4]],
+ wild:[[34.13,-118.20,3.2],[34.10,-118.43,3.4],[33.96,-118.21,3.3]],springs:[[34.134,-118.300],[34.043,-118.267],[34.009,-118.480]],
+ script:[['push','Dash','Joon'],['push','Lupe','Vera'],['reach','Ezra'],['push','Ezra','Joon'],['dig','Vera'],['out','Koa',34.075,-118.385],['push','Vera','Joon'],['drops','Bo'],['push','Bo','Dash'],['reach','Tasha'],['push','Tasha','Ezra'],['push','Koa','Ezra']]},
+muc:{name:'Munich',story:'Schwabing against Sendling',plot:'Leni and Korbinian split the city along the Isar while Pasing waits for an opening.',view:[48.138,11.565,27],
+ p:[['Leni','Schwabing','blue',48.167,11.582,4.6,1.7],['Korbinian','Sendling','orange',48.112,11.540,4.7,1.65],['Vroni','Bogenhausen','pink',48.150,11.640,4.3,1.5],['Emre','Pasing','teal',48.150,11.465,4.9,1.5],['Resi','Giesing','red',48.106,11.602,3.9,1.6],['Flo','Moosach','green',48.187,11.512,4.0,1.45],['Anouk','Neuperlach','purple',48.098,11.665,4.0,1.45]],
+ wild:[[48.215,11.61,2.8],[48.085,11.48,3],[48.125,11.72,2.6]],springs:[[48.152,11.592],[48.1315,11.549],[48.173,11.546]],
+ script:[['push','Korbinian','Leni'],['push','Vroni','Leni'],['reach','Emre'],['push','Emre','Flo'],['dig','Leni'],['push','Resi','Korbinian'],['out','Anouk',48.133,11.612],['push','Leni','Korbinian'],['drops','Flo'],['push','Flo','Emre'],['reach','Resi'],['push','Resi','Vroni']]},
+bru:{name:'Brussels',story:'Ixelles is surrounded',plot:'Lotte has the smallest bubble in town and the strongest grip. Four rivals are testing it.',view:[50.848,4.365,24],
+ p:[['Lotte','Ixelles','red',50.827,4.372,3.1,2.3],['Youssef','Molenbeek','teal',50.858,4.318,3.9,1.6],['Margaux','Schaerbeek','purple',50.868,4.385,3.8,1.6],['Bram','Anderlecht','green',50.826,4.300,3.7,1.5],['Inès','Uccle','gold',50.795,4.345,3.8,1.5],['Wout','Zaventem','orange',50.880,4.460,4.4,1.45],['Chloé','Woluwe','blue',50.838,4.440,3.8,1.55]],
+ wild:[[50.90,4.33,2.8],[50.80,4.42,2.7],[50.845,4.24,2.5]],springs:[[50.8466,4.3525],[50.895,4.3415],[50.812,4.372]],
+ script:[['push','Chloé','Lotte'],['push','Youssef','Margaux'],['dig','Lotte'],['push','Inès','Lotte'],['reach','Margaux'],['push','Margaux','Lotte'],['out','Bram',50.848,4.352],['push','Lotte','Chloé'],['drops','Wout'],['push','Wout','Chloé'],['reach','Youssef'],['push','Bram','Inès']]},
+tyo:{name:'Tokyo',story:'Shibuya breaks out',plot:'Haru keeps buying Reach. Shinjuku and Ginza would like that to stop.',view:[35.682,139.755,29],
+ p:[['Haru','Shibuya','pink',35.658,139.700,4.7,1.6],['Ren','Shinjuku','blue',35.697,139.690,4.5,1.6],['Mio','Ginza','gold',35.670,139.768,4.1,1.75],['Sota','Asakusa','red',35.715,139.797,4.5,1.55],['Yui','Ikebukuro','green',35.733,139.715,4.3,1.5],['Kenji','Shinagawa','teal',35.616,139.735,4.5,1.5],['Aoi','Toyosu','purple',35.650,139.812,4.1,1.5]],
+ wild:[[35.76,139.78,3],[35.69,139.86,3],[35.64,139.63,2.9]],springs:[[35.685,139.753],[35.671,139.695],[35.713,139.774]],
+ script:[['reach','Haru'],['push','Haru','Ren'],['push','Mio','Haru'],['dig','Ren'],['push','Sota','Yui'],['out','Kenji',35.630,139.778],['push','Ren','Haru'],['drops','Aoi'],['push','Aoi','Mio'],['reach','Sota'],['push','Sota','Mio'],['push','Kenji','Haru']]}
+};
+const SAY={push:(a,b)=>`${a} is pushing into ${b}’s land`,reach:a=>`${a} buys three levels of Reach`,dig:a=>`${a} digs in`,out:a=>`${a} plants an outpost`,drops:a=>`${a} collects five drops`};
+
+/* ---------- maps: water, parks and roads in units of 10 m from the centre ---------- */
+const maps={};
+const getMap=k=>maps[k]||(maps[k]=fetch('cities/'+k+'.json').then(r=>{if(!r.ok)throw r.status;return r.json();}).then(d=>{
+  const o={};for(const i of'wspmrq')o[i]=new Path2D(d[i]);return o;}).catch(()=>{delete maps[k];return null;}));
+const CENTRE={nyc:[40.735,-73.95],la:[34.045,-118.32],muc:[48.14,11.57],bru:[50.85,4.36],tyo:[35.68,139.76]};
+const place=(k,lat,lon)=>{const c=CENTRE[k];return[(lon-c[1])*11132*Math.cos(c[0]*Math.PI/180),(c[0]-lat)*11132];};
+
+/* ---------- one running battle ---------- */
+const STEP=3.4,PUSH=6.5;
+class Battle{
+  constructor(cv,frame,view){this.view=view;this.cv=cv;this.g=cv.getContext('2d');this.frame=frame;this.on=false;this.paused=still;
+    new ResizeObserver(()=>{this.size();this.draw();}).observe(cv);
+    new IntersectionObserver(e=>{this.on=e[e.length-1].isIntersecting;this.run();}).observe(cv);
+    document.addEventListener('visibilitychange',()=>this.run());}
+  load(k){
+    const c=CITIES[k];this.k=k;this.c=c;this.base=null;this.map=null;this.t=0;this.i=0;this.next=1.2;this.sparks=[];this.pops=[];
+    this.b=c.p.map(([n,area,col,lat,lon,r,g])=>({n,area,col:COLORS[col],p:place(k,lat,lon),r0:r*100,r:r*100,to:r*100,g,main:true,own:n,dig:0,push:null}));
+    for(const[lat,lon,r]of c.wild)this.b.push({wild:true,own:'w'+lat+lon,col:'#7d8794',p:place(k,lat,lon),r:r*100,to:r*100,g:1.15});
+    this.springs=c.springs.map(s=>place(k,...s));
+    if(still)for(let i=0;i<4;i++)this.act(c.script[i],true);
+    this.count();this.size();this.draw();
+    getMap(k).then(m=>{if(this.k===k){this.map=m;this.base=null;this.draw();}});this.run();
+  }
+  who(n){return this.b.find(b=>b.n===n&&b.main);}
+  act(e,quiet){
+    const[a,n,x,y]=e,b=this.who(n);
+    if(a==='push')b.push={to:x,until:this.t+PUSH};
+    else if(a==='reach')b.to=b.r0*1.08**3;
+    else if(a==='dig')b.dig=this.t+PUSH;
+    else if(a==='out')this.b.push({own:n,col:b.col,p:place(this.k,x,y),r:quiet?b.r*.5:1,to:b.to*.5,g:b.g});
+    else if(a==='drops'){for(let i=0;i<5;i++){const q=i*1.257+.4;this.pops.push({p:[b.p[0]+Math.cos(q)*b.r*.55,b.p[1]+Math.sin(q)*b.r*.55],t:this.t+i*.35});}}
+    if(this.news)this.news(SAY[a](n,x));
+  }
+  help(n){                                             // a visitor taps a bubble
+    const b=this.who(n);if(!b)return;let best=null,d=1e9;
+    for(const c of this.b)if(c.own!==n&&!c.wild)for(const m of this.b)if(m.own===n){const gap=Math.hypot(c.p[0]-m.p[0],c.p[1]-m.p[1])-c.r-m.r;if(gap<d){d=gap;best=c;}}
+    if(!best||d>=0){if(this.news)this.news(`${n} isn’t touching a rival right now`);return;}
+    this.act(['push',n,best.own]);this.next=Math.max(this.next,this.t+STEP);
+    if(this.paused||still){this.count();this.draw();}
+  }
+  str(b,v){if(b.wild||b.own===v.own)return b.g;const m=b.main?b:this.who(b.own);
+    return b.g*(m.dig>this.t?1.2:1)*(m.push&&m.push.until>this.t&&m.push.to===v.own?1.3:1);}
+  tick(dt){
+    this.t+=dt;
+    if(this.t>this.next){const s=this.c.script;
+      if(this.i<s.length){this.act(s[this.i++]);this.next=this.t+STEP;}
+      else{this.i=0;this.next=this.t+3;for(const b of this.b)b.to=b.main?b.r0:b.wild?b.r:0;if(this.news)this.news('The demo starts over');}}
+    for(const b of this.b)b.r+=(b.to-b.r)*Math.min(1,dt*2.2);
+    this.b=this.b.filter(b=>b.r>1||b.to>1);
+    for(const s of this.sparks){s.x+=s.vx*dt;s.y+=s.vy*dt;s.l-=dt;}this.sparks=this.sparks.filter(s=>s.l>0);
+    this.pops=this.pops.filter(p=>this.t-p.t<1.6);
+    for(const b of this.b){const m=b.wild?null:b.main?b:this.who(b.own);if(!m||!m.push||m.push.until<this.t)continue;
+      for(const c of this.b)if(c.own===m.push.to&&Math.random()<dt*40)this.spark(b,c);}
+  }
+  spark(b,c){                                          // fly off a random point of the shared border
+    const a=Math.atan2(c.p[1]-b.p[1],c.p[0]-b.p[0])+(Math.random()-.5)*1.5,ux=Math.cos(a),uy=Math.sin(a),sb=this.str(b,c),sc=this.str(c,b);
+    for(let d=0;d<b.r;d+=8){const x=b.p[0]+ux*d,y=b.p[1]+uy*d,e=((x-c.p[0])**2+(y-c.p[1])**2)/(c.r*c.r);
+      if(e<1&&sc*(1-e)>sb*(1-d*d/(b.r*b.r))){if(this.own(x,y,c)!==c&&this.own(x-ux*12,y-uy*12)!==b)return;
+        const v=90+Math.random()*170,w=a+(Math.random()-.5)*1.2;this.sparks.push({x,y,vx:Math.cos(w)*v,vy:Math.sin(w)*v,l:.5+Math.random()*.5,col:Math.random()<.35?'#ffd23f':b.col});return;}}
+  }
+  own(x,y){let best=null;                              // the bubble that beats every other one at this point
+    const c=[];for(const b of this.b){const f=1-((x-b.p[0])**2+(y-b.p[1])**2)/(b.r*b.r);if(f>0)c.push([b,f]);}
+    for(const[b,f]of c)if(c.every(([o,h])=>o===b||this.str(b,o)*f>=this.str(o,b)*h)){best=b;break;}return best;}
+  count(){const S=35,h={};for(let y=-2000;y<2000;y+=S)for(let x=-2600;x<2600;x+=S){const b=this.own(x,y);if(b&&!b.wild)h[b.own]=(h[b.own]||0)+S*S/1e4;}this.held=h;if(this.score)this.score(h);}
+  size(){const r=this.cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);this.w=r.width;this.h=r.height;this.d=d;
+    const w=Math.round(r.width*d),h=Math.round(r.height*d);if(this.cv.width!==w||this.cv.height!==h){this.cv.width=w;this.cv.height=h;this.base=null;}
+    if(!this.c)return;const f=this.frame(this.w,this.h),[la,lo,km]=this.view||this.c.view,v=place(this.k,la,lo);
+    // show about km × km·0.7 inside the free part of the frame, and never look past the edge of the map data
+    this.z=Math.max(Math.min(f.w/(km*100),f.h/(km*68)),this.w/5150,this.h/3620);
+    const cl=(o,c,half,s)=>Math.min(half*this.z,Math.max(s-half*this.z,o-c*this.z));
+    this.ox=cl(f.x+f.w/2,v[0],2590,this.w);this.oy=cl(f.y+f.h/2,v[1],1820,this.h);}
+  ground(){
+    const c=this.base=document.createElement('canvas');c.width=this.cv.width;c.height=this.cv.height;const g=c.getContext('2d'),m=this.map,z=this.z*this.d;
+    g.fillStyle='#e9edf0';g.fillRect(0,0,c.width,c.height);if(!m)return;
+    g.setTransform(z,0,0,z,this.ox*this.d,this.oy*this.d);g.lineJoin=g.lineCap='round';
+    g.fillStyle='#cddfc9';g.fill(m.p);g.fillStyle=g.strokeStyle='#9fc3dc';g.fill(m.w,'evenodd');g.lineWidth=9;g.stroke(m.s);
+    const u=1/this.z;g.strokeStyle='#fff';g.lineWidth=Math.max(5,.9*u);g.stroke(m.q);g.lineWidth=Math.max(8,1.5*u);g.stroke(m.r);g.strokeStyle='#bcc5cf';g.lineWidth=Math.max(11,2.2*u);g.stroke(m.m);
+  }
+  draw(){
+    if(!this.c||!this.w)return;if(!this.base)this.ground();
+    const g=this.g,z=this.z;g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.drawImage(this.base,0,0);g.setTransform(this.d,0,0,this.d,0,0);
+    const all=this.b.map(b=>({b,x:b.p[0]*z+this.ox,y:b.p[1]*z+this.oy,r:b.r*z})).filter(o=>o.r>1);
+    g.globalCompositeOperation='multiply';for(const o of all)this.bubble(g,o,all);g.globalCompositeOperation='source-over';
+    for(const s of this.springs){const x=s[0]*z+this.ox,y=s[1]*z+this.oy,o=this.own(...s);g.beginPath();g.moveTo(x,y-12);g.lineTo(x+9,y);g.lineTo(x,y+12);g.lineTo(x-9,y);g.closePath();g.fillStyle=o&&!o.wild?o.col:'#fff';g.fill();g.lineWidth=5;g.strokeStyle='#fff';g.stroke();g.lineWidth=2;g.strokeStyle='#18202c';g.stroke();}
+    for(const p of this.pops){const q=(this.t-p.t)/1.6;if(q<0)continue;const x=p.p[0]*z+this.ox,y=p.p[1]*z+this.oy-Math.max(0,q-.5)*40;g.globalAlpha=q>.7?(1-q)/.3:1;g.beginPath();g.arc(x,y,Math.min(1,q*6)*8,0,7);g.fillStyle='#ffd23f';g.fill();g.lineWidth=2.5;g.strokeStyle='#18202c';g.stroke();}
+    for(const s of this.sparks){g.globalAlpha=Math.min(1,s.l*2.5);g.fillStyle=s.col;g.beginPath();g.arc(s.x*z+this.ox,s.y*z+this.oy,1.5+s.l*3.5,0,7);g.fill();}
+    g.globalAlpha=1;g.textAlign='center';g.lineJoin='round';
+    for(const o of all){if(!o.b.main)continue;const s=Math.min(27,Math.max(16,o.r/3.8));g.strokeStyle='#fff';g.fillStyle='#18202c';g.lineWidth=5;
+      g.font=`800 ${s}px Gabarito,sans-serif`;g.strokeText(o.b.n,o.x,o.y);g.fillText(o.b.n,o.x,o.y);
+      g.font=`500 ${Math.max(13,s*.62)}px Gabarito,sans-serif`;const a=Math.round(this.held[o.b.n]||0)+' km²';g.strokeText(a,o.x,o.y+s*.85);g.fillText(a,o.x,o.y+s*.85);}
+  }
+  bubble(g,o,all){                                     // same border maths as the game
+    g.save();g.beginPath();g.arc(o.x,o.y,o.r,0,7);g.clip();const rims=[];let gone=false;
+    const ring=(x,y,R)=>rims.push(()=>{g.moveTo(x+R,y);g.arc(x,y,R,0,7);});
+    for(const c of all){
+      const dx=c.x-o.x,dy=c.y-o.y,D=dx*dx+dy*dy;if(c===o||D>=(o.r+c.r)**2)continue;
+      const sb=this.str(o.b,c.b),sc=this.str(c.b,o.b),a=sb/(o.r*o.r),e=sc/(c.r*c.r);let k=a-e;if(Math.abs(k)<a*1e-4)k=a*1e-4;
+      const x=o.x-e*dx/k,y=o.y-e*dy/k,q=(e*e*D/k+e*D+sb-sc)/k;
+      if(k>0){if(q<=0){gone=true;break;}const R=Math.sqrt(q);g.beginPath();g.arc(x,y,R,0,7);g.clip();ring(x,y,R);}
+      else if(q>0){const R=Math.sqrt(q);g.beginPath();g.rect(-9,-9,this.w+18,this.h+18);g.moveTo(x+R,y);g.arc(x,y,R,0,7);g.clip('evenodd');ring(x,y,R);}
+    }
+    if(!gone){
+      const f=g.createRadialGradient(o.x,o.y,0,o.x,o.y,o.r),al=o.b.wild?['22','30','50']:['66','80','c0'];
+      f.addColorStop(0,o.b.col+al[0]);f.addColorStop(.7,o.b.col+al[1]);f.addColorStop(1,o.b.col+al[2]);g.fillStyle=f;g.fillRect(o.x-o.r,o.y-o.r,2*o.r,2*o.r);
+      const m=o.b.wild?null:o.b.main?o.b:this.who(o.b.own),pushing=m&&m.push&&m.push.until>this.t,dug=m&&m.dig>this.t;
+      if(pushing){g.lineWidth=6;g.strokeStyle=o.b.col;for(let i=0;i<3;i++){const q=(this.t*.55+i/3)%1;g.globalAlpha=q*.6;g.beginPath();g.arc(o.x,o.y,q*o.r*1.15,0,7);g.stroke();}g.globalAlpha=1;}
+      g.strokeStyle=o.b.col;g.lineWidth=o.b.wild?2:dug?20:pushing?12:7;g.beginPath();g.arc(o.x,o.y,o.r,0,7);for(const r of rims)r();g.stroke();
+    }
+    g.restore();
+  }
+  run(){
+    const go=this.on&&!this.paused&&!document.hidden&&this.c;if(!go){cancelAnimationFrame(this.f);this.f=0;return;}if(this.f)return;
+    let last=performance.now(),n=0;const loop=t=>{this.f=requestAnimationFrame(loop);const dt=Math.min(.05,Math.max(0,(t-last)/1000));last=t;this.tick(dt);if(n++%20===0)this.count();this.draw();};
+    this.f=requestAnimationFrame(loop);
+  }
+}
+
+/* ---------- top of the page ---------- */
+const hero=new Battle($('heromap'),(w,h)=>w>800?{x:Math.max(w*.42,440),y:0,w:w-Math.max(w*.42,440),h}:{x:0,y:110,w,h:h-110},[40.742,-73.922,23]);
+hero.load('nyc');
+
+/* ---------- the arena ---------- */
+const war=new Battle($('map'),(w,h)=>({x:0,y:30,w,h:h-30}));
+war.news=t=>{$('news').textContent=t;$('news').hidden=false;};
+const rows=new Map();
+war.score=h=>{const max=Math.max(1,...Object.values(h));
+  [...rows].map(([n,r])=>[n,r,h[n]||0]).sort((a,b)=>b[2]-a[2]).forEach(([n,r,v],i)=>{r.li.style.order=i;r.num.textContent=Math.round(v)+' km²';r.bar.style.width=v/max*100+'%';});};
+function pick(k){
+  const c=CITIES[k];$('story').textContent=c.story;$('plot').textContent=c.plot;$('map').setAttribute('aria-label',`Demo battle map of ${c.name}`);
+  for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.k===k);
+  rows.clear();$('rank').replaceChildren(...c.p.map(([n,area,col])=>{const li=document.createElement('li');
+    li.innerHTML=`<button title="Push with ${n}"><span><b>${n}</b> <small>${area}</small></span><span class="n"></span><i style="background:${COLORS[col]}"></i></button>`;
+    li.firstChild.onclick=()=>war.help(n);rows.set(n,{li,num:li.querySelector('.n'),bar:li.querySelector('i')});return li;}));
+  war.news(`${c.name}: borders are holding`);war.load(k);
+}
+$('tabs').innerHTML=Object.entries(CITIES).map(([k,c])=>`<button data-k="${k}">${c.name}</button>`).join('');
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)pick(b.dataset.k);};
+$('field').onclick=e=>{const r=$('map').getBoundingClientRect(),b=war.own((e.clientX-r.left-war.ox)/war.z,(e.clientY-r.top-war.oy)/war.z);
+  if(b&&!b.wild)war.help(b.own);else war.news(b?'Grey bubbles are wild land, open to anyone':'Nobody holds this spot yet');};
+const label=()=>$('pause').textContent=war.paused?'Play':'Pause';
+$('pause').onclick=()=>{war.paused=hero.paused=!war.paused;label();war.run();hero.run();};label();
+pick('la');
+
+/* ---------- upgrades, from the game's own formulas ---------- */
+const UPS=[['Reach','A wider bubble. Each level adds 8% to your radius.',1.08,v=>(.8*v).toFixed(1)+' km'],['Grip','Stronger borders. Each level adds 6%, so rivals give way sooner.',1.06,v=>'× '+v.toFixed(1)],['Yield','More sway from the land you hold. Each level adds 10%.',1.1,v=>'× '+v.toFixed(1)]];
+$('ups').innerHTML=UPS.map(([n,t,m,f])=>`<div><h3>${n}</h3><p>${t}</p><dl class="lv">${[0,5,10].map(l=>`<dt>Level ${l}</dt><dd style="width:${m**l/2.6*100}%">${f(m**l)}</dd>`).join('')}</dl></div>`).join('');
+
+/* ---------- red bubbles behind the last call ---------- */
+{const c=$('endmap'),paint=()=>{const w=c.width=c.clientWidth,h=c.height=c.clientHeight,g=c.getContext('2d');
+  for(const[x,y,r,col]of[[.86,.6,.75,'#b01e1e'],[1.02,.1,.5,'#d84040'],[.62,1.15,.45,'#d13434']]){g.fillStyle=col;g.beginPath();g.arc(w*x,h*y,h*r,0,7);g.fill();}};
+  new ResizeObserver(paint).observe(c);}
+document.fonts.load('800 20px Gabarito').then(()=>{hero.draw();war.draw();});
+
+}
+</script>
+</body>
+</html>
