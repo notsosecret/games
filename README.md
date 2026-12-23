@@ -9,6 +9,7 @@ Browser games built for phones first. Plain HTML, CSS and JavaScript with no bui
 | Hollowpyre | `hollowpyre/` | https://notsosecret.github.io/games/hollowpyre/ |
 | Narrowgate | `narrowgate/` | https://notsosecret.github.io/games/narrowgate/ |
 | Sway | `sway/` | https://notsosecret.github.io/games/sway/ |
+| Orrowen | `orrowen/` | https://notsosecret.github.io/games/orrowen/ |
 
 To add a game, put it in a new folder with relative links and a 1200 × 750 `cover.jpg`, then add it to the list in `index.html` and to the table above.
 
@@ -80,3 +81,11 @@ The whole game is `sway/index.html`. `lib/` holds Leaflet 1.9.4 (BSD-2) and a sm
 - **Map:** tiles come from openstreetmap.org, which is fine for light use only. For many players, set `TILES` to another provider
 
 To test with a local relay, open `sway/?relay=ws://localhost:7777`. Only localhost addresses are accepted.
+
+# Orrowen
+
+An open-world fantasy RPG in `orrowen/`: one island, 57 places, 11 dungeons, a main story and ten side quests. Play: https://notsosecret.github.io/games/orrowen/
+
+The whole game is `orrowen/index.html`: styles, fonts, three.js r186 (MIT) and the game code are all inside it, so it loads nothing else to play. The code sections are marked with their original file names, such as `// ../orrowen/js/player.js`. Saves are kept in the browser (localStorage). Alegreya Sans and Grenze Gotisch are under the SIL Open Font License (`orrowen/OFL.txt`).
+
+Keyboard and mouse: WASD to move, mouse to look, left button to attack, right button to block, F to cast, E to use, Space to jump, X to dodge, M for the map, I for the satchel, Esc for settings. Touch controls appear on phones.
