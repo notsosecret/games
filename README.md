@@ -75,8 +75,9 @@ A multiplayer map game in `sway/`: start an influence bubble at your GPS locatio
 The whole game is `sway/index.html`. `lib/` holds Leaflet 1.9.4 (BSD-2) and a small bundle of nostr-tools (public domain).
 
 - **Land:** at each point a bubble's strength is grip × (1 − d²/r²), and the strongest bubble holds the point. The grey wild bubbles come from a hash of their location, so everyone sees the same ones
+- **Springs and drops:** also placed by a hash, and owned by whoever holds the land under them. A spring adds 10% income. Drops are new every 20 minutes and are collected by tapping. Nothing in the game needs walking
 - **Shared world:** there is no server of our own. Each player signs one record (kind 30078) with a key kept in their browser and sends it to the public Nostr relays in `RELAYS`. To use your own relay, change that list
-- **Privacy:** the published position is a grid cell of about 1.8 km plus a nudge derived from the public key, so it is up to 2 km off. The exact GPS position is only used on the device
+- **Privacy:** the published position is a grid cell of about 1.8 km plus a nudge derived from the public key, so it is up to 2 km off. GPS is only read to place or move the main bubble, and the exact position stays on the device. Outposts are published where the player taps
 - **Cheating:** records are signed, so nobody can change another player's bubble, but players report their own levels and position. Values are clamped to the game's limits. Stopping a modified client needs a real server
 - **Resetting the world:** change the version at the end of `TAG`. Records are signed by players, so only their own browsers can ask the relays to delete old ones
 - **Map:** tiles come from openstreetmap.org, which is fine for light use only. For many players, set `TILES` to another provider

@@ -17,7 +17,6 @@
 <style>
 @font-face{font-family:Gabarito;font-weight:500;src:url(fonts/gabarito-latin-500-normal.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Gabarito;font-weight:800;src:url(fonts/gabarito-latin-800-normal.woff2) format("woff2");font-display:swap}
-/* Light on purpose: this is played outdoors, in daylight. */
 :root{color-scheme:light;--ink:#18202c;--soft:#566173;--line:#d9dfe6;--paper:#f4f6f8;--card:#fff;--me:#e23d3d;--bad:#b3261e}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden}
@@ -35,10 +34,10 @@ button{cursor:pointer;touch-action:manipulation}
 #map canvas.land{mix-blend-mode:multiply;z-index:5}
 #map canvas{pointer-events:none;position:absolute;left:0;top:0}
 #map .leaflet-control-attribution{font-size:11px}
-.cache{width:26px;height:26px;border-radius:50%;background:#ffd23f;border:3px solid var(--ink)}
-.far .cache{width:14px;height:14px;margin:6px;border-width:2px}
-.cache.near{animation:near 1s ease-in-out infinite alternate}
-@keyframes near{to{transform:scale(1.35)}}
+.drop{width:26px;height:26px;border-radius:50%;background:#ffd23f;border:3px solid var(--ink)}
+.far .drop{width:16px;height:16px;margin:5px;border-width:2px}
+#map .drop.off{background:#fff;opacity:.55;width:14px;height:14px;margin:6px}
+.spring{width:20px;height:20px;margin:3px;transform:rotate(45deg);border:3px solid #fff;outline:2px solid var(--ink);border-radius:3px}
 .gps{width:20px;height:20px;border-radius:50%;background:#2f6fed;border:4px solid #fff;box-shadow:0 1px 5px #18202c88}
 
 #hud{position:absolute;z-index:2;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;max-width:520px;background:var(--card);border-radius:16px;padding:10px 14px 12px;box-shadow:0 2px 12px #18202c2e}
@@ -51,8 +50,7 @@ button{cursor:pointer;touch-action:manipulation}
 #bar i{display:block;min-width:2px;transition:flex-grow .6s}
 #tools{position:absolute;z-index:2;right:10px;bottom:30px;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
 #tools button{min-height:46px;padding:0 16px;border:0;border-radius:23px;background:var(--card);box-shadow:0 2px 8px #18202c40;font-weight:800}
-#tools button[aria-pressed=true]{background:#2f6fed;color:#fff}
-#toast{position:absolute;z-index:4;left:50%;transform:translateX(-50%);bottom:28px;max-width:calc(100% - 150px);width:max-content;background:var(--ink);color:#fff;padding:10px 16px;border-radius:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast{position:absolute;z-index:4;left:50%;transform:translateX(-50%);bottom:28px;max-width:calc(100% - 130px);width:max-content;background:var(--ink);color:#fff;padding:10px 16px;border-radius:14px;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.on{opacity:1}
 #place{position:absolute;z-index:3;left:10px;right:10px;bottom:28px;margin:auto;max-width:440px;background:var(--card);border-radius:16px;padding:14px 16px;box-shadow:0 2px 12px #18202c40}
 
@@ -112,7 +110,6 @@ input[type=text]{display:block;width:100%;height:48px;border:2px solid var(--lin
     <div id="bar" role="img" aria-label="Share of nearby land"></div>
   </div>
   <div id="tools" hidden>
-    <button data-a="walk" id="walkbtn" aria-pressed="false">Walk</button>
     <button data-a="home">Home</button>
   </div>
   <div id="place" hidden>
@@ -149,7 +146,7 @@ const RELAYS=['wss://relay.damus.io','wss://nos.lol','wss://relay.primal.net','w
 const TILES='https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TAG='sway-influence-v2', OLDTAG='sway-influence-v1', KIND=30078;
 const COLORS=['#e23d3d','#e8710a','#b88a00','#2e9e44','#0b9a9a','#2f6fed','#8246e0','#d6338a'];
-const CAP=40, MAXOUT=5, ARENA=15000, OFFLINE_H=12, ACT_H=2;
+const CAP=40, MAXOUT=5, ARENA=15000, OFFLINE_H=12, ACT_H=2, MAXSPRING=10, MAXDROP=10, ROUND=20*6e4;
 const DAY=864e5, HOUR=36e5;
 
 /* ---------- small helpers ---------- */
@@ -159,7 +156,7 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const now=()=>Date.now();
 const fmt=n=>n<1e4?Math.floor(n).toLocaleString('en'):n<1e6?(n/1e3).toFixed(n<1e5?1:0)+'k':(n/1e6).toFixed(n<1e8?1:0)+'M';
 const km2=a=>(a<10?a.toFixed(1):Math.round(a).toLocaleString('en'))+' km²';
-const dist=m=>m<950?Math.round(m/10)*10+' m':(m/1000).toFixed(1)+' km';
+const dist=m=>m<950?Math.round(m/10)*10+' m':(m/1000).toFixed(m<1e5?1:0)+' km';
 const left=t=>{const m=Math.max(1,Math.ceil((t-now())/6e4));return m>60?Math.floor(m/60)+' h '+m%60+' min':m+' min';};
 const clean=(s,n)=>typeof s==='string'?s.replace(/[\p{C}\p{Zl}\p{Zp}]/gu,'').replace(/\s+/g,' ').trim().slice(0,n):'';
 function hash(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}
@@ -178,7 +175,7 @@ const radius=l=>800*1.08**l;
 const grip=l=>1.06**l;
 const COST={r:l=>60*1.35**l,g:l=>50*1.33**l,y:l=>40*1.34**l};
 const outCost=n=>400*5**n;
-const income=(y,held)=>(10+6*Math.sqrt(Math.max(0,held)))*1.10**y;           // sway per minute
+const income=(y,held,springs)=>(10+6*Math.sqrt(Math.max(0,held)))*1.10**y*(1+.1*Math.min(MAXSPRING,springs));           // sway per minute
 const fade=at=>clamp(1-(now()-at-7*DAY)/(23*DAY),0,1);                         // idle bubbles shrink away after a week
 
 /* ---------- state ---------- */
@@ -191,7 +188,7 @@ const hex=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');
 const unhex=s=>/^[0-9a-f]{64}$/.test(s)?Uint8Array.from(s.match(/../g),x=>parseInt(x,16)):null;
 function save(){if(st){st.t=now();store('sway2.state',st);}}
 const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
-const newDay=()=>({key:dayKey(),walk:0,caches:0,buys:0,push:0,done:[]});
+const newDay=()=>({key:dayKey(),drops:0,buys:0,push:0,done:[]});
 function today(){if(st.day.key!==dayKey())st.day=newDay();return st.day;}
 
 // The place other players see: a cell of about 1.8 km, plus a nudge that depends only on the public key.
@@ -343,12 +340,12 @@ function rebuild(){
     const a=heldArea(b);heldBubble.set(b.id,a);held.set(b.own,(held.get(b.own)||0)+a);
   }
   if(st){
-    myHeld=held.get(me)||0;st.held=myHeld;
+    myHeld=held.get(me)||0;st.held=myHeld;st.springs=mySprings();
     const near=new Map();for(const b of world)if(metres(b.p,st.b)<ARENA||b.own===me)near.set(b.own,(near.get(b.own)||0)+(heldBubble.get(b.id)||0));
     const total=[...near.values()].reduce((a,b)=>a+b,0)||1;
     arena=[...near].map(([own,a])=>({own,a,f:a/total})).sort((x,y)=>y.a-x.a);
   }
-  hud();redraw();if(tab==='rank'||tab==='grow'||tab==='rival')render();
+  hud();redraw();drawThings();if(tab&&tab!=='you')render();
 }
 function touching(b){const k=Math.floor(b.p[0]/.4),out=[];
   for(let i=-1;i<2;i++)for(const c of rows.get(k+i)||[])if(c!==b&&metres(b.p,c.p)<b.r+c.r)out.push(c);return out;}
@@ -454,7 +451,11 @@ document.fonts.load('800 20px Gabarito').then(redraw,()=>{});
 map.on('zoomend moveend',redraw);
 map.on('click',e=>{
   const p=[e.latlng.lat,wrap(e.latlng.lng)];
-  if(placing){placed=p;placeMark?placeMark.setLatLng(e.latlng):placeMark=L.marker(e.latlng,{icon:L.divIcon({className:'gps',iconSize:[20,20]}),interactive:false}).addTo(map);$('placeok').disabled=false;$('placetext').textContent='Start your bubble around here?';return;}
+  if(placing){
+    const out=placing==='outpost',bad=out&&tooClose(p);placed=bad?null:p;
+    if(placeMark)placeMark.setLatLng(e.latlng);
+    else placeMark=(out?L.circle(e.latlng,{radius:radius(st.r)*.5,interactive:false,color:COLORS[st.h],weight:4}):L.marker(e.latlng,{icon:L.divIcon({className:'gps',iconSize:[20,20]}),interactive:false})).addTo(map);
+    $('placeok').disabled=bad;$('placetext').textContent=bad?'Too close. Outposts need 1.5 km between them and your other bubbles.':out?'Plant your outpost here? Everyone can see this spot.':'Start your bubble around here?';return;}
   if(!st)return;const b=ownerAt(p);
   if(!b)return toast('Nobody holds this land yet');
   if(b.wild)return toast('Wild bubble. It belongs to nobody, so grow into it.');
@@ -464,72 +465,66 @@ map.on('click',e=>{
 function home(){const r=radius(st.r)*1.5,d=r/M,dl=d/Math.cos(st.b[0]*rad),top=$('hud').offsetHeight;
   map.fitBounds([[st.b[0]-d,st.b[1]-dl],[st.b[0]+d,st.b[1]+dl]],{paddingTopLeft:[0,top],animate:!still.matches});}
 
-/* ---------- GPS: walking, caches, outposts ---------- */
-let gps=null,watch=null,anchor=null,gpsMark=null,lock=null;
-const geoErr=e=>e&&e.code===1?'Location is blocked for this page. Allow it in your browser settings, or pick a spot on the map.':'Could not find your location. Try again outdoors, or pick a spot on the map.';
+/* ---------- GPS: only read to place or move the main bubble ---------- */
+const geoErr=e=>e&&e.code===1?'Location is blocked for this page. Allow it in your browser settings, or pick a spot on the map.':'Could not find your location. Try again, or pick a spot on the map.';
 function locate(){return new Promise((ok,no)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(ok,no,{enableHighAccuracy:false,timeout:15000,maximumAge:6e5}):no());}
-function toggleWalk(){
-  if(watch!==null){stopWalk();return;}
-  if(!navigator.geolocation)return toast(geoErr());
-  watch=navigator.geolocation.watchPosition(onGps,e=>{if(e.code===1){stopWalk();toast('Location is blocked for this page. Allow it in your browser settings.');}else toast('Looking for a GPS signal');},{enableHighAccuracy:true,maximumAge:2000,timeout:2e4});
-  $('walkbtn').setAttribute('aria-pressed','true');$('walkbtn').textContent='Walking';keepAwake();toast('Walking. Keep this page open so it can count.');
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else tick();});
+
+/* ---------- springs and drops: both belong to whoever holds the land under them ---------- */
+// Springs never move. Each one you hold adds 10% to your income.
+const SS=.03;
+function springsIn(s,w,n,e){const out=[];
+  for(let y=Math.floor(s/SS);y<=n/SS;y++){if(Math.abs(y*SS)>80)continue;const l=lonStep(y,SS);
+    for(let x=Math.floor(w/l);x<=e/l;x++){const id='s'+y+':'+x,r=hash(id);if(r()<.7)out.push({id,p:inCell(y,x,SS,.1+r()*.8,.1+r()*.8)});}}
+  return out;}
+function box(p,m){const a=m/M,b=a/Math.max(.05,Math.cos(p[0]*rad));return[p[0]-a,p[1]-b,p[0]+a,p[1]+b];}
+function mySprings(){const got=new Set();
+  for(const b of world)if(b.own===me)for(const q of springsIn(...box(b.p,b.r)))if(!got.has(q.id)&&metres(q.p,b.p)<b.r&&ownerAt(q.p)?.own===me)got.add(q.id);
+  return got.size;}
+// Drops land around your bubbles every 20 minutes. Tap the ones on your land.
+const CS=.0045,marks=new Map();let drops=[],round=0;
+function findDrops(){
+  round=Math.floor(now()/ROUND);if(st.round!==round){st.round=round;st.got=[];}
+  const all=new Map();
+  for(const c of[st.b,...st.o]){const[cy]=cellOf(c[0],c[1],CS);
+    for(let y=cy-5;y<=cy+5;y++){const x0=cellOf((y+.5)*CS,c[1],CS)[1];for(let x=x0-5;x<=x0+5;x++){
+      const id=y+':'+x,r=hash('drop'+round+'/'+id);if(r()>.45||all.has(id))continue;const p=inCell(y,x,CS,r(),r());if(metres(p,c)<2200)all.set(id,{id,p});}}}
+  drops=[...all.values()].filter(d=>!st.got.includes(d.id));for(const d of drops)d.own=ownerAt(d.p)?.own;
 }
-function stopWalk(){if(watch!==null)navigator.geolocation.clearWatch(watch);watch=anchor=gps=null;gpsMark?.remove();gpsMark=null;lock?.release().catch(()=>{});lock=null;
-  $('walkbtn').setAttribute('aria-pressed','false');$('walkbtn').textContent='Walk';drawCaches();render();}
-async function keepAwake(){try{lock=await navigator.wakeLock.request('screen');}catch{}}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){save();anchor=null;}else{if(watch!==null)keepAwake();tick();}});
-function onGps(e){
-  if(!st)return;
-  const p=[e.coords.latitude,e.coords.longitude],acc=e.coords.accuracy,first=!gps;gps={p,acc,t:e.timestamp};
-  if(!gpsMark)gpsMark=L.marker(p,{icon:L.divIcon({className:'gps',iconSize:[20,20]}),interactive:false,zIndexOffset:500}).addTo(map);else gpsMark.setLatLng(p);
-  if(first)map.setView(p,Math.max(15,map.getZoom()));
-  if(acc<60){
-    if(!anchor||e.timestamp-anchor.t>12e4)anchor={p,t:e.timestamp};
-    else{const d=metres(anchor.p,p),dt=(e.timestamp-anchor.t)/1000;
-      if(d>Math.max(15,acc*.7)){
-        if(d/dt<7){const before=Math.floor(today().walk/100);today().walk+=d;st.walked=(st.walked||0)+d;const n=Math.floor(today().walk/100)-before;
-          if(n>0){gain(n*(5+rate()));save();}}
-        anchor={p,t:e.timestamp};}}
+const mineDrops=()=>st.got.length>=MAXDROP?[]:drops.filter(d=>d.own===me);
+function drawThings(){
+  const z=map.getZoom(),keep=new Set();$('map').classList.toggle('far',z<14);
+  const put=(id,p,cls,color,title,fn)=>{keep.add(id);let m=marks.get(id);
+    if(!m){m=L.marker(p,{icon:L.divIcon({className:'',html:'<div></div>',iconSize:[26,26]}),title,alt:title}).on('click',fn).addTo(map);marks.set(id,m);}
+    const e=m.getElement()?.firstChild;if(e){e.className=cls;e.style.background=color;}};
+  if(st)findDrops();
+  if(st&&z>=11&&!placing){
+    const full=st.got.length>=MAXDROP,v=map.getBounds();
+    for(const d of drops)put('d'+round+d.id,d.p,'drop'+(d.own===me&&!full?'':' off'),'','Drop',()=>collect(d.id));
+    for(const q of springsIn(v.getSouth(),v.getWest(),v.getNorth(),v.getEast())){const o=ownerAt(q.p);
+      put(q.id,q.p,'spring',!o?'#fff':o.wild?'#7d8794':COLORS[o.own===me?st.h:o.q.h],'Spring',()=>{const o=ownerAt(q.p);
+        toast(o?.own===me?'Your spring. It adds 10% to your income.':`Spring${o&&!o.wild?' held by '+o.q.n:''}. Hold this land for 10% more income.`);});}
   }
-  drawCaches();if(tab==='tasks')render();
+  for(const[k,m]of marks)if(!keep.has(k)){m.remove();marks.delete(k);}
 }
-const CS=.0045;let caches=[];const cacheMarks=new Map();
-function cachesNear(p){
-  const day=new Date().toISOString().slice(0,10),out=[],[cy]=cellOf(p[0],p[1],CS);
-  for(let y=cy-4;y<=cy+4;y++){const x0=cellOf((y+.5)*CS,p[1],CS)[1];for(let x=x0-4;x<=x0+4;x++){
-    const id=day+'/'+y+'/'+x,r=hash(id);if(r()>.55)continue;const q=inCell(y,x,CS,r(),r()),d=metres(p,q);if(d<2000)out.push({id,p:q,d});}}
-  return out.sort((a,b)=>a.d-b.d);
-}
-function reachable(c){return gps&&c.d<=100+Math.min(50,gps.acc);}
-function drawCaches(){
-  $('map').classList.toggle('far',map.getZoom()<15);
-  const day=new Date().toISOString().slice(0,10);st.got=st.got.filter(i=>i.startsWith(day));
-  caches=cachesNear(gps?gps.p:st.b).filter(c=>!st.got.includes(c.id));
-  const keep=new Set();
-  if(map.getZoom()>=13)for(const c of caches){keep.add(c.id);let m=cacheMarks.get(c.id);
-    if(!m){m=L.marker(c.p,{icon:L.divIcon({className:'',html:'<div class="cache"></div>',iconSize:[26,26]}),title:'Cache',alt:'Cache'}).on('click',()=>collect(c.id)).addTo(map);cacheMarks.set(c.id,m);}
-    m.getElement()?.firstChild.classList.toggle('near',!!reachable(c));}
-  for(const[k,m]of cacheMarks)if(!keep.has(k)){m.remove();cacheMarks.delete(k);}
-}
-map.on('zoomend',()=>{if(st)drawCaches();});
+map.on('moveend',drawThings);
+const dropPay=()=>10+1.5*rate();
 function collect(id){
-  const c=caches.find(c=>c.id===id);if(!c)return;
-  if(!gps)return toast('Tap Walk, then get within 100 m of this cache');
-  if(!reachable(c))return toast(`${dist(c.d)} away. Get within 100 m.`);
-  st.got.push(id);today().caches++;const v=40+8*rate();gain(v);toast(`Cache found: +${fmt(v)}`);save();drawCaches();render();
+  if(Math.floor(now()/ROUND)!==round)return drawThings();
+  const d=drops.find(d=>d.id===id);if(!d)return;
+  if(st.got.length>=MAXDROP)return toast(`That is all ${MAXDROP} for this round. New drops in ${left((round+1)*ROUND)}.`);
+  if(ownerAt(d.p)?.own!==me)return toast('This drop is not on your land. Grow into it first.');
+  st.got.push(id);today().drops=(today().drops||0)+1;const v=dropPay();gain(v);toast(`Drop collected: +${fmt(v)}`);save();drawThings();render();
 }
-function outpost(){
-  const n=st.o.length,c=outCost(n);
-  if(n>=MAXOUT||st.s<c)return;
-  if(!gps)return toast('Tap Walk first, so the game knows where you are');
-  if(gps.acc>200)return toast('Waiting for a better GPS signal');
-  const p=blur(gps.p[0],gps.p[1],n+1);
-  if([st.b,...st.o].some(q=>metres(q,p)<1500))return toast('Go at least 1.5 km from your other bubbles');
-  st.s-=c;st.o.push(p);log('You planted an outpost');changed();
+// Outposts go wherever you tap, anywhere in the world.
+const tooClose=p=>[st.b,...st.o].some(q=>metres(q,p)<1500);
+function plant(p){
+  const c=outCost(st.o.length);if(st.o.length>=MAXOUT||st.s<c||tooClose(p))return;
+  st.s-=c;st.o.push([+p[0].toFixed(4),+p[1].toFixed(4)]);log('You planted an outpost');changed();
 }
 
 /* ---------- play ---------- */
-const rate=()=>income(st.y,myHeld||st.held||0);
+const rate=()=>income(st.y,myHeld||st.held||0,st.springs||0);
 function gain(v){st.s+=v;hud();}
 function changed(){save();dirty();publish();render();}
 function buy(k){const l=st[k];if(l>=CAP)return;const c=COST[k](l);if(st.s<c)return;st.s-=c;st[k]++;today().buys++;changed();}
@@ -538,15 +533,15 @@ function hold(){const c=holdCost();if(st.s<c||st.hold>now())return;st.s-=c;st.ho
 function meets(pk){const a=world.filter(b=>b.own===me),b=world.filter(b=>b.own===pk);return a.some(x=>b.some(y=>metres(x.p,y.p)<x.r+y.r));}
 function pushRival(){const q=others.get(rival),c=holdCost();if(!q||q.gone||st.s<c||(st.push&&st.push.until>now())||!meets(rival)||(st.c&&st.c===q.c))return;
   st.s-=c;st.push={to:rival,until:now()+ACT_H*HOUR};today().push++;log(`You are pushing ${q.n} for 2 hours`);changed();}
-const TASKS=[['in','Open the game',()=>1,1,''],['walk','Walk 1 km',()=>today().walk,1000,'m'],['caches','Collect 3 caches',()=>today().caches,3,''],
-  ['buys','Buy 3 upgrades',()=>today().buys,3,''],['push','Push a rival',()=>today().push,1,'']];
+const TASKS=[['in','Open the game',()=>1,1],['drops','Collect 5 drops',()=>today().drops||0,5],['spring','Hold a spring',()=>st.springs||0,1],
+  ['buys','Buy 3 upgrades',()=>today().buys,3],['push','Push a rival',()=>today().push,1]];
 const taskPay=()=>50+15*rate();
 function claim(id){const t=TASKS.find(t=>t[0]===id),d=today();if(!t||d.done.includes(id)||t[2]()<t[3])return;d.done.push(id);const v=taskPay();gain(v);toast(`${t[1]}: +${fmt(v)}`);save();render();}
 function log(m){st.log.unshift([now(),m]);st.log.length=Math.min(st.log.length,20);toast(m);}
 let lastTick=now();
 function tick(){
   if(!st)return;const t=now(),dt=clamp(t-lastTick,0,OFFLINE_H*HOUR);lastTick=t;
-  st.s+=rate()*dt/6e4;hud();
+  st.s+=rate()*dt/6e4;hud();if(Math.floor(t/ROUND)!==round){drawThings();if(tab==='tasks')render();}
   for(const b of document.querySelectorAll('#sheet [data-cost]'))b.disabled=st.s<+b.dataset.cost||b.hasAttribute('data-no');
 }
 setInterval(tick,1000);setInterval(()=>{if(st){save();dirty();}},3e4);
@@ -583,16 +578,17 @@ grow(){
   ${row('r','Reach','Radius',(radius(st.r)/1000).toFixed(2)+' km',(radius(st.r+1)/1000).toFixed(2)+' km')}
   ${row('g','Grip','Strength at borders',grip(st.g).toFixed(2),grip(st.g+1).toFixed(2))}
   ${row('y','Yield','Sway from your land','×'+(1.1**st.y).toFixed(2),'×'+(1.1**(st.y+1)).toFixed(2))}
-  <div class="row"><div><b>Outpost</b> <span class="muted">${n} of ${MAXOUT}</span><p>A second bubble near where you stand, half your size. Walk at least 1.5 km from your others.</p></div>${n<MAXOUT?costBtn('outpost',outCost(n)):'<span class="num">Max</span>'}</div>
+  <div class="row"><div><b>Outpost</b> <span class="muted">${n} of ${MAXOUT}</span><p>A second bubble, half your size, anywhere in the world. Put it on a spring or next to a friend.</p></div>${n<MAXOUT?costBtn('outpost',outCost(n)):'<span class="num">Max</span>'}</div>
   <div class="row"><div><b>Dig in</b><p>${st.hold>now()?'Active for '+left(st.hold):'20% more grip on every border for 2 hours'}</p></div>${st.hold>now()?'':costBtn('hold',holdCost())}</div>
   <p class="muted" style="margin-top:12px">To push a rival, tap their bubble on the map.</p>`;},
 tasks(){
   const d=today();
-  return`<h2>Tasks for today</h2><p class="muted">Each one pays ${fmt(taskPay())} sway.</p>`+TASKS.map(([id,name,v,goal,u])=>{const x=Math.min(goal,Math.floor(v())),done=d.done.includes(id);
-    return`<div class="row"><div><b>${name}</b><p>${done?'Done':goal>1?x+' of '+goal+(u?' '+u:''):x?'Ready':'Not yet'}</p></div>${done?'':`<button class="btn" data-a="claim:${id}" ${x<goal?'disabled':''}>Collect</button>`}</div>`;}).join('')
-  +`<h3>Caches near ${gps?'you':'your bubble'}</h3><p class="muted">Get within 100 m to collect one. New caches appear every day. They are placed at random, so stay on public ground and watch the traffic.</p>
-  ${watch===null?'<button class="btn wide" data-a="walk">Start walking</button>':''}`
-  +(caches.slice(0,5).map(c=>`<div class="row"><div><b>${dist(c.d)}</b><p>${compass(gps?gps.p:st.b,c.p)}</p></div>${reachable(c)?`<button class="btn" data-a="cache:${c.id}">Collect</button>`:`<button class="btn alt" data-a="look:${c.id}">Show</button>`}</div>`).join('')||'<p style="margin-top:10px">You have found every cache here today.</p>');},
+  return`<h2>Tasks for today</h2><p class="muted">Each one pays ${fmt(taskPay())} sway.</p>`+TASKS.map(([id,name,v,goal])=>{const x=Math.min(goal,Math.floor(v())),done=d.done.includes(id);
+    return`<div class="row"><div><b>${name}</b><p>${done?'Done':goal>1?x+' of '+goal:x?'Ready':'Not yet'}</p></div>${done?'':`<button class="btn" data-a="claim:${id}" ${x<goal?'disabled':''}>Collect</button>`}</div>`;}).join('')
+  +`<h3>Drops</h3><p class="muted">Drops land around your bubbles every 20 minutes. Tap the yellow ones on your land to collect up to ${MAXDROP} a round, ${fmt(dropPay())} sway each.</p>
+  <div class="row"><div><b>${st.got.length>=MAXDROP?'All collected':mineDrops().length+' on your land'}</b><p>${st.got.length} of ${MAXDROP} this round. New ones in ${left((round+1)*ROUND)}.</p></div>${mineDrops().length?'<button class="btn" data-a="look">Show</button>':''}</div>
+  <h3>Springs</h3><p class="muted">Springs are the diamonds on the map and never move. Each one you hold adds 10% to your income, up to ${MAXSPRING}. Rivals can take them.</p>
+  <div class="row"><div><b>You hold ${st.springs||0}</b></div><span class="num">+${10*Math.min(MAXSPRING,st.springs||0)}%</span></div>`;},
 rank(){
   const people=[...others.values()].filter(q=>!q.gone&&!muted.has(q.pk)&&held.has(q.pk)).concat(mePlayer());
   let list;
@@ -612,8 +608,9 @@ rival(){
   <div class="row"><div>Reach, grip, yield</div><span class="num">${q.r}, ${q.g}, ${q.y}</span></div>
   <div class="row"><div>Distance from you</div><span class="num">${dist(metres(q.b,st.b))}</span></div>
   ${q.push&&q.push.to===me&&q.push.until>now()?`<p style="margin-top:12px"><b>Pushing you for another ${left(q.push.until)}.</b> Dig in under Grow to resist.</p>`:''}
-  <p style="margin:14px 0 8px">${crew?'You are in the same crew, so you cannot push each other.':on?(st.push.to===rival?'You are pushing them for another '+left(st.push.until)+'.':'You are already pushing someone else for '+left(st.push.until)+'.'):ok?'Pushing gives you 30% more grip against them for 2 hours.':'Your bubbles do not touch yet. Grow your reach to push them.'}</p>
+  <p style="margin:14px 0 8px">${crew?'You are in the same crew, so you cannot push each other.':on?(st.push.to===rival?'You are pushing them for another '+left(st.push.until)+'.':'You are already pushing someone else for '+left(st.push.until)+'.'):ok?'Pushing gives you 30% more grip against them for 2 hours.':'Your bubbles do not touch yet. Grow your reach, or plant an outpost next to them.'}</p>
   <div class="half">${costBtn('push',holdCost(),'Push for '+fmt(holdCost()),crew||on||!ok)}<button class="btn alt" data-a="goto">Show on map</button></div>
+  ${!ok&&!crew&&st.o.length<MAXOUT?`<div class="half" style="margin-top:10px">${costBtn('outpostnear',outCost(st.o.length),'Plant an outpost for '+fmt(outCost(st.o.length)))}</div>`:''}
   <button class="btn alt wide" data-a="mute">Hide this player</button>`;},
 you(){
   const up=links.filter(l=>l.up).length,ok=links.filter(l=>l.ok).length,no=links.find(l=>l.up&&l.ok===false);
@@ -631,7 +628,6 @@ you(){
 };
 const swatches=h=>COLORS.map((c,i)=>`<button type="button" data-a="hue:${i}" style="background:${c}" aria-pressed="${i===h}" aria-label="${['Red','Orange','Gold','Green','Teal','Blue','Purple','Pink'][i]}"></button>`).join('');
 const ago=t=>{const m=Math.floor((now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.floor(m/60)+' h ago':Math.floor(m/1440)+' d ago';};
-const compass=(a,b)=>{const d=delta(a,b);return['East','North-east','North','North-west','West','South-west','South','South-east'][(Math.round(Math.atan2(d[1],d[0])/(Math.PI/4))+8)%8];};
 function render(){
   if(!st||!tab)return;const s=$('sheet'),f=document.activeElement;
   if(s.contains(f)&&f.tagName==='INPUT'&&tab==='you'&&!f.readOnly)return;      // do not overwrite what is being typed
@@ -641,10 +637,12 @@ function render(){
 $('sheet').addEventListener('change',e=>{
   if(e.target.id==='yname'){st.n=clean(e.target.value,16)||st.n;}else if(e.target.id==='ycrew')st.c=clean(e.target.value,12);else return;
   save();dirty();publish();});
-let hue=Math.floor(Math.random()*COLORS.length),placing=false,placed=null,placeMark=null;
+let hue=Math.floor(Math.random()*COLORS.length),placing='',placed=null,placeMark=null;
 const ACT={
-  walk:toggleWalk,home,outpost,hold,push:pushRival,buy,claim,cache:collect,
-  look(id){const c=caches.find(c=>c.id===id);if(c)map.setView(c.p,16);},
+  home,hold,push:pushRival,buy,claim,
+  look(){const d=mineDrops()[0];if(d)map.setView(d.p,Math.max(14,map.getZoom()));},
+  outpost(){startPlace('outpost');},
+  outpostnear(){const q=others.get(rival);if(!q||q.gone)return;startPlace('outpost');map.setView(q.b,13);},
   board(b){board=b;render();},rival(pk){rival=pk;show('rival');},
   goto(){const q=others.get(rival);if(q&&!q.gone)map.setView(q.b,12);},
   mute(){muted.add(rival);store('sway2.muted',[...muted]);dirty();show('rank');},
@@ -661,14 +659,20 @@ const ACT={
     const at=Math.floor(now()/1000);send({x:1});
     const del=Nostr.finalizeEvent({kind:5,created_at:at+2,tags:[['a',`${KIND}:${me}:${TAG}`],['k',String(KIND)]],content:''},sk);
     for(const l of links)if(l.up)l.ws.send(JSON.stringify(['EVENT',del]));
-    stopWalk();st=null;localStorage.removeItem('sway2.state');localStorage.removeItem('sway2.key');setTimeout(()=>location.reload(),1200);},
-  byhand(){if(!readName())return;$('welcome').hidden=true;$('place').hidden=false;placing=true;},
-  placeback(){endPlace();$('welcome').hidden=false;},
-  placeok(){if(placed){const p=placed;endPlace();begin(p,true);}},
+    st=null;localStorage.removeItem('sway2.state');localStorage.removeItem('sway2.key');setTimeout(()=>location.reload(),1200);},
+  byhand(){if(readName())startPlace('base');},
+  placeback(){const first=placing==='base';endPlace();if(first)$('welcome').hidden=false;},
+  placeok(){if(!placed)return;const p=placed,out=placing==='outpost';endPlace();if(out)plant(p);else begin(p,true);},
   showcode(){$('codebox').hidden=false;$('jcode').focus();},
   restore
 };
-function endPlace(){placing=false;placed=null;placeMark?.remove();placeMark=null;$('place').hidden=true;$('placeok').disabled=true;$('placetext').textContent='Tap the map where your bubble should start.';}
+function startPlace(kind){
+  endPlace();$('toast').classList.remove('on');placing=kind;const out=kind==='outpost';$('welcome').hidden=true;$('tools').hidden=true;$('place').hidden=false;
+  $('placeok').textContent=out?'Plant it':'Start here';$('placetext').textContent=out?'Tap the map where your outpost should go.':'Tap the map where your bubble should start.';
+  if(tab&&!matchMedia('(min-width:820px)').matches)show('');
+  drawThings();
+}
+function endPlace(){placing='';placed=null;placeMark?.remove();placeMark=null;$('place').hidden=true;$('tools').hidden=!st;$('placeok').disabled=true;drawThings();}
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
   if(b.dataset.tab)return show(b.dataset.tab);
@@ -701,7 +705,7 @@ function enter(){
   $('welcome').hidden=true;$('hud').hidden=$('tools').hidden=$('nav').hidden=false;paintMe();
   lastTick=Math.min(st.t,now());save();rebuild();tick();
   if(matchMedia('(min-width:820px)').matches)show('grow');
-  map.invalidateSize();home();drawCaches();for(const l of links)ask(l);publish(ready?300:0);
+  map.invalidateSize();home();drawThings();for(const l of links)ask(l);publish(ready?300:0);
 }
 (function start(){
   farewell();
