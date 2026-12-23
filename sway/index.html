@@ -127,10 +127,10 @@ input[type=text]{display:block;width:100%;height:48px;border:2px solid var(--lin
 </nav>
 <div id="welcome" hidden><form id="join">
   <h1>Sway</h1>
-  <p>Start a bubble where you are. Grow it, press it against your neighbours, and hold the biggest share of the map.</p>
+  <p>Start a bubble near you. Grow it, press it against your neighbours, and hold the biggest share of the map.</p>
   <label>Your name<input type="text" id="jname" maxlength="16" autocomplete="nickname" required></label>
   <label id="jcl">Colour</label><div class="sw" id="jcol" role="group" aria-labelledby="jcl"></div>
-  <p class="note">Everyone can see your name and your bubble, which is centred within about 1 km of you. Your exact position never leaves this device. Bubbles are stored on public servers that others run, so use a nickname.</p>
+  <p class="note">Everyone can see your name and your bubble, which is placed at random within about 2 km of you. Your exact position never leaves this device. Bubbles are stored on public servers that others run, so use a nickname.</p>
   <p id="msg" role="alert"></p>
   <button class="btn wide" id="jgps">Use my location</button>
   <button type="button" class="btn alt wide" data-a="byhand">Pick a spot on the map</button>
@@ -147,7 +147,7 @@ input[type=text]{display:block;width:100%;height:48px;border:2px solid var(--lin
 // record with their own key, and each relay keeps the latest one.
 const RELAYS=['wss://relay.damus.io','wss://nos.lol','wss://relay.primal.net','wss://nostr.mom','wss://offchain.pub'];
 const TILES='https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const TAG='sway-influence-v1', KIND=30078;
+const TAG='sway-influence-v2', OLDTAG='sway-influence-v1', KIND=30078;
 const COLORS=['#e23d3d','#e8710a','#b88a00','#2e9e44','#0b9a9a','#2f6fed','#8246e0','#d6338a'];
 const CAP=40, MAXOUT=5, ARENA=15000, OFFLINE_H=12, ACT_H=2;
 const DAY=864e5, HOUR=36e5;
@@ -184,21 +184,33 @@ const fade=at=>clamp(1-(now()-at-7*DAY)/(23*DAY),0,1);                         /
 /* ---------- state ---------- */
 let sk=null, me='', st=null;
 const others=new Map();                 // pubkey -> player
-const muted=new Set(load('sway.muted')||[]);
+const muted=new Set(load('sway2.muted')||[]);
 function load(k){try{return JSON.parse(localStorage.getItem(k));}catch{return null;}}
 function store(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch{}}
 const hex=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');
 const unhex=s=>/^[0-9a-f]{64}$/.test(s)?Uint8Array.from(s.match(/../g),x=>parseInt(x,16)):null;
-function save(){if(st){st.t=now();store('sway.state',st);}}
+function save(){if(st){st.t=now();store('sway2.state',st);}}
 const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
 const newDay=()=>({key:dayKey(),walk:0,caches:0,buys:0,push:0,done:[]});
 function today(){if(st.day.key!==dayKey())st.day=newDay();return st.day;}
 
-// The place other players see: a cell of about 900 m, plus a nudge that depends only on the public key.
-function blur(lat,lon,n){const s=.008,[y,x]=cellOf(lat,lon,s),r=hash(me+n);
+// The place other players see: a cell of about 1.8 km, plus a nudge that depends only on the public key.
+// That puts it up to 2 km from the real position. Spots picked by hand use a cell half that size.
+function blur(lat,lon,n,s=.016){const [y,x]=cellOf(lat,lon,s),r=hash(me+n);
   const p=inCell(y,x,s,.5+(r()-.5)*.55,.5+(r()-.5)*.55);return[+p[0].toFixed(5),+wrap(p[1]).toFixed(5)];}
 
 /* ---------- network ---------- */
+// The first world was reset. A browser that still holds a key from it asks the relays to delete that bubble.
+function farewell(){
+  const k=unhex(load('sway.key')||'');
+  if(k)try{const pk=Nostr.getPublicKey(k),at=Math.max(Math.floor(now()/1000),Math.floor((load('sway.state')?.pub||0)/1000)+1);
+    store('sway.bye',{t:now(),ev:[
+      Nostr.finalizeEvent({kind:KIND,created_at:at,tags:[['d',OLDTAG],['t',OLDTAG]],content:'{"x":1}'},k),
+      Nostr.finalizeEvent({kind:5,created_at:at+1,tags:[['a',`${KIND}:${pk}:${OLDTAG}`],['k',String(KIND)]],content:''},k)]});}catch{}
+  for(const n of['key','state','muted'])localStorage.removeItem('sway.'+n);
+  const bye=load('sway.bye');if(bye&&now()-bye.t>7*DAY)localStorage.removeItem('sway.bye');
+}
+function sayBye(ws){for(const ev of load('sway.bye')?.ev||[])ws.send(JSON.stringify(['EVENT',ev]));}
 const urls=(()=>{const q=new URLSearchParams(location.search).get('relay');       // local testing only
   return q&&/^ws:\/\/(localhost|127\.0\.0\.1):\d+$/.test(q)?[q]:RELAYS;})();
 const links=[];let lastEvent=null,pubTimer=0,ready=false;
@@ -208,7 +220,7 @@ function connect(url){
   const open=()=>{
     let ws;try{ws=new WebSocket(url);}catch{return;}
     l.ws=ws;
-    ws.onopen=()=>{l.up=true;l.wait=2000;ask(l);if(ready&&lastEvent)ws.send(JSON.stringify(['EVENT',lastEvent]));status();};
+    ws.onopen=()=>{l.up=true;l.wait=2000;ask(l);sayBye(ws);if(ready&&lastEvent)ws.send(JSON.stringify(['EVENT',lastEvent]));status();};
     ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch{return;}if(!Array.isArray(m))return;
       if(m[0]==='EVENT'&&m[2])receive(m[2]);
       else if(m[0]==='EOSE')setTimeout(()=>{setReady();},300);
@@ -455,7 +467,7 @@ function home(){const r=radius(st.r)*1.5,d=r/M,dl=d/Math.cos(st.b[0]*rad),top=$(
 /* ---------- GPS: walking, caches, outposts ---------- */
 let gps=null,watch=null,anchor=null,gpsMark=null,lock=null;
 const geoErr=e=>e&&e.code===1?'Location is blocked for this page. Allow it in your browser settings, or pick a spot on the map.':'Could not find your location. Try again outdoors, or pick a spot on the map.';
-function locate(){return new Promise((ok,no)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(ok,no,{enableHighAccuracy:true,timeout:15000,maximumAge:3e4}):no());}
+function locate(){return new Promise((ok,no)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(ok,no,{enableHighAccuracy:false,timeout:15000,maximumAge:6e5}):no());}
 function toggleWalk(){
   if(watch!==null){stopWalk();return;}
   if(!navigator.geolocation)return toast(geoErr());
@@ -571,7 +583,7 @@ grow(){
   ${row('r','Reach','Radius',(radius(st.r)/1000).toFixed(2)+' km',(radius(st.r+1)/1000).toFixed(2)+' km')}
   ${row('g','Grip','Strength at borders',grip(st.g).toFixed(2),grip(st.g+1).toFixed(2))}
   ${row('y','Yield','Sway from your land','×'+(1.1**st.y).toFixed(2),'×'+(1.1**(st.y+1)).toFixed(2))}
-  <div class="row"><div><b>Outpost</b> <span class="muted">${n} of ${MAXOUT}</span><p>A second bubble where you stand, half your size. Walk at least 1.5 km from your others.</p></div>${n<MAXOUT?costBtn('outpost',outCost(n)):'<span class="num">Max</span>'}</div>
+  <div class="row"><div><b>Outpost</b> <span class="muted">${n} of ${MAXOUT}</span><p>A second bubble near where you stand, half your size. Walk at least 1.5 km from your others.</p></div>${n<MAXOUT?costBtn('outpost',outCost(n)):'<span class="num">Max</span>'}</div>
   <div class="row"><div><b>Dig in</b><p>${st.hold>now()?'Active for '+left(st.hold):'20% more grip on every border for 2 hours'}</p></div>${st.hold>now()?'':costBtn('hold',holdCost())}</div>
   <p class="muted" style="margin-top:12px">To push a rival, tap their bubble on the map.</p>`;},
 tasks(){
@@ -612,7 +624,7 @@ you(){
   <button class="btn wide" data-a="invite">Invite a neighbour</button>
   <h3>Connection</h3><p>${up?`Connected to ${up} of ${links.length} servers. ${ok?'Your bubble is saved on '+ok+'.':no?'A server refused your bubble: '+esc(no.why||'no reason given'):'Sending your bubble.'}`:'No connection. You can keep playing, and your bubble will be sent when you are back online.'}</p>
   <h3>Latest</h3>${st.log.slice(0,8).map(l=>`<div class="row"><div>${esc(l[1])}</div><span class="muted">${ago(l[0])}</span></div>`).join('')||'<p class="muted">Pushes and outposts will show up here.</p>'}
-  <h3>Home</h3><p class="muted">Moved? Bring your bubble to where you are now, once a day.</p><button class="btn alt wide" data-a="move" ${now()-(st.moved||0)<DAY?'disabled':''}>${now()-(st.moved||0)<DAY?'Move again in '+left(st.moved+DAY):'Move my bubble here'}</button>
+  <h3>Home</h3><p class="muted">Moved? Bring your bubble near where you are now, once a day.</p><button class="btn alt wide" data-a="move" ${now()-(st.moved||0)<DAY?'disabled':''}>${now()-(st.moved||0)<DAY?'Move again in '+left(st.moved+DAY):'Move my bubble here'}</button>
   <h3>Play on another device</h3><p class="muted">Your transfer code is the key to your bubble. Anyone who has it can play as you.</p>${codeShown?`<label>Transfer code<input type="text" readonly value="${hex(sk)}"></label>`:'<button class="btn alt wide" data-a="code">Show transfer code</button>'}
   ${muted.size?`<h3>Hidden players</h3><button class="btn alt wide" data-a="unmute">Show ${muted.size} hidden again</button>`:''}
   <h3>Leave</h3><p class="muted">Removes your bubble from the map and from this device. Public servers may keep old copies.</p><button class="btn ${arm==='leave'?'bad':'alt'} wide" data-a="leave">${arm==='leave'?'Tap again to delete for good':'Delete my bubble'}</button>`;}
@@ -635,8 +647,8 @@ const ACT={
   look(id){const c=caches.find(c=>c.id===id);if(c)map.setView(c.p,16);},
   board(b){board=b;render();},rival(pk){rival=pk;show('rival');},
   goto(){const q=others.get(rival);if(q&&!q.gone)map.setView(q.b,12);},
-  mute(){muted.add(rival);store('sway.muted',[...muted]);dirty();show('rank');},
-  unmute(){muted.clear();store('sway.muted',[]);dirty();render();},
+  mute(){muted.add(rival);store('sway2.muted',[...muted]);dirty();show('rank');},
+  unmute(){muted.clear();store('sway2.muted',[]);dirty();render();},
   hue(i){if(st){st.h=+i;paintMe();changed();}else{hue=+i;$('jcol').innerHTML=swatches(hue);}},
   code(){codeShown=true;render();},
   async invite(){const url=location.origin+location.pathname,d={title:'Sway',text:'Hold your ground against my bubble in Sway.',url};
@@ -649,7 +661,7 @@ const ACT={
     const at=Math.floor(now()/1000);send({x:1});
     const del=Nostr.finalizeEvent({kind:5,created_at:at+2,tags:[['a',`${KIND}:${me}:${TAG}`],['k',String(KIND)]],content:''},sk);
     for(const l of links)if(l.up)l.ws.send(JSON.stringify(['EVENT',del]));
-    stopWalk();st=null;localStorage.removeItem('sway.state');localStorage.removeItem('sway.key');setTimeout(()=>location.reload(),1200);},
+    stopWalk();st=null;localStorage.removeItem('sway2.state');localStorage.removeItem('sway2.key');setTimeout(()=>location.reload(),1200);},
   byhand(){if(!readName())return;$('welcome').hidden=true;$('place').hidden=false;placing=true;},
   placeback(){endPlace();$('welcome').hidden=false;},
   placeok(){if(placed){const p=placed;endPlace();begin(p,true);}},
@@ -673,8 +685,8 @@ $('join').addEventListener('submit',async e=>{
 });
 function fresh(){return{n:'',c:'',h:hue,b:null,o:[],r:0,g:0,y:0,s:150,push:null,hold:0,hand:false,pub:0,t:now(),held:2,day:newDay(),got:[],seen:{},log:[],moved:0};}
 function begin(p,hand){
-  if(!sk){sk=Nostr.generateSecretKey();me=Nostr.getPublicKey(sk);store('sway.key',hex(sk));}
-  st=fresh();st.n=clean($('jname').value,16);st.b=blur(clamp(p[0],-80,80),p[1],0);st.hand=hand;enter();
+  if(!sk){sk=Nostr.generateSecretKey();me=Nostr.getPublicKey(sk);store('sway2.key',hex(sk));}
+  st=fresh();st.n=clean($('jname').value,16);st.b=blur(clamp(p[0],-80,80),p[1],0,hand?.008:.016);st.hand=hand;enter();
 }
 function restore(){
   const k=unhex($('jcode').value.trim().toLowerCase());if(!k){$('msg').textContent='That is not a full transfer code. It has 64 letters and numbers.';return;}
@@ -683,7 +695,7 @@ function restore(){
   $('msg').textContent='Looking for your bubble';for(const l of links)ask(l);
   setTimeout(()=>{const p=restoring.p;restoring=null;
     if(!p){sk=null;me='';$('msg').textContent='No bubble found for this code. Check your connection and try again.';return;}
-    store('sway.key',hex(sk));st=fresh();adopt(p);enter();},4000);
+    store('sway2.key',hex(sk));st=fresh();adopt(p);enter();},4000);
 }
 function enter(){
   $('welcome').hidden=true;$('hud').hidden=$('tools').hidden=$('nav').hidden=false;paintMe();
@@ -692,8 +704,9 @@ function enter(){
   map.invalidateSize();home();drawCaches();for(const l of links)ask(l);publish(ready?300:0);
 }
 (function start(){
-  const k=load('sway.key');sk=k&&unhex(k);if(sk)me=Nostr.getPublicKey(sk);
-  st=sk?load('sway.state'):null;
+  farewell();
+  const k=load('sway2.key');sk=k&&unhex(k);if(sk)me=Nostr.getPublicKey(sk);
+  st=sk?load('sway2.state'):null;
   $('jcol').innerHTML=swatches(hue);
   if(st&&st.b){st={...fresh(),...st};enter();}else{st=null;$('welcome').hidden=false;rebuild();}
   urls.forEach(connect);setTimeout(setReady,7000);

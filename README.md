@@ -76,8 +76,9 @@ The whole game is `sway/index.html`. `lib/` holds Leaflet 1.9.4 (BSD-2) and a sm
 
 - **Land:** at each point a bubble's strength is grip × (1 − d²/r²), and the strongest bubble holds the point. The grey wild bubbles come from a hash of their location, so everyone sees the same ones
 - **Shared world:** there is no server of our own. Each player signs one record (kind 30078) with a key kept in their browser and sends it to the public Nostr relays in `RELAYS`. To use your own relay, change that list
-- **Privacy:** the published position is a grid cell of about 900 m plus a nudge derived from the public key. The exact GPS position is only used on the device
+- **Privacy:** the published position is a grid cell of about 1.8 km plus a nudge derived from the public key, so it is up to 2 km off. The exact GPS position is only used on the device
 - **Cheating:** records are signed, so nobody can change another player's bubble, but players report their own levels and position. Values are clamped to the game's limits. Stopping a modified client needs a real server
+- **Resetting the world:** change the version at the end of `TAG`. Records are signed by players, so only their own browsers can ask the relays to delete old ones
 - **Map:** tiles come from openstreetmap.org, which is fine for light use only. For many players, set `TILES` to another provider
 
 To test with a local relay, open `sway/?relay=ws://localhost:7777`. Only localhost addresses are accepted.
