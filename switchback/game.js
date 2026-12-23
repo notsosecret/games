@@ -431,7 +431,9 @@ let noteT; function note(s) { $('note').textContent = s; $('note').classList.tog
 
 // ---------------------------------------------------------------- sound
 const sfx = (() => {
-  let ac, out, o1, o2, eg, lp, ng, nf, on = store.get('sound') !== false;
+  // The engine is a live simulation (../engine); the oscillators fill in until it has loaded,
+  // and on devices that can't run it.
+  let motor, ac, out, o1, o2, eg, lp, ng, nf, on = store.get('sound') !== false;
   // iPhones mute web audio when the ring switch is on silent unless the page asks for media playback.
   let silent;
   function claim() {
@@ -455,8 +457,10 @@ const sfx = (() => {
     o1.connect(lp); o2.connect(m); m.connect(lp); o1.start(); o2.start();
     const b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const n = ac.createBufferSource(); n.buffer = b; n.loop = true; nf = ac.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 700; ng = ac.createGain(); ng.gain.value = 0; n.connect(nf); nf.connect(ng); ng.connect(out); n.start();
+    const block = ac.createGain(); block.gain.value = 0.95; block.connect(out); motor = window.EngineSound && EngineSound.create(ac, block, 'flat-v8');
     ac.resume && ac.resume().catch(() => {});
   }
+  let cog = 0, shifted = 0;
   const tone = (f, t, type = 'square', v = 0.2, to = f, at = 0) => { if (!ac) return; const o = ac.createOscillator(), a = ac.createGain(), s = ac.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(to, s + t); a.gain.setValueAtTime(v, s); a.gain.exponentialRampToValueAtTime(0.001, s + t); o.connect(a); a.connect(out); o.start(s); o.stop(s + t); };
   return {
     init, get on() { return on; }, wake() { if (ac && on && !document.hidden && ac.state !== 'running') init(); },
@@ -468,7 +472,13 @@ const sfx = (() => {
       if (!ac) return; const t = ac.currentTime, live = screen === 'race' && !demo, sp = me.v / VMAX, gear = Math.min(4, Math.floor(sp * 5)), rev = count > 0 ? 0.25 + 0.2 * Math.abs(Math.sin(count * 4)) : 0.35 + (sp * 5 - gear) * 0.5 + gear * 0.07;
       const f = 70 + rev * 170; // phone speakers lose most of what is below 300 Hz, so keep the harmonics
       o1.frequency.setTargetAtTime(f, t, 0.04); o2.frequency.setTargetAtTime(f / 2, t, 0.04); lp.frequency.setTargetAtTime(900 + rev * 2400 + (me.boosting ? 1200 : 0), t, 0.05);
-      eg.gain.setTargetAtTime(live ? 0.24 : 0, t, 0.06);
+      const real = motor && motor.ready;
+      if (motor) { // seven gears up to boosted top speed, with the clutch slipping off the line
+        const tops = [0.17, 0.3, 0.44, 0.59, 0.75, 0.92, 1.22]; while (cog < 6 && sp > tops[cog]) { cog++; shifted = t; } while (cog && sp < tops[cog - 1] * 0.86) cog--;
+        const gas = count > 0 ? (Math.sin(count * 5) > 0.2 ? 0.8 : 0) : me.braking || me.done || t - shifted < 0.08 ? 0 : 1, pull = count > 0 ? 0.12 + 0.4 * Math.max(0, Math.sin(count * 5 - 0.5)) : Math.max(sp / tops[cog], cog ? 0 : 0.42 * gas);
+        motor.set({ rpm: motor.idle + (motor.redline - motor.idle) * pull, throttle: gas, gear: cog + 1, limiter: false, live });
+      }
+      eg.gain.setTargetAtTime(live && !real ? 0.24 : 0, t, 0.06);
       const skid = Math.abs(me.steer) > 0.9 && sp > 0.8 ? 0.05 : 0; nf.frequency.setTargetAtTime(me.off ? 350 : 1500, t, 0.05); ng.gain.setTargetAtTime(live ? (me.off ? 0.3 * Math.min(1, sp * 3) : me.boosting ? 0.14 : skid) : 0, t, 0.06);
     },
   };

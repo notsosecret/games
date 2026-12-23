@@ -4,7 +4,7 @@ import { newCar, stepCar, pilot } from './car.js';
 import { buildWorld } from './world.js';
 import { buildCar, PAINTS } from './model.js';
 import { Puffs, Marks } from './fx.js';
-import * as snd from './audio.js';
+import * as snd from './audio.js?v=2';
 const Tilt = window.Tilt;
 
 const $ = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v;

@@ -13,11 +13,15 @@ Browser games built for phones first. Plain HTML, CSS and JavaScript with no bui
 
 To add a game, put it in a new folder with relative links and a 1200 × 750 `cover.jpg`, then add it to the list in `index.html` and to the table above.
 
-Shared files: `tilt.js` (tilt steering, used by both driving games), `fonts/` (Barlow Condensed, SIL Open Font License) and `drift/lib/three.min.js`.
+Shared files: `engine/` (live engine sound, see below), `tilt.js` (tilt steering, used by both driving games), `fonts/` (Barlow Condensed, SIL Open Font License) and `drift/lib/three.min.js`.
 
 To run it locally: `python3 -m http.server`, then open http://localhost:8000.
 
 The games used to live in the `racing-game` repository, which now only forwards old links here.
+
+# Engine sound
+
+`engine/` simulates a car engine live in the browser, from [Firing Order](https://github.com/Meenic/firing-order) by Meenic (MIT, `engine/LICENSE`). `src/firing-order.cpp` is the original, unchanged; `src/bridge.cpp` lets a game set the revs and throttle; `src/build.sh` compiles both to `firing-order.wasm`. How to use it is at the top of `engine/engine.js`.
 
 # Switchback
 
