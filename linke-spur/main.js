@@ -2,10 +2,10 @@ import { T, U, M, init as mats, tex } from './mats.js?v=1';
 import { G, load, frame, put, at, bend, lanesAt, limitAt, km, latlon, clamp, lerp, smooth } from './geo.js?v=2';
 import * as World from './world.js?v=2';
 import * as Sky from './sky.js?v=1';
-import * as Cars from './cars.js?v=3';
-import * as Tr from './traffic.js?v=4';
+import * as Cars from './cars.js?v=4';
+import * as Tr from './traffic.js?v=5';
 import * as RouteMap from './map.js?v=2';
-import * as Rockets from './rockets.js?v=3';
+import * as Rockets from './rockets.js?v=4';
 import * as Snd from './audio.js?v=4';
 const $ = id => document.getElementById(id), LW = 3.75, KMH = 3.6, touch = matchMedia('(pointer:coarse)').matches, TEST = new URLSearchParams(location.search);
 export const MODELS = [ // from the weakest to the strongest
@@ -21,6 +21,7 @@ export const MODELS = [ // from the weakest to the strongest
   { id: 'super', name: 'Supercar', info: 'V10, 470 kW', shape: 'super', kW: 470, m: 1430, cda: 0.66, top: 325, grip: 10.5, engine: 'v10', col: [0.22, 0.42, 0.02] },
   { id: 'muscle', name: 'Muscle car', info: 'Blown V8, 525 kW', shape: 'muscle', kW: 525, m: 1930, cda: 0.78, top: 320, engine: 'blown-v8', col: [0.03, 0.03, 0.035] },
   { id: 'gt', name: 'Grand tourer', info: 'V12, 610 kW', shape: 'gt', kW: 610, m: 1740, cda: 0.65, top: 340, grip: 9.8, engine: 'v12', col: [0.3, 0.31, 0.33] },
+  { id: 'chiron', name: 'Bugatti Chiron', info: '8.0 W16, 1103 kW', shape: 'chiron', kW: 1103, m: 1995, cda: 0.75, top: 420, grip: 14.6, engine: 'v12', col: [0.03, 0.17, 0.42] },
   { id: 'hyper', name: 'Hypercar', info: 'Turbo V8, 1100 kW', shape: 'hyper', kW: 1100, m: 1450, cda: 0.6, top: 440, grip: 12, engine: 'flat-v8', col: [0.02, 0.14, 0.36] },
 ];
 const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem('linke-spur')) || {}; return k in v ? v[k] : d; } catch { return d; } }, set(k, x) { try { const v = JSON.parse(localStorage.getItem('linke-spur')) || {}; v[k] = x; localStorage.setItem('linke-spur', JSON.stringify(v)); } catch { /* private mode */ } } };
