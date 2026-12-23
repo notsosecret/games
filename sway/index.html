@@ -137,6 +137,7 @@ input[type=text]{display:block;width:100%;height:48px;border:2px solid var(--lin
 
 <script src="lib/leaflet.js"></script>
 <script src="lib/nostr.min.js"></script>
+<script src="lib/cities.js"></script>
 <script>
 'use strict';
 /* ---------- settings ---------- */
@@ -308,12 +309,18 @@ function send(body,extra=[]){
 /* ---------- the land: who holds what ---------- */
 // At any point a bubble's strength is grip × (1 − d²/r²). The strongest bubble holds the point, so
 // borders between two bubbles are arcs, exactly like soap bubbles pressed together.
-const WILD=.07,wildCache=new Map();
+const WILD=.07,wildCache=new Map(),cities=CITIES.split(',').map(c=>c.split(' ').map(Number));
 function wildAt(y,x){
   const day=Math.floor(now()/DAY),k=y+':'+x;let c=wildCache.get(k);if(c&&c.day===day)return c.list;
-  const r=hash('wild'+k),list=[];for(let i=0,n=r()<.5?1:2;i<n;i++){
-    const p=inCell(y,x,WILD,.12+r()*.76,.12+r()*.76),size=700+r()*1100,g=.35+r()*.45;
-    list.push({id:'w'+k+i,own:'w'+k+i,wild:true,p:[p[0],wrap(p[1])],r:size*(1+.12*Math.sin(day*.9+r()*6)),g});}
+  const mid=inCell(y,x,WILD,.5,.5),near=cities.filter(c=>Math.abs(c[0]-mid[0])<.3&&metres(c,mid)<c[2]*1000+6000);
+  const inCity=p=>near.some(c=>metres(c,p)<c[2]*1000);
+  const list=[],add=(r,id,p,size,g,city)=>list.push({id,own:id,wild:true,city,p:[p[0],wrap(p[1])],r:size*(1+.12*Math.sin(day*.9+r()*6)),g});
+  const r=hash('wild'+k);for(let i=0,n=r()<.5?1:2;i<n;i++){
+    const p=inCell(y,x,WILD,.12+r()*.76,.12+r()*.76),size=700+r()*1100,g=.35+r()*.45,out=!near.length||!inCity(p);
+    if(out)add(r,'w'+k+i,p,size,g,false);else r();}
+  // Big cities get more wild bubbles, and smaller ones: up to 25 in a cell instead of 2.
+  if(near.length)for(let i=0;i<25;i++){const q=hash('city'+k+'/'+i);if(q()>.45)continue;
+    const p=inCell(y,x,WILD,(i%5+.1+q()*.8)/5,(Math.floor(i/5)+.1+q()*.8)/5);if(inCity(p))add(q,'c'+k+'/'+i,p,450+q()*450,.35+q()*.45,true);}
   if(wildCache.size>20000)wildCache.clear();
   wildCache.set(k,{day,list});return list;
 }
@@ -409,7 +416,7 @@ function paintLand(g,bounds){
   const z=map.getZoom();viewWild=[];
   if(z>=10){const v=map.getBounds().pad(.15),m=new Map(),have=new Set(world.map(b=>b.id));
     for(let y=Math.floor(v.getSouth()/WILD);y<=v.getNorth()/WILD;y++){if(Math.abs(y*WILD)>80)continue;const s=lonStep(y,WILD);
-      for(let x=Math.floor(v.getWest()/s);x<=v.getEast()/s;x++)for(const w of wildAt(y,x))if(!have.has(w.id))m.set(w.id,w);}
+      for(let x=Math.floor(v.getWest()/s);x<=v.getEast()/s;x++)for(const w of wildAt(y,x))if(!have.has(w.id)&&(z>=11||!w.city))m.set(w.id,w);}
     viewWild=[...m.values()];}
   const all=(z>=10?world.concat(viewWild):world.filter(b=>!b.wild)).map(px)
     .filter(o=>o.r>0&&o.x+o.r>bounds.min.x&&o.x-o.r<bounds.max.x&&o.y+o.r>bounds.min.y&&o.y-o.r<bounds.max.y);
