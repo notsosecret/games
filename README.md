@@ -22,7 +22,7 @@ The games used to live in the `racing-game` repository, which now only forwards 
 
 # Engine sound
 
-`engine/` simulates a car engine live in the browser, from [Firing Order](https://github.com/Meenic/firing-order) by Meenic (MIT, `engine/LICENSE`). `src/firing-order.cpp` is the original, unchanged; `src/bridge.cpp` lets a game set the revs and throttle; `src/build.sh` compiles both to `firing-order.wasm`. How to use it is at the top of `engine/engine.js`.
+`engine/` simulates a car engine live in the browser, from [Firing Order](https://github.com/Meenic/firing-order) by Meenic (MIT, `engine/LICENSE`). `src/firing-order.cpp` is the original, unchanged; `src/bridge.cpp` lets a game set the revs and throttle; `src/build.sh` compiles both to `firing-order.wasm`. `engine/worker.js` runs it in the background and `engine/engine.js` plays the result, brightened so a phone speaker can carry it. How to use it is at the top of `engine/engine.js`.
 
 # Switchback
 

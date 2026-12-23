@@ -447,9 +447,10 @@ const sfx = (() => {
     }
     if (on) silent.play().catch(() => {}); else silent.pause();
   }
+  const alive = () => window.EngineSound ? EngineSound.revive(ac) : (ac.state !== 'running' && ac.resume().catch(() => {}), 'running');
   function init() {
     claim();
-    if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }
+    if (ac) { if (alive() !== 'dead') return; ac.close().catch(() => {}); if (motor) motor.close(); ac = null; } // rebuild a context the phone has given up on
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
     ac = new A(); out = ac.createGain(); out.gain.value = on ? 0.9 : 0; const cap = ac.createDynamicsCompressor(); cap.threshold.value = -14; cap.ratio.value = 8; out.connect(cap); cap.connect(ac.destination);
     eg = ac.createGain(); eg.gain.value = 0; lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600; lp.connect(eg); eg.connect(out);
@@ -463,7 +464,7 @@ const sfx = (() => {
   let cog = 0, shifted = 0;
   const tone = (f, t, type = 'square', v = 0.2, to = f, at = 0) => { if (!ac) return; const o = ac.createOscillator(), a = ac.createGain(), s = ac.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(to, s + t); a.gain.setValueAtTime(v, s); a.gain.exponentialRampToValueAtTime(0.001, s + t); o.connect(a); a.connect(out); o.start(s); o.stop(s + t); };
   return {
-    init, get on() { return on; }, wake() { if (ac && on && !document.hidden && ac.state !== 'running') init(); },
+    init, get on() { return on; }, wake() { if (ac && on && !document.hidden) init(); },
     hush() { if (ac) ac.suspend().catch(() => {}); if (silent) silent.pause(); },
     toggle() { on = !on; store.set('sound', on); init(); if (out) out.gain.value = on ? 0.9 : 0; },
     beep: (f, t) => tone(f, t), bump: v => { tone(120, 0.22, 'triangle', 0.5 * v + 0.2, 40); tone(300, 0.08, 'sawtooth', 0.2, 80); }, whoosh: () => tone(160, 0.5, 'sawtooth', 0.12, 900),

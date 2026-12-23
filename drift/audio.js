@@ -14,8 +14,9 @@ function claim() {
   }
   if (on) silent.play().catch(() => {}); else silent.pause();
 }
+const alive = () => window.EngineSound ? EngineSound.revive(ac) : (ac.state !== 'running' && ac.resume().catch(() => {}), 'running');
 export function init() {
-  claim(); if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }
+  claim(); if (ac) { if (alive() !== 'dead') return; ac.close().catch(() => {}); if (motor) motor.close(); ac = null; } // rebuild a context the phone has given up on
   const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
   ac = new A(); const cap = ac.createDynamicsCompressor(); cap.threshold.value = -14; cap.ratio.value = 8; cap.connect(ac.destination);
   const G = v => { const g = ac.createGain(); g.gain.value = v; return g; }; out = G(on ? 0.9 : 0); out.connect(cap);
@@ -26,7 +27,7 @@ export function init() {
   const noise = (type, f, q) => { const n = ac.createBufferSource(), k = ac.createBiquadFilter(), g = G(0); n.buffer = b; n.loop = true; k.type = type; k.frequency.value = f; k.Q.value = q; n.connect(k); k.connect(g); g.connect(out); n.start(); return [g, k]; };
   [skid, skidF] = noise('bandpass', 1100, 5); [wind] = noise('bandpass', 500, 0.6); const block = G(1.25); block.connect(out); motor = window.EngineSound && EngineSound.create(ac, block, 'turbo-six'); ac.resume().catch(() => {});
 }
-export const wake = () => { if (ac && on && !document.hidden && ac.state !== 'running') init(); };
+export const wake = () => { if (ac && on && !document.hidden) init(); };
 export const hush = () => { if (ac) ac.suspend().catch(() => {}); if (silent) silent.pause(); };
 export function tone(f, t, type = 'square', v = 0.18, to = f, at = 0) { if (!ac) return; const o = ac.createOscillator(), a = ac.createGain(), s = ac.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(to, s + t); a.gain.setValueAtTime(v, s); a.gain.exponentialRampToValueAtTime(0.001, s + t); o.connect(a); a.connect(out); o.start(s); o.stop(s + t); }
 export const thud = v => { tone(130, 0.25, 'triangle', 0.3 + 0.5 * v, 38); tone(420, 0.09, 'sawtooth', 0.2 * v + 0.05, 90); };
