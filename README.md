@@ -1,8 +1,24 @@
+# Games
+
+Browser games built for phones first. Plain HTML, CSS and JavaScript with no build step. Each game has its own folder and its own address:
+
+| Game | Folder | Play |
+|---|---|---|
+| Switchback | `switchback/` | https://notsosecret.github.io/games/switchback/ |
+| Opposite Lock | `drift/` | https://notsosecret.github.io/games/drift/ |
+| Hollowpyre | `hollowpyre/` | https://notsosecret.github.io/games/hollowpyre/ |
+
+To add a game, put it in a new folder with relative links and a 1200 × 750 `cover.jpg`, then add it to the list in `index.html` and to the table above.
+
+Shared files: `tilt.js` (tilt steering, used by both driving games), `fonts/` (Barlow Condensed, SIL Open Font License) and `drift/lib/three.min.js`.
+
+To run it locally: `python3 -m http.server`, then open http://localhost:8000.
+
+The games used to live in the `racing-game` repository, which now only forwards old links here.
+
 # Switchback
 
-A three-lap racing game that runs in any modern browser, built for phones first. Plain HTML, CSS and JavaScript with no build step.
-
-Play: https://notsosecret.github.io/racing-game/
+A three-lap racing game in `switchback/`. Play: https://notsosecret.github.io/games/switchback/
 
 | | Touch | Keyboard |
 |---|---|---|
@@ -13,15 +29,11 @@ Play: https://notsosecret.github.io/racing-game/
 
 The throttle is automatic. Drive close behind a rival to fill the boost meter faster.
 
-To run it locally: `python3 -m http.server`, then open http://localhost:8000.
-
-Tracks are lists of corners and hills near the top of `game.js`. The Barlow Condensed font is under the SIL Open Font License (`fonts/OFL.txt`).
-
-`tilt.js` is the tilt steering used by both games.
+Tracks are lists of corners and hills near the top of `game.js`.
 
 # Opposite Lock
 
-A top-down 3D drift simulator in `drift/`. Play: https://notsosecret.github.io/racing-game/drift/
+A top-down 3D drift simulator in `drift/`. Play: https://notsosecret.github.io/games/drift/
 
 - `car.js`: rear-wheel-drive physics (combined-slip tyres, load transfer, driven wheel speed) plus the menu's autopilot
 - `track.js`: the two courses, each a list of points in metres
@@ -32,7 +44,7 @@ Keyboard: arrows or WASD to drive, Space for the handbrake, R to restart, Esc to
 
 # Hollowpyre
 
-A Diablo-style action RPG in `hollowpyre/`: three heroes, random dungeons, loot and three bosses. Play: https://notsosecret.github.io/racing-game/hollowpyre/
+A Diablo-style action RPG in `hollowpyre/`: three heroes, random dungeons, loot and three bosses. Play: https://notsosecret.github.io/games/hollowpyre/
 
 - `game.js`: simulation, combat, monsters, input and the frame loop
 - `dungeon.js`: floor generation, stone textures and static geometry
