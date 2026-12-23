@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Narrowgate</title>
+<meta name="description" content="Grow a small squad into an army and hold a bridge against thousands. A crowd battle game for phones and desktop browsers.">
+<meta name="theme-color" content="#33574e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Narrowgate">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="modulepreload" href="../drift/lib/three.min.js">
+<link rel="preload" href="fonts/kanit-latin-800-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body data-screen="load">
+<canvas id="view" aria-label="A bridge with your blue squad at the near end and a red horde at the far end"></canvas>
+<canvas id="over" aria-hidden="true"></canvas>
+
+<div id="hud">
+  <div id="top"><b id="h-level"></b><div id="foes"><div><i id="h-bar"></i></div><span><b id="h-left"></b> enemies left</span></div><span id="purse"><b id="h-gold">0</b> gold</span></div>
+  <button id="b-pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+  <p id="h-fire">Double fire</p>
+  <p id="hint" role="status"></p>
+</div>
+
+<main id="menu" class="screen"><div class="sheet">
+  <h1>Narrowgate</h1>
+  <p>Grow your squad and hold the bridge before the horde reaches you.</p>
+  <button id="b-play" class="go">Start battle</button>
+  <p class="gold"></p><div class="shop"></div>
+  <p class="how"><span class="touch">Slide your thumb left and right to move.</span><span class="keys">Move with ← → or by dragging.</span> Your squad shoots by itself.</p>
+  <div class="links"><button class="link b-sound"></button><button id="b-reset" class="link"></button><a class="link" href="../">More games</a></div>
+</div></main>
+
+<section id="pause" class="screen" aria-label="Paused"><div class="sheet"><h2>Paused</h2><button id="b-resume" class="go">Resume</button><button id="b-again" class="alt">Restart battle</button><button id="b-quit" class="alt">Back to menu</button><button class="link b-sound"></button></div></section>
+<section id="end" class="screen" aria-label="Result"><div class="sheet"><h2 id="e-title"></h2><p id="e-text"></p><p class="gold"></p><div class="shop"></div><button id="b-next" class="go"></button><button id="b-menu" class="link">Back to menu</button></div></section>
+<section id="fail" class="screen"><div class="sheet"><h2>3D is off</h2><p>This game needs WebGL 2, which this browser isn't offering. Try an up-to-date Safari or Chrome.</p></div></section>
+<noscript>This game needs JavaScript.</noscript>
+<script type="module" src="main.js?v=1"></script>
+</body>
+</html>

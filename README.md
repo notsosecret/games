@@ -7,6 +7,7 @@ Browser games built for phones first. Plain HTML, CSS and JavaScript with no bui
 | Switchback | `switchback/` | https://notsosecret.github.io/games/switchback/ |
 | Opposite Lock | `drift/` | https://notsosecret.github.io/games/drift/ |
 | Hollowpyre | `hollowpyre/` | https://notsosecret.github.io/games/hollowpyre/ |
+| Narrowgate | `narrowgate/` | https://notsosecret.github.io/games/narrowgate/ |
 
 To add a game, put it in a new folder with relative links and a 1200 × 750 `cover.jpg`, then add it to the list in `index.html` and to the table above.
 
@@ -53,3 +54,14 @@ A Diablo-style action RPG in `hollowpyre/`: three heroes, random dungeons, loot 
 - It shares `drift/lib/three.min.js` with Opposite Lock. The Grenze fonts are under the SIL Open Font License (`hollowpyre/fonts/OFL.txt`)
 
 Keyboard and mouse: hold the left button to walk and strike, or WASD to move and J to attack. 1, 2, 3 for skills, Space to dodge, Q for a potion, E to use, I for the bag, M for the map.
+
+# Narrowgate
+
+A crowd battle in `narrowgate/`: collect soldiers from the blue lane, shoot down the barricade to free the barrels, and stop the horde before it reaches your squad. Play: https://notsosecret.github.io/games/narrowgate/
+
+- `sim.js`: all the rules and the level curve (`levelSpec`). It has no browser code, so Node can import it to play battles automatically
+- `view.js`: the 3D scene, instanced crowds and the numbers drawn on top
+- `main.js`, `audio.js`: input, menus, saves (localStorage), and synthesised sound
+- It shares `drift/lib/three.min.js`. The Kanit font is under the SIL Open Font License (`narrowgate/fonts/OFL.txt`)
+
+Drag or slide to move, or use the arrow keys or A and D. Esc pauses.
