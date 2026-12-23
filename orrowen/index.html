@@ -129,12 +129,16 @@ ol{padding-left:20px;margin:0 0 14px}li{margin-bottom:6px}li.done{color:var(--di
 @media(max-width:760px){
  body{font-size:16px}#view{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1.15fr) minmax(0,1fr);padding:12px 14px;gap:0}#view>.list,#view>.set,#view>.me{grid-row:2}#view>.detail,#view>.peal{grid-row:3;border-top:1px solid var(--line);padding-top:10px}
  .t-perks #view{display:block;overflow-y:auto;touch-action:pan-y}.t-perks .me,.t-perks .peal{overflow:visible}.ropes{grid-template-columns:minmax(0,1fr);gap:16px}.rope:before{display:none}.rope h4{text-align:left}.perk{flex-direction:row;text-align:left;padding:9px 12px;gap:12px;margin-bottom:4px}
- .book{height:100%}#tabs{padding:calc(8px + var(--st)) 4px 0}#tabs button{font-size:18.5px;padding:9px 7px 10px}.big{height:70px}.big img{width:70px;height:70px}.detail h3{font-size:26px}#tabs #mclose{padding:6px 6px 4px}
+ .book{height:100%}#tabs{padding:calc(8px + var(--st)) 4px 0}#tabs{gap:0}#tabs button{font-size:17.5px;padding:9px 5px 10px}.big{height:70px}.big img{width:70px;height:70px}.detail h3{font-size:26px}#tabs #mclose{padding:6px 6px 4px}
  .mk{grid-template-columns:minmax(0,1fr);max-width:440px}#port{width:190px;margin:auto}.mf h2{font-size:34px}.keys{display:none}
  .set label{grid-template-columns:128px 1fr}#ttext{font-size:18px}.touch #comp{width:calc(100vw - 28px);top:calc(96px + var(--st))}.touch #track{top:calc(60px + var(--st));max-width:60vw;display:block}.touch #track b{display:none}#sub{bottom:42%;font-size:18px}#prompt{top:54%;max-width:92vw}.touch #foe{top:calc(150px + var(--st))}.touch #toasts{top:calc(196px + var(--st))}#ban{top:27%}
 }
 @media(max-height:480px){#tabs{padding-top:4px}#tabs button{font-size:19px;padding:6px 12px 7px}#view{padding:8px 16px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)!important}#view>.detail{grid-row:2!important;border:0!important}.big{height:64px}.big img{width:64px;height:64px}.detail h3{font-size:25px}#purse{padding:4px 16px}#talk{padding-top:34px}#ttext{font-size:17px;min-height:0;margin:4px 0 8px;max-height:26vh}.opt{padding:4px 8px;font-size:16.5px}.mk{grid-template-columns:200px minmax(0,1fr)}.sw{width:30px;height:30px}.nm input{padding:4px 12px}.mk .chip{padding:3px 11px 4px}.mk .acts{margin:8px 0 0}.mf h2{font-size:28px;margin-bottom:8px}.lr{margin:5px 0}#ban{top:14%}#sub{bottom:8%;max-width:46vw;font-size:17px}#title h1{font-size:84px}#title p{margin:8px 0 10px}.tb0{font-size:26px;padding:4px 0}#prompt{top:58%}.touch #track{top:calc(60px + var(--st))}.touch #foe{top:calc(58px + var(--st))}.dial{width:150px;height:150px}.dial b{height:62px;top:13px}.tune{padding:10px}#load h1{font-size:84px}#lbar{margin-top:22px}}
 @media(prefers-reduced-motion:reduce){.toast,.dial.bad{animation:none}}
+
+/* the close button stays in reach: always at the right edge, thumb sized, clear of the notch */
+#menu{padding:0 var(--sr) var(--sb) var(--sl)}#tabs #mclose{position:sticky;right:0;flex:none;min-width:48px;min-height:44px;padding:0;display:grid;place-items:center;background:var(--deep);color:var(--bone)}#mclose .i{width:26px;height:26px}
+#panel .x{min-width:44px;min-height:44px}
 
 </style>
 </head>
@@ -28164,7 +28168,7 @@ If you hear a fourth, it was not you who struck it.`);
       if (e.target === D.menu) UI.close();
     });
     $("#mclose").addEventListener("click", () => UI.close());
-    for (const b of document.querySelectorAll("#tabs button")) b.addEventListener("click", () => UI.open(b.dataset.t));
+    for (const b of document.querySelectorAll("#tabs [data-t]")) b.addEventListener("click", () => UI.open(b.dataset.t));
     D.prompt.addEventListener("click", () => IN.press("use"));
     D.cx = D.comp.getContext("2d");
     for (const [a, i, l] of [["attack", "sword", "Strike"], ["block", "shield", "Guard"], ["cast", "note", "Sing a note"], ["next", "next", "Next note"], ["jump", "jump", "Jump"], ["dodge", "dodge", "Dodge"], ["sneak", "sneak", "Sneak"], ["heal", "heal", "Quick heal"], ["horse", "horse", "Ride"], ["bag", "bag", "Satchel"], ["map", "map", "Map"], ["menu", "gear", "Settings"]]) {
@@ -28387,7 +28391,7 @@ If you hear a fourth, it was not you who struck it.`);
       }
       tab = t;
       D.menu.className = "show t-" + t;
-      for (const b of document.querySelectorAll("#tabs button")) {
+      for (const b of document.querySelectorAll("#tabs [data-t]")) {
         const on2 = b.dataset.t === t;
         b.classList.toggle("on", on2);
         b.setAttribute("aria-selected", on2);
