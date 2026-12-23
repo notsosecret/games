@@ -1,7 +1,7 @@
 // Builds the landscape in 500 m pieces around the car, from the real route, terrain, forests and buildings.
 import { M, U, T, tex } from './mats.js?v=1';
-import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt } from './geo.js?v=1';
-import * as S from './signs.js?v=1';
+import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt } from './geo.js?v=2';
+import * as S from './signs.js?v=2';
 export const CH = 500; const LW = 3.75, V = { x: 0, y: 0, z: 0 };
 let scene, chunks = new Map(), queue = [], strips = {}, signs, farGroup; export const origin = { x: 0, z: 0 };
 const C = (r, g, b) => [r, g, b];

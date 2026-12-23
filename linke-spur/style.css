@@ -11,7 +11,7 @@ a{color:inherit;text-underline-offset:3px}
 [hidden]{display:none!important}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block}
 #flash{position:absolute;inset:0;background:#fff3ee;opacity:0;pointer-events:none;transition:opacity .5s}#flash.on{opacity:.9;transition:none}
-#loading{position:absolute;inset:0;display:none;place-content:center;justify-items:center;gap:6px;background:var(--blue);z-index:5}[data-screen=load] #loading,.busy #loading{display:grid}#loading b{font-size:40px;line-height:1}#loading span{color:var(--pale)}.failed #loading span{max-width:30ch;text-align:center}
+#loading{position:absolute;inset:0;display:none;place-content:center;justify-items:center;gap:6px;background:var(--blue);z-index:5}[data-screen=load] #loading,.busy #loading{display:grid}#loading b{font-size:40px;line-height:1}#loading span{color:var(--pale)}#load-bar{width:min(70vw,280px);height:8px;border-radius:4px;background:var(--deep);overflow:hidden;margin-top:10px}#load-bar i{display:block;height:100%;background:var(--white);transform:scaleX(0);transform-origin:0 0}#load-n{font-size:15px;font-variant-numeric:tabular-nums}body:not([data-screen=load]) #load-bar,body:not([data-screen=load]) #load-n,.failed #load-bar,.failed #load-n{display:none}.failed #loading span{max-width:30ch;text-align:center}
 
 #hud{position:absolute;inset:0;display:none;pointer-events:none;font-variant-numeric:tabular-nums}[data-screen=drive] #hud,[data-screen=crash] #hud{display:block}
 #hud button{pointer-events:auto}

@@ -1,11 +1,11 @@
 import { T, U, M, init as mats, tex } from './mats.js?v=1';
-import { G, load, frame, put, at, bend, lanesAt, limitAt, km, latlon, clamp, lerp, smooth } from './geo.js?v=1';
-import * as World from './world.js?v=1';
+import { G, load, frame, put, at, bend, lanesAt, limitAt, km, latlon, clamp, lerp, smooth } from './geo.js?v=2';
+import * as World from './world.js?v=2';
 import * as Sky from './sky.js?v=1';
-import * as Cars from './cars.js?v=2';
-import * as Tr from './traffic.js?v=3';
-import * as RouteMap from './map.js?v=1';
-import * as Rockets from './rockets.js?v=2';
+import * as Cars from './cars.js?v=3';
+import * as Tr from './traffic.js?v=4';
+import * as RouteMap from './map.js?v=2';
+import * as Rockets from './rockets.js?v=3';
 import * as Snd from './audio.js?v=4';
 const $ = id => document.getElementById(id), LW = 3.75, KMH = 3.6, touch = matchMedia('(pointer:coarse)').matches, TEST = new URLSearchParams(location.search);
 export const MODELS = [ // from the weakest to the strongest
@@ -128,7 +128,7 @@ function ui() {
 async function boot() {
   document.body.classList.toggle('touch', touch); const cv = $('view'); try { renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch { show('fail'); return; }
   const gl = renderer.getContext(); ff = gl.frontFace.bind(gl); curFace = gl.CCW; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.shadowMap.autoUpdate = false; scene = new T.Scene(); cam = new T.PerspectiveCamera(60, 1, 0.3, 3000);
-  const img = u => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.src = u; }); const [, far, tr] = await Promise.all([load(), img('data/far.jpg?v=1'), img('data/trees.webp?v=1'), document.fonts.load('700 20px Schild'), document.fonts.load('400 20px Schild')]);
+  const img = u => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; Pre[u].then(b => { i.src = URL.createObjectURL(b); }, j); }); const [, far, tr] = await Promise.all([load(), img('data/far.jpg?v=1'), img('data/trees.webp?v=1'), document.fonts.load('700 20px Schild'), document.fonts.load('400 20px Schild')]);
   RouteMap.picture(far); const ft = tex(far, { an: 4 }), tt = tex(tr, { an: 4 }); mats(ft, tt); Sky.init(scene, renderer); World.init(scene); const f0 = frame(opt.from || 60); World.rebase(f0.x, -f0.n); fleet = Cars.fleet(scene); glow = Cars.glows(scene); pit = Cars.cockpit(); pickCar(); rainInit(); Rockets.init(scene); Sky.set(opt.look); for (const l of [Sky.sunLight()]) l.layers.enable(1); scene.traverse(o => { if (o.isLight) o.layers.enable(1); });
   setDpr(Math.min(devicePixelRatio || 1, touch ? 1.6 : 1.75)); ui(); menuFill(); P.s = opt.from || 60; await settle(P.s); P.d = (lanesAt(P.s) - 0.5) * LW; Tr.reset(P.s, opt.dens); show('menu'); requestAnimationFrame(t => { last = t; loop(t); });
   if (TEST.has('still')) { P.v = 30; window.__g = { Rockets, arm: v => { armed = v; }, P, run, G, opt, Tr, World, Sky, tick, settle, begin, cam, scene, renderer, inp, key, show, step, say, me: () => me, frame, limitAt }; }

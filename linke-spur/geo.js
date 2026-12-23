@@ -5,8 +5,8 @@ export const G = {};
 const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 const crd = (a, b, c, d, t) => 0.5 * (c - a + 2 * (2 * a - 5 * b + 4 * c - d) * t + 3 * (3 * b - a - 3 * c + d) * t * t);
 export async function load(tick) {
-  const r = await fetch('data/route.bin?v=1'); if (!r.ok) throw new Error('route data missing');
-  const raw = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); tick && tick(0.5);
+  const file = await Pre['data/route.bin?v=1'];
+  const raw = new Uint8Array(await new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); tick && tick(0.5);
   const n = raw[0] | raw[1] << 8 | raw[2] << 16 | raw[3] << 24; Object.assign(G, JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + n))));
   let o = 4 + n; const A = {};
   for (const [k, [t, c]] of Object.entries(G.arrays)) {

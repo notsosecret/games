@@ -14,12 +14,24 @@
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preload" href="fonts/schild-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body data-screen="load">
 <canvas id="view" aria-label="View of the road"></canvas>
 <div id="flash" aria-hidden="true"></div>
-<div id="loading" role="status"><b>Linke Spur</b><span id="load-t">Loading 135 km of autobahn</span></div>
+<div id="loading"><b>Linke Spur</b><span id="load-t" role="status">Loading 135 km of autobahn</span><div id="load-bar" role="progressbar" aria-label="Download" aria-valuemin="0" aria-valuemax="100"><i></i></div><span id="load-n">&nbsp;</span></div>
+<script>
+// Fetches the big data files before the game code asks for them, and shows how far the download is. Update the sizes (in bytes) when a file changes.
+window.Pre = (() => {
+  const files = { 'data/far.jpg?v=1': 1936754, 'data/route.bin?v=1': 1245135, 'data/trees.webp?v=1': 371902 }, got = {}, out = {}, bar = document.getElementById('load-bar'), num = document.getElementById('load-n');
+  const total = Object.values(files).reduce((a, b) => a + b), mb = n => (n / 1e6).toFixed(1);
+  const show = () => { let n = 0; for (const k in got) n += Math.min(got[k], files[k]); bar.firstChild.style.transform = `scaleX(${n / total})`; bar.setAttribute('aria-valuenow', Math.round(n / total * 100)); num.textContent = `${mb(n)} of ${mb(total)} MB`; };
+  const get = async (url, again) => {
+    try { got[url] = 0; const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const parts = [], from = r.body.getReader(); for (;;) { const { done, value } = await from.read(); if (done) break; parts.push(value); got[url] += value.length; show(); } got[url] = files[url]; show(); return new Blob(parts, { type: r.headers.get('content-type') || '' }); } catch (e) { if (again) return get(url, false); throw e; }
+  };
+  for (const url in files) { out[url] = get(url, true); out[url].catch(() => {}); } return out;
+})();
+</script>
 
 <div id="hud">
   <div class="next"><i id="h-ref"></i><div><b id="h-exit"></b><span id="h-dist"></span></div></div>
@@ -63,6 +75,6 @@
 <section id="fail" class="screen"><div class="sheet small"><h2>3D is off</h2><p>This game needs WebGL 2. Try an up-to-date Safari or Chrome.</p><a href="../">All games</a></div></section>
 <script src="../tilt.js"></script>
 <script src="../engine/engine.js?v=2"></script>
-<script type="module" src="main.js?v=5"></script>
+<script type="module" src="main.js?v=6"></script>
 </body>
 </html>
