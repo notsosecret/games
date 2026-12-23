@@ -50,7 +50,7 @@ button{cursor:pointer;touch-action:manipulation}
 #bar i{display:block;min-width:2px;transition:flex-grow .6s}
 #tools{position:absolute;z-index:2;right:10px;bottom:30px;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
 #tools button{min-height:46px;padding:0 16px;border:0;border-radius:23px;background:var(--card);box-shadow:0 2px 8px #18202c40;font-weight:800}
-#toast{position:absolute;z-index:4;left:50%;transform:translateX(-50%);bottom:28px;max-width:calc(100% - 130px);width:max-content;background:var(--ink);color:#fff;padding:10px 16px;border-radius:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast{overflow-wrap:anywhere;position:absolute;z-index:4;left:50%;transform:translateX(-50%);bottom:28px;max-width:calc(100% - 130px);width:max-content;background:var(--ink);color:#fff;padding:10px 16px;border-radius:14px;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.on{opacity:1}
 #place{position:absolute;z-index:3;left:10px;right:10px;bottom:28px;margin:auto;max-width:440px;background:var(--card);border-radius:16px;padding:14px 16px;box-shadow:0 2px 12px #18202c40}
 
@@ -145,6 +145,9 @@ input[type=text]{display:block;width:100%;height:48px;border:2px solid var(--lin
 const RELAYS=['wss://relay.damus.io','wss://nos.lol','wss://relay.primal.net','wss://nostr.mom','wss://offchain.pub'];
 const TILES='https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TAG='sway-influence-v2', OLDTAG='sway-influence-v1', KIND=30078;
+// Removed players, by full player ID (Copy player ID in their panel). Everyone's game ignores them, and
+// their own browser asks the relays to delete the bubble the next time it opens the game.
+const REMOVED=new Set([]);
 const COLORS=['#e23d3d','#e8710a','#b88a00','#2e9e44','#0b9a9a','#2f6fed','#8246e0','#d6338a'];
 const CAP=40, MAXOUT=5, ARENA=15000, OFFLINE_H=12, ACT_H=2, MAXSPRING=10, MAXDROP=10, ROUND=20*6e4;
 const DAY=864e5, HOUR=36e5;
@@ -199,13 +202,16 @@ function blur(lat,lon,n,s=.016){const [y,x]=cellOf(lat,lon,s),r=hash(me+n);
 /* ---------- network ---------- */
 // The first world was reset. A browser that still holds a key from it asks the relays to delete that bubble.
 function farewell(){
-  const k=unhex(load('sway.key')||'');
-  if(k)try{const pk=Nostr.getPublicKey(k),at=Math.max(Math.floor(now()/1000),Math.floor((load('sway.state')?.pub||0)/1000)+1);
-    store('sway.bye',{t:now(),ev:[
-      Nostr.finalizeEvent({kind:KIND,created_at:at,tags:[['d',OLDTAG],['t',OLDTAG]],content:'{"x":1}'},k),
-      Nostr.finalizeEvent({kind:5,created_at:at+1,tags:[['a',`${KIND}:${pk}:${OLDTAG}`],['k',String(KIND)]],content:''},k)]});}catch{}
-  for(const n of['key','state','muted'])localStorage.removeItem('sway.'+n);
+  const drop=(k,pre,tag)=>{
+    try{const pk=Nostr.getPublicKey(k),at=Math.max(Math.floor(now()/1000),Math.floor((load(pre+'.state')?.pub||0)/1000)+1);
+      store('sway.bye',{t:now(),ev:[...(load('sway.bye')?.ev||[]),
+        Nostr.finalizeEvent({kind:KIND,created_at:at,tags:[['d',tag],['t',tag]],content:'{"x":1}'},k),
+        Nostr.finalizeEvent({kind:5,created_at:at+1,tags:[['a',`${KIND}:${pk}:${tag}`],['k',String(KIND)]],content:''},k)]});}catch{}
+    for(const n of['key','state','muted'])localStorage.removeItem(pre+'.'+n);};
   const bye=load('sway.bye');if(bye&&now()-bye.t>7*DAY)localStorage.removeItem('sway.bye');
+  const old=unhex(load('sway.key')||''),cur=unhex(load('sway2.key')||'');
+  if(old)drop(old,'sway',OLDTAG);
+  if(cur&&REMOVED.has(Nostr.getPublicKey(cur)))drop(cur,'sway2',TAG);
 }
 function sayBye(ws){for(const ev of load('sway.bye')?.ev||[])ws.send(JSON.stringify(['EVENT',ev]));}
 const urls=(()=>{const q=new URLSearchParams(location.search).get('relay');       // local testing only
@@ -238,7 +244,7 @@ function nearTags(p){const [y]=cellOf(p[0],p[1],.5),out=[];
 function setReady(){if(!ready){ready=true;if(st)publish(0);}}
 function receive(ev){
   if(typeof ev!=='object'||typeof ev.id!=='string'||seenIds.has(ev.id)||queue.length>3000)return;
-  if(ev.kind!==KIND||typeof ev.content!=='string'||ev.content.length>2000||typeof ev.pubkey!=='string')return;
+  if(ev.kind!==KIND||typeof ev.content!=='string'||ev.content.length>2000||typeof ev.pubkey!=='string'||REMOVED.has(ev.pubkey))return;
   queue.push(ev);if(!draining){draining=true;setTimeout(drain,0);}
 }
 function drain(){
@@ -611,7 +617,8 @@ rival(){
   <p style="margin:14px 0 8px">${crew?'You are in the same crew, so you cannot push each other.':on?(st.push.to===rival?'You are pushing them for another '+left(st.push.until)+'.':'You are already pushing someone else for '+left(st.push.until)+'.'):ok?'Pushing gives you 30% more grip against them for 2 hours.':'Your bubbles do not touch yet. Grow your reach, or plant an outpost next to them.'}</p>
   <div class="half">${costBtn('push',holdCost(),'Push for '+fmt(holdCost()),crew||on||!ok)}<button class="btn alt" data-a="goto">Show on map</button></div>
   ${!ok&&!crew&&st.o.length<MAXOUT?`<div class="half" style="margin-top:10px">${costBtn('outpostnear',outCost(st.o.length),'Plant an outpost for '+fmt(outCost(st.o.length)))}</div>`:''}
-  <button class="btn alt wide" data-a="mute">Hide this player</button>`;},
+  <button class="btn alt wide" data-a="mute">Hide this player</button>
+  <button class="btn alt wide" data-a="copyid">Copy player ID</button>`;},
 you(){
   const up=links.filter(l=>l.up).length,ok=links.filter(l=>l.ok).length,no=links.find(l=>l.up&&l.ok===false);
   return`<h2>You</h2>
@@ -645,6 +652,7 @@ const ACT={
   outpostnear(){const q=others.get(rival);if(!q||q.gone)return;startPlace('outpost');map.setView(q.b,13);},
   board(b){board=b;render();},rival(pk){rival=pk;show('rival');},
   goto(){const q=others.get(rival);if(q&&!q.gone)map.setView(q.b,12);},
+  async copyid(){try{await navigator.clipboard.writeText(rival);toast('Player ID copied');}catch{toast(rival);}},
   mute(){muted.add(rival);store('sway2.muted',[...muted]);dirty();show('rank');},
   unmute(){muted.clear();store('sway2.muted',[]);dirty();render();},
   hue(i){if(st){st.h=+i;paintMe();changed();}else{hue=+i;$('jcol').innerHTML=swatches(hue);}},
@@ -694,7 +702,7 @@ function begin(p,hand){
 }
 function restore(){
   const k=unhex($('jcode').value.trim().toLowerCase());if(!k){$('msg').textContent='That is not a full transfer code. It has 64 letters and numbers.';return;}
-  sk=k;try{me=Nostr.getPublicKey(sk);}catch{sk=null;$('msg').textContent='That transfer code is not valid.';return;}
+  sk=k;try{me=Nostr.getPublicKey(sk);if(REMOVED.has(me))throw 0;}catch{sk=null;$('msg').textContent='That transfer code is not valid.';return;}
   restoring={p:null};const early=others.get(me);if(early&&!early.gone)restoring.p=early;others.delete(me);
   $('msg').textContent='Looking for your bubble';for(const l of links)ask(l);
   setTimeout(()=>{const p=restoring.p;restoring=null;
