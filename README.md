@@ -8,6 +8,7 @@ Browser games built for phones first. Plain HTML, CSS and JavaScript with no bui
 | Opposite Lock | `drift/` | https://notsosecret.github.io/games/drift/ |
 | Hollowpyre | `hollowpyre/` | https://notsosecret.github.io/games/hollowpyre/ |
 | Narrowgate | `narrowgate/` | https://notsosecret.github.io/games/narrowgate/ |
+| Sway | `sway/` | https://notsosecret.github.io/games/sway/ |
 
 To add a game, put it in a new folder with relative links and a 1200 × 750 `cover.jpg`, then add it to the list in `index.html` and to the table above.
 
@@ -65,3 +66,17 @@ A crowd battle in `narrowgate/`: collect soldiers from the blue lane, shoot down
 - It shares `drift/lib/three.min.js`. The Kanit font is under the SIL Open Font License (`narrowgate/fonts/OFL.txt`)
 
 Drag or slide to move, or use the arrow keys or A and D. Esc pauses.
+
+# Sway
+
+A multiplayer map game in `sway/`: start an influence bubble at your GPS location, grow it, and hold the biggest share of your area. Play: https://notsosecret.github.io/games/sway/
+
+The whole game is `sway/index.html`. `lib/` holds Leaflet 1.9.4 (BSD-2) and a small bundle of nostr-tools (public domain).
+
+- **Land:** at each point a bubble's strength is grip × (1 − d²/r²), and the strongest bubble holds the point. The grey wild bubbles come from a hash of their location, so everyone sees the same ones
+- **Shared world:** there is no server of our own. Each player signs one record (kind 30078) with a key kept in their browser and sends it to the public Nostr relays in `RELAYS`. To use your own relay, change that list
+- **Privacy:** the published position is a grid cell of about 900 m plus a nudge derived from the public key. The exact GPS position is only used on the device
+- **Cheating:** records are signed, so nobody can change another player's bubble, but players report their own levels and position. Values are clamped to the game's limits. Stopping a modified client needs a real server
+- **Map:** tiles come from openstreetmap.org, which is fine for light use only. For many players, set `TILES` to another provider
+
+To test with a local relay, open `sway/?relay=ws://localhost:7777`. Only localhost addresses are accepted.

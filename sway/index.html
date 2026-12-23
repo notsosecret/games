@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sway</title>
+<meta name="description" content="A multiplayer map game. Start an influence bubble where you are, grow it, and take the biggest share of your area.">
+<meta name="theme-color" content="#f4f6f8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sway">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" href="fonts/gabarito-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="lib/leaflet.css">
+<style>
+@font-face{font-family:Gabarito;font-weight:500;src:url(fonts/gabarito-latin-500-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Gabarito;font-weight:800;src:url(fonts/gabarito-latin-800-normal.woff2) format("woff2");font-display:swap}
+/* Light on purpose: this is played outdoors, in daylight. */
+:root{color-scheme:light;--ink:#18202c;--soft:#566173;--line:#d9dfe6;--paper:#f4f6f8;--card:#fff;--me:#e23d3d;--bad:#b3261e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--paper);color:var(--ink);font:500 16px/1.4 Gabarito,system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh}
+h1,h2,h3,p{margin:0}
+h1,h2,h3,b,strong{font-weight:800}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #2f6fed;outline-offset:2px}
+[hidden]{display:none!important}
+
+#stage{position:relative;flex:1;min-height:0}
+#map{position:absolute;inset:0;background:#e6eaee;font:inherit;z-index:0}
+#map .tiles{filter:grayscale(1) contrast(.82) brightness(1.1)}
+#map canvas.land{mix-blend-mode:multiply;z-index:5}
+#map canvas{pointer-events:none;position:absolute;left:0;top:0}
+#map .leaflet-control-attribution{font-size:11px}
+.cache{width:26px;height:26px;border-radius:50%;background:#ffd23f;border:3px solid var(--ink)}
+.far .cache{width:14px;height:14px;margin:6px;border-width:2px}
+.cache.near{animation:near 1s ease-in-out infinite alternate}
+@keyframes near{to{transform:scale(1.35)}}
+.gps{width:20px;height:20px;border-radius:50%;background:#2f6fed;border:4px solid #fff;box-shadow:0 1px 5px #18202c88}
+
+#hud{position:absolute;z-index:2;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;max-width:520px;background:var(--card);border-radius:16px;padding:10px 14px 12px;box-shadow:0 2px 12px #18202c2e}
+.hudrow{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+#share{font-size:34px;line-height:1;font-weight:800}
+.hudrow small{display:block;color:var(--soft);font-size:14px;line-height:1.3}
+.hudrow>:last-child{text-align:right}
+#pts{font-size:24px;line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums}
+#bar{display:flex;gap:2px;height:12px;margin-top:9px;border-radius:6px;overflow:hidden;background:var(--line)}
+#bar i{display:block;min-width:2px;transition:flex-grow .6s}
+#tools{position:absolute;z-index:2;right:10px;bottom:30px;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+#tools button{min-height:46px;padding:0 16px;border:0;border-radius:23px;background:var(--card);box-shadow:0 2px 8px #18202c40;font-weight:800}
+#tools button[aria-pressed=true]{background:#2f6fed;color:#fff}
+#toast{position:absolute;z-index:4;left:50%;transform:translateX(-50%);bottom:28px;max-width:calc(100% - 150px);width:max-content;background:var(--ink);color:#fff;padding:10px 16px;border-radius:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+#place{position:absolute;z-index:3;left:10px;right:10px;bottom:28px;margin:auto;max-width:440px;background:var(--card);border-radius:16px;padding:14px 16px;box-shadow:0 2px 12px #18202c40}
+
+#sheet{background:var(--card);height:46dvh;overflow-y:auto;overscroll-behavior:contain;padding:16px max(16px,env(safe-area-inset-right)) 20px max(16px,env(safe-area-inset-left));border-top:1px solid var(--line)}
+#nav{display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+#nav button{flex:1;border:0;background:none;padding:15px 2px 13px;color:var(--soft);border-top:3px solid transparent;margin-top:-1px}
+#nav button[aria-pressed=true]{color:var(--ink);font-weight:800;border-top-color:var(--me)}
+#sheet h2{font-size:22px;line-height:1.15;margin-bottom:4px}
+#sheet h3{font-size:17px;margin:22px 0 4px}
+.muted{color:var(--soft)}
+.row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.row>div:first-of-type{flex:1}
+.row p{color:var(--soft);font-size:15px;line-height:1.3}
+.btn{border:0;border-radius:12px;background:var(--ink);color:#fff;font-weight:800;padding:0 16px;min-height:46px;white-space:nowrap}
+.btn:disabled{background:#e4e8ed;color:#5b6675;cursor:default}
+.btn.alt{background:#e4e8ed;color:var(--ink)}
+.btn.bad{background:var(--bad);color:#fff}
+.btn.wide{width:100%;margin-top:10px}
+.dot{width:16px;height:16px;border-radius:50%;flex:none}
+.rank{width:26px;text-align:right;color:var(--soft);font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums;font-weight:800;white-space:nowrap}
+.row.me{font-weight:800}
+.namebtn{border:0;background:none;padding:6px 0;text-align:left;font-weight:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;overflow-wrap:anywhere}
+.seg{display:flex;gap:4px;background:#e4e8ed;border-radius:12px;padding:4px;margin:8px 0}
+.seg button{flex:1;border:0;background:none;border-radius:9px;min-height:40px}
+.seg button[aria-pressed=true]{background:#fff;font-weight:800}
+label{display:block;margin-top:14px}
+input[type=text]{display:block;width:100%;height:48px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:#fff;margin-top:4px}
+.sw{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.sw button{width:38px;height:38px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 2px var(--line);padding:0}
+.sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.sw button{flex:none}#welcome .sw{gap:4px}#welcome .sw button{width:34px;height:34px}
+.half{display:flex;gap:10px}.half .btn{flex:1}
+
+#welcome{position:absolute;inset:0;z-index:10;display:flex;overflow-y:auto;padding:16px;background:#f4f6f866}
+#welcome form{margin:auto;width:100%;max-width:430px;background:var(--card);border-radius:22px;padding:24px 22px;box-shadow:0 8px 40px #18202c40}
+#welcome h1{font-size:60px;line-height:.9;letter-spacing:-.03em;margin-bottom:12px}
+#welcome .note{margin-top:14px;font-size:15px;color:var(--soft)}
+#msg{color:var(--bad);margin-top:10px}
+@media (min-width:820px){
+ body{display:grid;grid-template:auto 1fr/390px 1fr}
+ #nav{grid-area:1/1;border-top:0;border-bottom:1px solid var(--line);padding:0 8px}
+ #nav button{border-top:0;border-bottom:3px solid transparent;margin:0 0 -1px;padding:18px 2px 14px}
+ #nav button[aria-pressed=true]{border-bottom-color:var(--me)}
+ #sheet{grid-area:2/1;height:auto;border-top:0;padding:20px}
+ #stage{grid-area:1/2/3/3}
+}
+@media (max-height:480px) and (max-width:819px){#sheet{height:55dvh}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="map"></div>
+  <div id="hud" hidden>
+    <div class="hudrow"><div><div id="share">0%</div><small>of the land around you</small></div><div><div id="pts">0</div><small id="rate"></small></div></div>
+    <div id="bar" role="img" aria-label="Share of nearby land"></div>
+  </div>
+  <div id="tools" hidden>
+    <button data-a="walk" id="walkbtn" aria-pressed="false">Walk</button>
+    <button data-a="home">Home</button>
+  </div>
+  <div id="place" hidden>
+    <p id="placetext">Tap the map where your bubble should start.</p>
+    <div class="half" style="margin-top:10px"><button class="btn alt" data-a="placeback">Back</button><button class="btn" data-a="placeok" id="placeok" disabled>Start here</button></div>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+<div id="sheet" hidden></div>
+<nav id="nav" hidden>
+  <button data-tab="grow">Grow</button><button data-tab="tasks">Tasks</button><button data-tab="rank">Ranking</button><button data-tab="you">You</button>
+</nav>
+<div id="welcome" hidden><form id="join">
+  <h1>Sway</h1>
+  <p>Start a bubble where you are. Grow it, press it against your neighbours, and hold the biggest share of the map.</p>
+  <label>Your name<input type="text" id="jname" maxlength="16" autocomplete="nickname" required></label>
+  <label id="jcl">Colour</label><div class="sw" id="jcol" role="group" aria-labelledby="jcl"></div>
+  <p class="note">Everyone can see your name and your bubble, which is centred within about 1 km of you. Your exact position never leaves this device. Bubbles are stored on public servers that others run, so use a nickname.</p>
+  <p id="msg" role="alert"></p>
+  <button class="btn wide" id="jgps">Use my location</button>
+  <button type="button" class="btn alt wide" data-a="byhand">Pick a spot on the map</button>
+  <button type="button" class="btn alt wide" data-a="showcode">I have a transfer code</button>
+  <div id="codebox" hidden><label>Transfer code<input type="text" id="jcode" autocomplete="off" spellcheck="false"></label><button type="button" class="btn wide" data-a="restore">Bring back my bubble</button></div>
+</form></div>
+
+<script src="lib/leaflet.js"></script>
+<script src="lib/nostr.min.js"></script>
+<script>
+'use strict';
+/* ---------- settings ---------- */
+// The shared world lives on public Nostr relays: every player signs one small
+// record with their own key, and each relay keeps the latest one.
+const RELAYS=['wss://relay.damus.io','wss://nos.lol','wss://relay.primal.net','wss://nostr.mom','wss://offchain.pub'];
+const TILES='https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const TAG='sway-influence-v1', KIND=30078;
+const COLORS=['#e23d3d','#e8710a','#b88a00','#2e9e44','#0b9a9a','#2f6fed','#8246e0','#d6338a'];
+const CAP=40, MAXOUT=5, ARENA=15000, OFFLINE_H=12, ACT_H=2;
+const DAY=864e5, HOUR=36e5;
+
+/* ---------- small helpers ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const now=()=>Date.now();
+const fmt=n=>n<1e4?Math.floor(n).toLocaleString('en'):n<1e6?(n/1e3).toFixed(n<1e5?1:0)+'k':(n/1e6).toFixed(n<1e8?1:0)+'M';
+const km2=a=>(a<10?a.toFixed(1):Math.round(a).toLocaleString('en'))+' km²';
+const dist=m=>m<950?Math.round(m/10)*10+' m':(m/1000).toFixed(1)+' km';
+const left=t=>{const m=Math.max(1,Math.ceil((t-now())/6e4));return m>60?Math.floor(m/60)+' h '+m%60+' min':m+' min';};
+const clean=(s,n)=>typeof s==='string'?s.replace(/[\p{C}\p{Zl}\p{Zp}]/gu,'').replace(/\s+/g,' ').trim().slice(0,n):'';
+function hash(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}
+  return()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return(h>>>0)/4294967296;};}
+const M=111320, rad=Math.PI/180;
+const wrap=d=>d>180?d-360:d<-180?d+360:d;
+function delta(a,b){return[wrap(b[1]-a[1])*M*Math.cos(a[0]*rad),(b[0]-a[0])*M];}
+function metres(a,b){const d=delta([(a[0]+b[0])/2,a[1]],[(a[0]+b[0])/2,b[1]]);return Math.hypot(d[0],(b[0]-a[0])*M);}
+// A grid whose cells are roughly square everywhere.
+function cellOf(lat,lon,step){const y=Math.floor(lat/step);return[y,Math.floor(lon/lonStep(y,step))];}
+function lonStep(y,step){return step/Math.max(.05,Math.cos(Math.round((y+.5)*step)*rad));}
+function inCell(y,x,step,u,v){return[(y+u)*step,(x+v)*lonStep(y,step)];}
+
+/* ---------- rules ---------- */
+const radius=l=>800*1.08**l;
+const grip=l=>1.06**l;
+const COST={r:l=>60*1.35**l,g:l=>50*1.33**l,y:l=>40*1.34**l};
+const outCost=n=>400*5**n;
+const income=(y,held)=>(10+6*Math.sqrt(Math.max(0,held)))*1.10**y;           // sway per minute
+const fade=at=>clamp(1-(now()-at-7*DAY)/(23*DAY),0,1);                         // idle bubbles shrink away after a week
+
+/* ---------- state ---------- */
+let sk=null, me='', st=null;
+const others=new Map();                 // pubkey -> player
+const muted=new Set(load('sway.muted')||[]);
+function load(k){try{return JSON.parse(localStorage.getItem(k));}catch{return null;}}
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch{}}
+const hex=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');
+const unhex=s=>/^[0-9a-f]{64}$/.test(s)?Uint8Array.from(s.match(/../g),x=>parseInt(x,16)):null;
+function save(){if(st){st.t=now();store('sway.state',st);}}
+const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
+const newDay=()=>({key:dayKey(),walk:0,caches:0,buys:0,push:0,done:[]});
+function today(){if(st.day.key!==dayKey())st.day=newDay();return st.day;}
+
+// The place other players see: a cell of about 900 m, plus a nudge that depends only on the public key.
+function blur(lat,lon,n){const s=.008,[y,x]=cellOf(lat,lon,s),r=hash(me+n);
+  const p=inCell(y,x,s,.5+(r()-.5)*.55,.5+(r()-.5)*.55);return[+p[0].toFixed(5),+wrap(p[1]).toFixed(5)];}
+
+/* ---------- network ---------- */
+const urls=(()=>{const q=new URLSearchParams(location.search).get('relay');       // local testing only
+  return q&&/^ws:\/\/(localhost|127\.0\.0\.1):\d+$/.test(q)?[q]:RELAYS;})();
+const links=[];let lastEvent=null,pubTimer=0,ready=false;
+const queue=[];let draining=false;const seenIds=new Set();
+function connect(url){
+  const l={url,ws:null,up:false,ok:null,why:'',wait:2000};links.push(l);
+  const open=()=>{
+    let ws;try{ws=new WebSocket(url);}catch{return;}
+    l.ws=ws;
+    ws.onopen=()=>{l.up=true;l.wait=2000;ask(l);if(ready&&lastEvent)ws.send(JSON.stringify(['EVENT',lastEvent]));status();};
+    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch{return;}if(!Array.isArray(m))return;
+      if(m[0]==='EVENT'&&m[2])receive(m[2]);
+      else if(m[0]==='EOSE')setTimeout(()=>{setReady();},300);
+      else if(m[0]==='OK'&&lastEvent&&m[1]===lastEvent.id){l.ok=!!m[2];l.why=m[2]?'':clean(m[3],80);status();}};
+    ws.onclose=()=>{l.up=false;status();setTimeout(open,l.wait*(.7+Math.random()*.6));l.wait=Math.min(l.wait*2,12e4);};
+    ws.onerror=()=>{};
+  };open();
+}
+function ask(l){
+  if(!l.up)return;const since=Math.floor((now()-30*DAY)/1000);
+  l.ws.send(JSON.stringify(['REQ','world',{kinds:[KIND],'#t':[TAG],since,limit:500}]));
+  if(st)l.ws.send(JSON.stringify(['REQ','near',{kinds:[KIND],'#g':nearTags(st.b),since,limit:500}]));
+  if(me)l.ws.send(JSON.stringify(['REQ','self',{kinds:[KIND],authors:[me],'#d':[TAG],limit:1}]));
+}
+const zone=(y,x)=>`${TAG}:${y}:${x}`;
+function nearTags(p){const [y]=cellOf(p[0],p[1],.5),out=[];
+  for(let j=-1;j<2;j++){const x=cellOf((y+j+.5)*.5,p[1],.5)[1];for(let i=-1;i<2;i++)out.push(zone(y+j,x+i));}return out;}
+function setReady(){if(!ready){ready=true;if(st)publish(0);}}
+function receive(ev){
+  if(typeof ev!=='object'||typeof ev.id!=='string'||seenIds.has(ev.id)||queue.length>3000)return;
+  if(ev.kind!==KIND||typeof ev.content!=='string'||ev.content.length>2000||typeof ev.pubkey!=='string')return;
+  queue.push(ev);if(!draining){draining=true;setTimeout(drain,0);}
+}
+function drain(){
+  const t=performance.now();
+  while(queue.length&&performance.now()-t<12){
+    const ev=queue.shift();if(seenIds.has(ev.id))continue;
+    const old=others.get(ev.pubkey);
+    if(old&&(old.at>ev.created_at*1000||old.id===ev.id))continue;
+    let good=false;try{good=Nostr.verifyEvent(ev);}catch{}
+    if(!good)continue;                       // not remembered: a forged copy must not block the real one
+    seenIds.add(ev.id);apply(ev);
+  }
+  if(queue.length)setTimeout(drain,8);else{draining=false;}
+}
+// Everything from the network is checked and clamped before it touches the game.
+function parse(ev){
+  let d;try{d=JSON.parse(ev.content);}catch{return null;}
+  if(!d||typeof d!=='object'||ev.created_at*1000>now()+10*6e4)return null;
+  if(!ev.tags.some(t=>t[0]==='d'&&t[1]===TAG))return null;
+  const at=ev.created_at*1000, base={pk:ev.pubkey,id:ev.id,at};
+  if(d.x)return{...base,gone:true};
+  const pt=p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&Math.abs(p[0])<=85&&Math.abs(p[1])<=180?[p[0],p[1]]:null;
+  const b=pt(d.b);if(!b)return null;
+  const lv=i=>clamp(Math.floor(Number(Array.isArray(d.l)&&d.l[i])||0),0,CAP);
+  const until=v=>Number.isFinite(v)?Math.min(v,at+ACT_H*HOUR):0;
+  const push=Array.isArray(d.p)&&/^[0-9a-f]{64}$/.test(d.p[0])?{to:d.p[0],until:until(d.p[1])}:null;
+  return{...base,n:clean(d.n,16)||'Nameless',c:clean(d.c,12),h:clamp(Math.floor(Number(d.h)||0),0,COLORS.length-1),
+    b,o:(Array.isArray(d.o)?d.o:[]).slice(0,MAXOUT).map(pt).filter(Boolean),r:lv(0),g:lv(1),y:lv(2),push,hold:until(d.k),
+    hand:!!d.m,s:clamp(Number(d.s)||0,0,1e12)};
+}
+let restoring=null;
+function apply(ev){
+  const p=parse(ev);if(!p)return;
+  if(p.pk===me){
+    if(restoring){if(!p.gone&&(!restoring.p||restoring.p.at<p.at))restoring.p=p;return;}
+    if(st&&!p.gone&&p.at>st.pub){adopt(p);toast('Caught up with your other device');}
+    return;
+  }
+  const old=others.get(p.pk);
+  if(p.gone){others.set(p.pk,p);dirty();return;}
+  others.set(p.pk,p);
+  if(st&&p.push&&p.push.to===me&&p.push.until>now()&&!muted.has(p.pk)&&st.seen[p.pk]!==p.push.until){
+    st.seen[p.pk]=p.push.until;log(`${p.n} is pushing into your land`);}
+  if(st&&old===undefined&&ready&&metres(p.b,st.b)<ARENA&&now()-p.at<6e4&&!muted.has(p.pk))toast(`${p.n} is nearby`);
+  dirty();
+}
+function adopt(p){Object.assign(st,{n:p.n,c:p.c,h:p.h,b:p.b,o:p.o,r:p.r,g:p.g,y:p.y,push:p.push,hold:p.hold,hand:p.hand,s:p.s,pub:p.at});save();dirty();render();}
+function publish(ms=2500){clearTimeout(pubTimer);pubTimer=setTimeout(()=>{
+  if(!st||!ready)return;
+  const zones=[...new Set([st.b,...st.o].map(p=>zone(...cellOf(p[0],p[1],.5))))];
+  send({n:st.n,c:st.c,h:st.h,b:st.b,o:st.o,l:[st.r,st.g,st.y],p:st.push&&st.push.until>now()?[st.push.to,st.push.until]:undefined,
+    k:st.hold>now()?st.hold:undefined,m:st.hand?1:undefined,s:Math.floor(st.s)},zones.map(z=>['g',z]));
+},ms);}
+function send(body,extra=[]){
+  const at=Math.max(Math.floor(now()/1000),Math.floor((st?.pub||0)/1000)+1);
+  lastEvent=Nostr.finalizeEvent({kind:KIND,created_at:at,tags:[['d',TAG],['t',TAG],...extra],content:JSON.stringify(body)},sk);
+  seenIds.add(lastEvent.id);if(st){st.pub=at*1000;save();}
+  for(const l of links)if(l.up){l.ok=null;l.ws.send(JSON.stringify(['EVENT',lastEvent]));}
+}
+
+/* ---------- the land: who holds what ---------- */
+// At any point a bubble's strength is grip × (1 − d²/r²). The strongest bubble holds the point, so
+// borders between two bubbles are arcs, exactly like soap bubbles pressed together.
+const WILD=.07,wildCache=new Map();
+function wildAt(y,x){
+  const day=Math.floor(now()/DAY),k=y+':'+x;let c=wildCache.get(k);if(c&&c.day===day)return c.list;
+  const r=hash('wild'+k),list=[];for(let i=0,n=r()<.5?1:2;i<n;i++){
+    const p=inCell(y,x,WILD,.12+r()*.76,.12+r()*.76),size=700+r()*1100,g=.35+r()*.45;
+    list.push({id:'w'+k+i,own:'w'+k+i,wild:true,p:[p[0],wrap(p[1])],r:size*(1+.12*Math.sin(day*.9+r()*6)),g});}
+  if(wildCache.size>20000)wildCache.clear();
+  wildCache.set(k,{day,list});return list;
+}
+function wildsAround(p,r,into){
+  const d=(r+2100)/M;if(Math.abs(p[0])>80)return;
+  for(let y=Math.floor((p[0]-d)/WILD);y<=Math.floor((p[0]+d)/WILD);y++){const s=lonStep(y,WILD),dl=d/Math.max(.05,Math.cos(p[0]*rad));
+    for(let x=Math.floor((p[1]-dl)/s);x<=Math.floor((p[1]+dl)/s);x++)for(const w of wildAt(y,x))into.set(w.id,w);}
+}
+function bubblesOf(q,mine){
+  const f=mine?1:fade(q.at);if(f<=.03)return[];
+  const mk=(p,i)=>({id:q.pk+i,own:q.pk,q,main:!i,p,r:radius(q.r)*f*(i?.5:1),g:grip(q.g),push:q.push,hold:q.hold});
+  return[mk(q.b,0),...q.o.map((p,i)=>mk(p,i+1))];
+}
+const mePlayer=()=>({pk:me,...st,at:now()});
+function strength(b,vs){if(b.wild||b.own===vs.own)return b.g;const t=now();
+  return b.g*(b.hold>t?1.2:1)*(b.push&&b.push.until>t&&b.push.to===vs.own?1.3:1);}
+let world=[],rows=new Map(),held=new Map(),heldBubble=new Map(),myHeld=0,arena=[],dirtyT=0;
+function dirty(){if(!dirtyT)dirtyT=setTimeout(()=>{dirtyT=0;rebuild();},120);}
+function rebuild(){
+  const list=[];
+  if(st)list.push(...bubblesOf(mePlayer(),true));
+  for(const q of others.values())if(!q.gone&&!muted.has(q.pk))list.push(...bubblesOf(q));
+  const wild=new Map();for(const b of list)wildsAround(b.p,b.r,wild);
+  if(st)wildsAround(st.b,ARENA,wild);
+  world=[...list,...wild.values()];
+  rows=new Map();for(const b of world){const k=Math.floor(b.p[0]/.4);(rows.get(k)||rows.set(k,[]).get(k)).push(b);}
+  held=new Map();heldBubble=new Map();
+  for(const b of world){
+    if(b.wild&&!(st&&metres(b.p,st.b)<ARENA))continue;
+    const a=heldArea(b);heldBubble.set(b.id,a);held.set(b.own,(held.get(b.own)||0)+a);
+  }
+  if(st){
+    myHeld=held.get(me)||0;st.held=myHeld;
+    const near=new Map();for(const b of world)if(metres(b.p,st.b)<ARENA||b.own===me)near.set(b.own,(near.get(b.own)||0)+(heldBubble.get(b.id)||0));
+    const total=[...near.values()].reduce((a,b)=>a+b,0)||1;
+    arena=[...near].map(([own,a])=>({own,a,f:a/total})).sort((x,y)=>y.a-x.a);
+  }
+  hud();redraw();if(tab==='rank'||tab==='grow'||tab==='rival')render();
+}
+function touching(b){const k=Math.floor(b.p[0]/.4),out=[];
+  for(let i=-1;i<2;i++)for(const c of rows.get(k+i)||[])if(c!==b&&metres(b.p,c.p)<b.r+c.r)out.push(c);return out;}
+// Ties go to the lower id so that every player computes the same map.
+const beats=(sc,c,sb,b)=>sc>sb||(sc===sb&&c.id<b.id);
+function heldArea(b){
+  const cs=touching(b).map(c=>{const d=delta(b.p,c.p);return{c,x:d[0],y:d[1],s:strength(c,b),me:strength(b,c)};});
+  const N=b.own===me?700:260;if(!cs.length)return Math.PI*b.r*b.r/1e6;
+  let n=0;
+  next:for(let i=0;i<N;i++){const q=Math.sqrt((i+.5)/N),t=i*2.399963,x=q*b.r*Math.cos(t),y=q*b.r*Math.sin(t),f=1-q*q;
+    for(const o of cs){const d=1-((x-o.x)**2+(y-o.y)**2)/(o.c.r*o.c.r);if(d>0&&beats(o.s*d,o.c,o.me*f,b))continue next;}
+    n++;}
+  return n/N*Math.PI*b.r*b.r/1e6;
+}
+function ownerAt(p){
+  const c=world.concat(viewWild).filter(b=>metres(b.p,p)<b.r);
+  return c.find(b=>c.every(o=>{if(o===b||o.id===b.id)return true;const f=(z,vs)=>strength(z,vs)*(1-(metres(z.p,p)/z.r)**2);return!beats(f(o,b),o,f(b,o),b);}));
+}
+
+/* ---------- map ---------- */
+const map=L.map('map',{zoomControl:false,worldCopyJump:true,minZoom:3,attributionControl:true}).setView([48,11],5);
+map.attributionControl.setPrefix(false);
+L.tileLayer(TILES,{maxZoom:19,className:'tiles',attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(map);
+if(matchMedia('(pointer:fine)').matches)L.control.zoom({position:'bottomleft'}).addTo(map);
+// A canvas that Leaflet moves and scales with the map, redrawn after each move.
+const Sheet=L.Renderer.extend({
+  initialize(o){L.Renderer.prototype.initialize.call(this,o);this.paint=o.paint;},
+  _initContainer(){const c=this._container=document.createElement('canvas');c.className=this.options.cls;this._ctx=c.getContext('2d');},
+  _destroyContainer(){this._container.remove();},
+  _updatePaths(){},
+  _update(){
+    if(this._map._animatingZoom&&this._bounds)return;
+    L.Renderer.prototype._update.call(this);
+    const b=this._bounds,s=b.getSize(),c=this._container,k=Math.min(2,devicePixelRatio||1);
+    const w=Math.round(s.x*k),h=Math.round(s.y*k);if(c.width!==w||c.height!==h){c.width=w;c.height=h;c.style.width=s.x+'px';c.style.height=s.y+'px';}
+    L.DomUtil.setPosition(c,b.min);const g=this._ctx;g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,s.x,s.y);
+    g.translate(-b.min.x,-b.min.y);this.paint(g,b);
+  }
+});
+const still=matchMedia('(prefers-reduced-motion:reduce)');
+const shown=new Map();let viewWild=[],visible=[];
+const land=new Sheet({pane:'tilePane',cls:'land',padding:.3,paint:paintLand}).addTo(map);
+map.createPane('names').style.cssText='z-index:620;pointer-events:none';
+const names=new Sheet({pane:'names',cls:'names',padding:.3,paint:paintNames}).addTo(map);
+let raf=0;function redraw(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;land._update();names._update();});}
+function px(b){                                   // place and size on screen, easing towards changes
+  const p=map.latLngToLayerPoint(b.p),m=40075016.7*Math.cos(b.p[0]*rad)/(256*2**map.getZoom());
+  let r=shown.get(b.id);
+  if(b.wild||still.matches)r=b.r;else{if(r===undefined)r=b.own===me?0:b.r;
+    if(Math.abs(b.r-r)>b.r*.002){r+=(b.r-r)*.12;setTimeout(redraw,16);}else r=b.r;}
+  if(!b.wild)shown.set(b.id,r);
+  return{b,x:p.x,y:p.y,r:r/m};
+}
+function paintLand(g,bounds){
+  const z=map.getZoom();viewWild=[];
+  if(z>=10){const v=map.getBounds().pad(.15),m=new Map(),have=new Set(world.map(b=>b.id));
+    for(let y=Math.floor(v.getSouth()/WILD);y<=v.getNorth()/WILD;y++){if(Math.abs(y*WILD)>80)continue;const s=lonStep(y,WILD);
+      for(let x=Math.floor(v.getWest()/s);x<=v.getEast()/s;x++)for(const w of wildAt(y,x))if(!have.has(w.id))m.set(w.id,w);}
+    viewWild=[...m.values()];}
+  const all=(z>=10?world.concat(viewWild):world.filter(b=>!b.wild)).map(px)
+    .filter(o=>o.r>0&&o.x+o.r>bounds.min.x&&o.x-o.r<bounds.max.x&&o.y+o.r>bounds.min.y&&o.y-o.r<bounds.max.y);
+  visible=all;const size=bounds.getSize(),big=[bounds.min.x-9,bounds.min.y-9,size.x+18,size.y+18];
+  for(const o of all){
+    const col=o.b.wild?'#7d8794':COLORS[o.b.q.h];
+    if(o.r<4){g.fillStyle=col;g.beginPath();g.arc(o.x,o.y,4,0,7);g.fill();continue;}
+    g.save();g.beginPath();g.arc(o.x,o.y,o.r,0,7);g.clip();
+    const rims=[];let gone=false;
+    for(const c of all){
+      if(c===o||Math.hypot(c.x-o.x,c.y-o.y)>=o.r+c.r||c.r<4)continue;
+      const sb=strength(o.b,c.b),sc=strength(c.b,o.b),a=sb/(o.r*o.r),e=sc/(c.r*c.r),k=a-e,dx=c.x-o.x,dy=c.y-o.y,D=dx*dx+dy*dy;
+      // c wins where k|x|² + 2e(d·x) − eD − sb + sc > 0, with x measured from o
+      if(Math.abs(k)<a*1e-4){
+        const len=Math.sqrt(D);if(len<.01){if(beats(sc,c.b,sb,o.b))gone=true;continue;}
+        const t=(e*D+sb-sc)/(2*e*len),ux=dx/len,uy=dy/len,F=1e5,mx=o.x+ux*t,my=o.y+uy*t;
+        g.beginPath();g.moveTo(mx-uy*F,my+ux*F);g.lineTo(mx+uy*F,my-ux*F);g.lineTo(mx+uy*F-ux*F,my-ux*F-uy*F);g.lineTo(mx-uy*F-ux*F,my+ux*F-uy*F);g.closePath();g.clip();
+        rims.push(()=>{g.moveTo(mx-uy*F,my+ux*F);g.lineTo(mx+uy*F,my-ux*F);});continue;}
+      const cx=o.x-e*dx/k,cy=o.y-e*dy/k,R2=(e*e*D/k+e*D+sb-sc)/k;
+      if(k>0){ if(R2<=0){gone=true;break;} const R=Math.sqrt(R2);g.beginPath();g.arc(cx,cy,R,0,7);g.clip();rims.push(()=>{g.moveTo(cx+R,cy);g.arc(cx,cy,R,0,7);}); }
+      else if(R2>0){const R=Math.sqrt(R2);g.beginPath();g.rect(...big);g.moveTo(cx+R,cy);g.arc(cx,cy,R,0,7);g.clip('evenodd');rims.push(()=>{g.moveTo(cx+R,cy);g.arc(cx,cy,R,0,7);});}
+    }
+    if(!gone){
+      const mine=o.b.own===me,f=g.createRadialGradient(o.x,o.y,0,o.x,o.y,o.r);
+      const al=o.b.wild?[.12,.16,.3]:mine?[.22,.34,.62]:[.14,.24,.48];
+      f.addColorStop(0,col+hx(al[0]));f.addColorStop(.7,col+hx(al[1]));f.addColorStop(1,col+hx(al[2]));
+      g.fillStyle=f;g.fillRect(o.x-o.r,o.y-o.r,2*o.r,2*o.r);
+      g.strokeStyle=col;g.lineWidth=o.b.wild?2:mine?8:5;g.beginPath();g.arc(o.x,o.y,o.r,0,7);for(const r of rims)r();g.stroke();
+    }
+    g.restore();
+  }
+}
+const hx=a=>Math.round(a*255).toString(16).padStart(2,'0');
+function paintNames(g){
+  g.textAlign='center';g.lineJoin='round';const boxes=[];
+  const list=visible.filter(o=>o.b.main&&o.r>22).sort((a,b)=>(b.b.own===me)-(a.b.own===me)||b.r-a.r).slice(0,60);
+  for(const o of list){
+    const s=clamp(o.r/4.5,14,26);g.font=`800 ${s}px Gabarito,sans-serif`;const t=o.b.q.n,w=g.measureText(t).width/2+4;
+    if(boxes.some(q=>Math.abs(q.x-o.x)<q.w+w&&Math.abs(q.y-o.y)<q.h+s))continue;boxes.push({x:o.x,y:o.y,w,h:s});
+    g.strokeStyle='#fff';g.lineWidth=5;g.fillStyle='#18202c';g.strokeText(t,o.x,o.y);g.fillText(t,o.x,o.y);
+    if(o.r>45){g.font=`500 ${Math.max(13,s*.62)}px Gabarito,sans-serif`;const a=km2(held.get(o.b.own)||0);g.strokeText(a,o.x,o.y+s*.85);g.fillText(a,o.x,o.y+s*.85);}
+  }
+}
+document.fonts.load('800 20px Gabarito').then(redraw,()=>{});
+map.on('zoomend moveend',redraw);
+map.on('click',e=>{
+  const p=[e.latlng.lat,wrap(e.latlng.lng)];
+  if(placing){placed=p;placeMark?placeMark.setLatLng(e.latlng):placeMark=L.marker(e.latlng,{icon:L.divIcon({className:'gps',iconSize:[20,20]}),interactive:false}).addTo(map);$('placeok').disabled=false;$('placetext').textContent='Start your bubble around here?';return;}
+  if(!st)return;const b=ownerAt(p);
+  if(!b)return toast('Nobody holds this land yet');
+  if(b.wild)return toast('Wild bubble. It belongs to nobody, so grow into it.');
+  if(b.own===me)return show('grow');
+  rival=b.own;show('rival');
+});
+function home(){const r=radius(st.r)*1.5,d=r/M,dl=d/Math.cos(st.b[0]*rad),top=$('hud').offsetHeight;
+  map.fitBounds([[st.b[0]-d,st.b[1]-dl],[st.b[0]+d,st.b[1]+dl]],{paddingTopLeft:[0,top],animate:!still.matches});}
+
+/* ---------- GPS: walking, caches, outposts ---------- */
+let gps=null,watch=null,anchor=null,gpsMark=null,lock=null;
+const geoErr=e=>e&&e.code===1?'Location is blocked for this page. Allow it in your browser settings, or pick a spot on the map.':'Could not find your location. Try again outdoors, or pick a spot on the map.';
+function locate(){return new Promise((ok,no)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(ok,no,{enableHighAccuracy:true,timeout:15000,maximumAge:3e4}):no());}
+function toggleWalk(){
+  if(watch!==null){stopWalk();return;}
+  if(!navigator.geolocation)return toast(geoErr());
+  watch=navigator.geolocation.watchPosition(onGps,e=>{if(e.code===1){stopWalk();toast('Location is blocked for this page. Allow it in your browser settings.');}else toast('Looking for a GPS signal');},{enableHighAccuracy:true,maximumAge:2000,timeout:2e4});
+  $('walkbtn').setAttribute('aria-pressed','true');$('walkbtn').textContent='Walking';keepAwake();toast('Walking. Keep this page open so it can count.');
+}
+function stopWalk(){if(watch!==null)navigator.geolocation.clearWatch(watch);watch=anchor=gps=null;gpsMark?.remove();gpsMark=null;lock?.release().catch(()=>{});lock=null;
+  $('walkbtn').setAttribute('aria-pressed','false');$('walkbtn').textContent='Walk';drawCaches();render();}
+async function keepAwake(){try{lock=await navigator.wakeLock.request('screen');}catch{}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){save();anchor=null;}else{if(watch!==null)keepAwake();tick();}});
+function onGps(e){
+  if(!st)return;
+  const p=[e.coords.latitude,e.coords.longitude],acc=e.coords.accuracy,first=!gps;gps={p,acc,t:e.timestamp};
+  if(!gpsMark)gpsMark=L.marker(p,{icon:L.divIcon({className:'gps',iconSize:[20,20]}),interactive:false,zIndexOffset:500}).addTo(map);else gpsMark.setLatLng(p);
+  if(first)map.setView(p,Math.max(15,map.getZoom()));
+  if(acc<60){
+    if(!anchor||e.timestamp-anchor.t>12e4)anchor={p,t:e.timestamp};
+    else{const d=metres(anchor.p,p),dt=(e.timestamp-anchor.t)/1000;
+      if(d>Math.max(15,acc*.7)){
+        if(d/dt<7){const before=Math.floor(today().walk/100);today().walk+=d;st.walked=(st.walked||0)+d;const n=Math.floor(today().walk/100)-before;
+          if(n>0){gain(n*(5+rate()));save();}}
+        anchor={p,t:e.timestamp};}}
+  }
+  drawCaches();if(tab==='tasks')render();
+}
+const CS=.0045;let caches=[];const cacheMarks=new Map();
+function cachesNear(p){
+  const day=new Date().toISOString().slice(0,10),out=[],[cy]=cellOf(p[0],p[1],CS);
+  for(let y=cy-4;y<=cy+4;y++){const x0=cellOf((y+.5)*CS,p[1],CS)[1];for(let x=x0-4;x<=x0+4;x++){
+    const id=day+'/'+y+'/'+x,r=hash(id);if(r()>.55)continue;const q=inCell(y,x,CS,r(),r()),d=metres(p,q);if(d<2000)out.push({id,p:q,d});}}
+  return out.sort((a,b)=>a.d-b.d);
+}
+function reachable(c){return gps&&c.d<=100+Math.min(50,gps.acc);}
+function drawCaches(){
+  $('map').classList.toggle('far',map.getZoom()<15);
+  const day=new Date().toISOString().slice(0,10);st.got=st.got.filter(i=>i.startsWith(day));
+  caches=cachesNear(gps?gps.p:st.b).filter(c=>!st.got.includes(c.id));
+  const keep=new Set();
+  if(map.getZoom()>=13)for(const c of caches){keep.add(c.id);let m=cacheMarks.get(c.id);
+    if(!m){m=L.marker(c.p,{icon:L.divIcon({className:'',html:'<div class="cache"></div>',iconSize:[26,26]}),title:'Cache',alt:'Cache'}).on('click',()=>collect(c.id)).addTo(map);cacheMarks.set(c.id,m);}
+    m.getElement()?.firstChild.classList.toggle('near',!!reachable(c));}
+  for(const[k,m]of cacheMarks)if(!keep.has(k)){m.remove();cacheMarks.delete(k);}
+}
+map.on('zoomend',()=>{if(st)drawCaches();});
+function collect(id){
+  const c=caches.find(c=>c.id===id);if(!c)return;
+  if(!gps)return toast('Tap Walk, then get within 100 m of this cache');
+  if(!reachable(c))return toast(`${dist(c.d)} away. Get within 100 m.`);
+  st.got.push(id);today().caches++;const v=40+8*rate();gain(v);toast(`Cache found: +${fmt(v)}`);save();drawCaches();render();
+}
+function outpost(){
+  const n=st.o.length,c=outCost(n);
+  if(n>=MAXOUT||st.s<c)return;
+  if(!gps)return toast('Tap Walk first, so the game knows where you are');
+  if(gps.acc>200)return toast('Waiting for a better GPS signal');
+  const p=blur(gps.p[0],gps.p[1],n+1);
+  if([st.b,...st.o].some(q=>metres(q,p)<1500))return toast('Go at least 1.5 km from your other bubbles');
+  st.s-=c;st.o.push(p);log('You planted an outpost');changed();
+}
+
+/* ---------- play ---------- */
+const rate=()=>income(st.y,myHeld||st.held||0);
+function gain(v){st.s+=v;hud();}
+function changed(){save();dirty();publish();render();}
+function buy(k){const l=st[k];if(l>=CAP)return;const c=COST[k](l);if(st.s<c)return;st.s-=c;st[k]++;today().buys++;changed();}
+const holdCost=()=>30+10*rate();
+function hold(){const c=holdCost();if(st.s<c||st.hold>now())return;st.s-=c;st.hold=now()+ACT_H*HOUR;log('You dug in: 20% more grip for 2 hours');changed();}
+function meets(pk){const a=world.filter(b=>b.own===me),b=world.filter(b=>b.own===pk);return a.some(x=>b.some(y=>metres(x.p,y.p)<x.r+y.r));}
+function pushRival(){const q=others.get(rival),c=holdCost();if(!q||q.gone||st.s<c||(st.push&&st.push.until>now())||!meets(rival)||(st.c&&st.c===q.c))return;
+  st.s-=c;st.push={to:rival,until:now()+ACT_H*HOUR};today().push++;log(`You are pushing ${q.n} for 2 hours`);changed();}
+const TASKS=[['in','Open the game',()=>1,1,''],['walk','Walk 1 km',()=>today().walk,1000,'m'],['caches','Collect 3 caches',()=>today().caches,3,''],
+  ['buys','Buy 3 upgrades',()=>today().buys,3,''],['push','Push a rival',()=>today().push,1,'']];
+const taskPay=()=>50+15*rate();
+function claim(id){const t=TASKS.find(t=>t[0]===id),d=today();if(!t||d.done.includes(id)||t[2]()<t[3])return;d.done.push(id);const v=taskPay();gain(v);toast(`${t[1]}: +${fmt(v)}`);save();render();}
+function log(m){st.log.unshift([now(),m]);st.log.length=Math.min(st.log.length,20);toast(m);}
+let lastTick=now();
+function tick(){
+  if(!st)return;const t=now(),dt=clamp(t-lastTick,0,OFFLINE_H*HOUR);lastTick=t;
+  st.s+=rate()*dt/6e4;hud();
+  for(const b of document.querySelectorAll('#sheet [data-cost]'))b.disabled=st.s<+b.dataset.cost||b.hasAttribute('data-no');
+}
+setInterval(tick,1000);setInterval(()=>{if(st){save();dirty();}},3e4);
+setInterval(()=>{if(st&&!document.hidden)publish(0);},8*6e4);
+addEventListener('pagehide',save);
+
+/* ---------- interface ---------- */
+let tab='',rival='',board='near',toastT=0,arm='',codeShown=false;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),3500);}
+function hud(){
+  if(!st)return;
+  const mine=arena.find(a=>a.own===me),f=(mine?mine.f:0)*100;
+  $('share').textContent=(f<10?f.toFixed(1):Math.round(f))+'%';$('pts').textContent=fmt(st.s)+' sway';$('rate').textContent='+'+fmt(rate())+' a minute';
+  const seg=[...(mine?[mine]:[]),...arena.filter(a=>a.own!==me&&others.has(a.own)).slice(0,8)];
+  const rest=arena.filter(a=>!seg.includes(a)).reduce((s,a)=>s+a.f,0),bar=$('bar');
+  const key=seg.map(a=>a.own).join();
+  if(bar.dataset.k!==key||!bar.children.length){bar.dataset.k=key;bar.innerHTML=seg.map(a=>`<i style="background:${colorOf(a.own)}"></i>`).join('')+'<i style="background:#b4bcc6"></i>';}
+  seg.forEach((a,i)=>{bar.children[i].style.flexGrow=a.f;bar.children[i].style.background=colorOf(a.own);});bar.lastChild.style.flexGrow=rest;
+}
+const colorOf=pk=>COLORS[pk===me?st.h:others.get(pk)?.h||0];
+function show(t){
+  const wide=matchMedia('(min-width:820px)').matches;
+  tab=t===tab&&!wide&&t!=='rival'?'':t;arm='';codeShown=false;$('sheet').hidden=!tab;$('sheet').scrollTop=0;
+  for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',b.dataset.tab===tab);
+  render();map.invalidateSize({pan:true});redraw();
+}
+function status(){if(tab==='you')render();}
+const costBtn=(a,c,label,no)=>`<button class="btn" data-a="${a}" data-cost="${c}" ${no?'data-no':''} ${no||st.s<c?'disabled':''}>${label||fmt(Math.ceil(c))}</button>`;
+const VIEWS={
+grow(){
+  const row=(k,name,what,cur,nxt)=>`<div class="row"><div><b>${name}</b> <span class="muted">level ${st[k]}</span><p>${what}: ${cur}${st[k]<CAP?' → '+nxt:''}</p></div>${st[k]<CAP?costBtn('buy:'+k,COST[k](st[k])):'<span class="num">Max</span>'}</div>`;
+  const n=st.o.length;
+  return`<h2>Grow your bubble</h2><p class="muted">You hold ${km2(myHeld)}. More land earns more sway.</p>
+  ${row('r','Reach','Radius',(radius(st.r)/1000).toFixed(2)+' km',(radius(st.r+1)/1000).toFixed(2)+' km')}
+  ${row('g','Grip','Strength at borders',grip(st.g).toFixed(2),grip(st.g+1).toFixed(2))}
+  ${row('y','Yield','Sway from your land','×'+(1.1**st.y).toFixed(2),'×'+(1.1**(st.y+1)).toFixed(2))}
+  <div class="row"><div><b>Outpost</b> <span class="muted">${n} of ${MAXOUT}</span><p>A second bubble where you stand, half your size. Walk at least 1.5 km from your others.</p></div>${n<MAXOUT?costBtn('outpost',outCost(n)):'<span class="num">Max</span>'}</div>
+  <div class="row"><div><b>Dig in</b><p>${st.hold>now()?'Active for '+left(st.hold):'20% more grip on every border for 2 hours'}</p></div>${st.hold>now()?'':costBtn('hold',holdCost())}</div>
+  <p class="muted" style="margin-top:12px">To push a rival, tap their bubble on the map.</p>`;},
+tasks(){
+  const d=today();
+  return`<h2>Tasks for today</h2><p class="muted">Each one pays ${fmt(taskPay())} sway.</p>`+TASKS.map(([id,name,v,goal,u])=>{const x=Math.min(goal,Math.floor(v())),done=d.done.includes(id);
+    return`<div class="row"><div><b>${name}</b><p>${done?'Done':goal>1?x+' of '+goal+(u?' '+u:''):x?'Ready':'Not yet'}</p></div>${done?'':`<button class="btn" data-a="claim:${id}" ${x<goal?'disabled':''}>Collect</button>`}</div>`;}).join('')
+  +`<h3>Caches near ${gps?'you':'your bubble'}</h3><p class="muted">Get within 100 m to collect one. New caches appear every day. They are placed at random, so stay on public ground and watch the traffic.</p>
+  ${watch===null?'<button class="btn wide" data-a="walk">Start walking</button>':''}`
+  +(caches.slice(0,5).map(c=>`<div class="row"><div><b>${dist(c.d)}</b><p>${compass(gps?gps.p:st.b,c.p)}</p></div>${reachable(c)?`<button class="btn" data-a="cache:${c.id}">Collect</button>`:`<button class="btn alt" data-a="look:${c.id}">Show</button>`}</div>`).join('')||'<p style="margin-top:10px">You have found every cache here today.</p>');},
+rank(){
+  const people=[...others.values()].filter(q=>!q.gone&&!muted.has(q.pk)&&held.has(q.pk)).concat(mePlayer());
+  let list;
+  if(board==='crew'){const m=new Map();for(const q of people)if(q.c){const c=m.get(q.c)||{n:q.c,a:0,k:0,h:q.h,me:false};c.a+=held.get(q.pk)||0;c.k++;if(q.pk===me){c.me=true;c.h=q.h;}m.set(q.c,c);}list=[...m.values()];}
+  else list=people.filter(q=>board==='world'||q.pk===me||metres(q.b,st.b)<ARENA).map(q=>({n:q.n,c:q.c,h:q.h,pk:q.pk,a:held.get(q.pk)||0,me:q.pk===me}));
+  list.sort((a,b)=>b.a-a.a);const total=list.reduce((s,q)=>s+q.a,0)||1,my=list.findIndex(q=>q.me),top=list.slice(0,50);
+  if(my>=50)top.push(list[my]);
+  return`<h2>Ranking</h2><div class="seg">${[['near','Nearby'],['world','World'],['crew','Crews']].map(b=>`<button data-a="board:${b[0]}" aria-pressed="${board===b[0]}">${b[1]}</button>`).join('')}</div>`
+  +(top.map(q=>`<div class="row ${q.me?'me':''}"><span class="rank">${list.indexOf(q)+1}</span><span class="dot" style="background:${COLORS[q.h]}"></span><div>${q.pk&&!q.me?`<button class="namebtn" data-a="rival:${q.pk}">${esc(q.n)}</button>`:esc(q.n)}${q.c?` <span class="muted">${esc(q.c)}</span>`:q.k?` <span class="muted">${q.k} ${q.k>1?'players':'player'}</span>`:''}</div><span class="num">${km2(q.a)}</span><span class="muted">${Math.round(q.a/total*100)}%</span></div>`).join('')
+    ||'<p style="margin-top:10px">No crews yet. Start one under You, then share its name with friends.</p>')
+  +(board==='near'&&list.length<2?`<p class="muted" style="margin:12px 0">You are the first player here. Only wild bubbles are in your way, so invite someone to push back.</p><button class="btn wide" data-a="invite">Invite a neighbour</button>`:'');},
+rival(){
+  const q=others.get(rival);if(!q||q.gone)return'<h2>This bubble is gone</h2>';
+  const crew=st.c&&st.c===q.c,on=st.push&&st.push.until>now(),ok=meets(rival);
+  return`<h2 style="overflow-wrap:anywhere"><span class="dot" style="display:inline-block;background:${COLORS[q.h]}"></span> ${esc(q.n)}</h2><p class="muted">${q.c?'Crew '+esc(q.c)+'. ':''}${now()-q.at<12*6e4?'Playing now':'Last seen '+ago(q.at)}${q.hand?'. Placed by hand, not by GPS':''}</p>
+  <div class="row"><div>Holds</div><span class="num">${km2(held.get(rival)||0)}</span></div>
+  <div class="row"><div>Reach, grip, yield</div><span class="num">${q.r}, ${q.g}, ${q.y}</span></div>
+  <div class="row"><div>Distance from you</div><span class="num">${dist(metres(q.b,st.b))}</span></div>
+  ${q.push&&q.push.to===me&&q.push.until>now()?`<p style="margin-top:12px"><b>Pushing you for another ${left(q.push.until)}.</b> Dig in under Grow to resist.</p>`:''}
+  <p style="margin:14px 0 8px">${crew?'You are in the same crew, so you cannot push each other.':on?(st.push.to===rival?'You are pushing them for another '+left(st.push.until)+'.':'You are already pushing someone else for '+left(st.push.until)+'.'):ok?'Pushing gives you 30% more grip against them for 2 hours.':'Your bubbles do not touch yet. Grow your reach to push them.'}</p>
+  <div class="half">${costBtn('push',holdCost(),'Push for '+fmt(holdCost()),crew||on||!ok)}<button class="btn alt" data-a="goto">Show on map</button></div>
+  <button class="btn alt wide" data-a="mute">Hide this player</button>`;},
+you(){
+  const up=links.filter(l=>l.up).length,ok=links.filter(l=>l.ok).length,no=links.find(l=>l.up&&l.ok===false);
+  return`<h2>You</h2>
+  <label>Name<input type="text" id="yname" maxlength="16" value="${esc(st.n)}"></label>
+  <label>Crew<input type="text" id="ycrew" maxlength="12" value="${esc(st.c)}" placeholder="Optional"></label><p class="muted">Everyone who enters the same crew name plays together.</p>
+  <label id="ycl">Colour</label><div class="sw" role="group" aria-labelledby="ycl">${swatches(st.h)}</div>
+  <button class="btn wide" data-a="invite">Invite a neighbour</button>
+  <h3>Connection</h3><p>${up?`Connected to ${up} of ${links.length} servers. ${ok?'Your bubble is saved on '+ok+'.':no?'A server refused your bubble: '+esc(no.why||'no reason given'):'Sending your bubble.'}`:'No connection. You can keep playing, and your bubble will be sent when you are back online.'}</p>
+  <h3>Latest</h3>${st.log.slice(0,8).map(l=>`<div class="row"><div>${esc(l[1])}</div><span class="muted">${ago(l[0])}</span></div>`).join('')||'<p class="muted">Pushes and outposts will show up here.</p>'}
+  <h3>Home</h3><p class="muted">Moved? Bring your bubble to where you are now, once a day.</p><button class="btn alt wide" data-a="move" ${now()-(st.moved||0)<DAY?'disabled':''}>${now()-(st.moved||0)<DAY?'Move again in '+left(st.moved+DAY):'Move my bubble here'}</button>
+  <h3>Play on another device</h3><p class="muted">Your transfer code is the key to your bubble. Anyone who has it can play as you.</p>${codeShown?`<label>Transfer code<input type="text" readonly value="${hex(sk)}"></label>`:'<button class="btn alt wide" data-a="code">Show transfer code</button>'}
+  ${muted.size?`<h3>Hidden players</h3><button class="btn alt wide" data-a="unmute">Show ${muted.size} hidden again</button>`:''}
+  <h3>Leave</h3><p class="muted">Removes your bubble from the map and from this device. Public servers may keep old copies.</p><button class="btn ${arm==='leave'?'bad':'alt'} wide" data-a="leave">${arm==='leave'?'Tap again to delete for good':'Delete my bubble'}</button>`;}
+};
+const swatches=h=>COLORS.map((c,i)=>`<button type="button" data-a="hue:${i}" style="background:${c}" aria-pressed="${i===h}" aria-label="${['Red','Orange','Gold','Green','Teal','Blue','Purple','Pink'][i]}"></button>`).join('');
+const ago=t=>{const m=Math.floor((now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.floor(m/60)+' h ago':Math.floor(m/1440)+' d ago';};
+const compass=(a,b)=>{const d=delta(a,b);return['East','North-east','North','North-west','West','South-west','South','South-east'][(Math.round(Math.atan2(d[1],d[0])/(Math.PI/4))+8)%8];};
+function render(){
+  if(!st||!tab)return;const s=$('sheet'),f=document.activeElement;
+  if(s.contains(f)&&f.tagName==='INPUT'&&tab==='you'&&!f.readOnly)return;      // do not overwrite what is being typed
+  const key=s.contains(f)&&f.dataset.a,y=s.scrollTop;s.innerHTML=VIEWS[tab]();s.scrollTop=y;
+  if(key)[...s.querySelectorAll('[data-a]')].find(b=>b.dataset.a===key)?.focus({preventScroll:true});
+}
+$('sheet').addEventListener('change',e=>{
+  if(e.target.id==='yname'){st.n=clean(e.target.value,16)||st.n;}else if(e.target.id==='ycrew')st.c=clean(e.target.value,12);else return;
+  save();dirty();publish();});
+let hue=Math.floor(Math.random()*COLORS.length),placing=false,placed=null,placeMark=null;
+const ACT={
+  walk:toggleWalk,home,outpost,hold,push:pushRival,buy,claim,cache:collect,
+  look(id){const c=caches.find(c=>c.id===id);if(c)map.setView(c.p,16);},
+  board(b){board=b;render();},rival(pk){rival=pk;show('rival');},
+  goto(){const q=others.get(rival);if(q&&!q.gone)map.setView(q.b,12);},
+  mute(){muted.add(rival);store('sway.muted',[...muted]);dirty();show('rank');},
+  unmute(){muted.clear();store('sway.muted',[]);dirty();render();},
+  hue(i){if(st){st.h=+i;paintMe();changed();}else{hue=+i;$('jcol').innerHTML=swatches(hue);}},
+  code(){codeShown=true;render();},
+  async invite(){const url=location.origin+location.pathname,d={title:'Sway',text:'Hold your ground against my bubble in Sway.',url};
+    try{if(navigator.share)await navigator.share(d);else{await navigator.clipboard.writeText(url);toast('Link copied');}}catch(e){if(e.name!=='AbortError')toast(url);}},
+  async move(){toast('Finding you');let e;try{e=await locate();}catch(x){return toast(geoErr(x));}
+    if(!st)return;st.b=blur(e.coords.latitude,e.coords.longitude,0);st.hand=false;st.moved=now();log('You moved your bubble');for(const l of links)ask(l);changed();home();},
+  leave(){if(arm!=='leave'){arm='leave';return render();}
+    const n=links.filter(l=>l.up).length;
+    if(!n){arm='';render();return toast('You are offline. Connect first, so your bubble can be removed.');}
+    const at=Math.floor(now()/1000);send({x:1});
+    const del=Nostr.finalizeEvent({kind:5,created_at:at+2,tags:[['a',`${KIND}:${me}:${TAG}`],['k',String(KIND)]],content:''},sk);
+    for(const l of links)if(l.up)l.ws.send(JSON.stringify(['EVENT',del]));
+    stopWalk();st=null;localStorage.removeItem('sway.state');localStorage.removeItem('sway.key');setTimeout(()=>location.reload(),1200);},
+  byhand(){if(!readName())return;$('welcome').hidden=true;$('place').hidden=false;placing=true;},
+  placeback(){endPlace();$('welcome').hidden=false;},
+  placeok(){if(placed){const p=placed;endPlace();begin(p,true);}},
+  showcode(){$('codebox').hidden=false;$('jcode').focus();},
+  restore
+};
+function endPlace(){placing=false;placed=null;placeMark?.remove();placeMark=null;$('place').hidden=true;$('placeok').disabled=true;$('placetext').textContent='Tap the map where your bubble should start.';}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.tab)return show(b.dataset.tab);
+  if(b.dataset.a){const i=b.dataset.a.indexOf(':'),k=i<0?b.dataset.a:b.dataset.a.slice(0,i);ACT[k](i<0?undefined:b.dataset.a.slice(i+1));}
+});
+const paintMe=()=>document.documentElement.style.setProperty('--me',COLORS[st.h]);
+
+/* ---------- joining ---------- */
+function readName(){const n=clean($('jname').value,16);if(!n){$('msg').textContent='Enter a name first.';$('jname').focus();}else $('msg').textContent='';return n;}
+$('join').addEventListener('submit',async e=>{
+  e.preventDefault();if(!readName())return;const b=$('jgps');b.disabled=true;b.textContent='Finding you';
+  try{const p=await locate();begin([p.coords.latitude,p.coords.longitude],false);}catch(x){$('msg').textContent=geoErr(x);}
+  b.disabled=false;b.textContent='Use my location';
+});
+function fresh(){return{n:'',c:'',h:hue,b:null,o:[],r:0,g:0,y:0,s:150,push:null,hold:0,hand:false,pub:0,t:now(),held:2,day:newDay(),got:[],seen:{},log:[],moved:0};}
+function begin(p,hand){
+  if(!sk){sk=Nostr.generateSecretKey();me=Nostr.getPublicKey(sk);store('sway.key',hex(sk));}
+  st=fresh();st.n=clean($('jname').value,16);st.b=blur(clamp(p[0],-80,80),p[1],0);st.hand=hand;enter();
+}
+function restore(){
+  const k=unhex($('jcode').value.trim().toLowerCase());if(!k){$('msg').textContent='That is not a full transfer code. It has 64 letters and numbers.';return;}
+  sk=k;try{me=Nostr.getPublicKey(sk);}catch{sk=null;$('msg').textContent='That transfer code is not valid.';return;}
+  restoring={p:null};const early=others.get(me);if(early&&!early.gone)restoring.p=early;others.delete(me);
+  $('msg').textContent='Looking for your bubble';for(const l of links)ask(l);
+  setTimeout(()=>{const p=restoring.p;restoring=null;
+    if(!p){sk=null;me='';$('msg').textContent='No bubble found for this code. Check your connection and try again.';return;}
+    store('sway.key',hex(sk));st=fresh();adopt(p);enter();},4000);
+}
+function enter(){
+  $('welcome').hidden=true;$('hud').hidden=$('tools').hidden=$('nav').hidden=false;paintMe();
+  lastTick=Math.min(st.t,now());save();rebuild();tick();
+  if(matchMedia('(min-width:820px)').matches)show('grow');
+  map.invalidateSize();home();drawCaches();for(const l of links)ask(l);publish(ready?300:0);
+}
+(function start(){
+  const k=load('sway.key');sk=k&&unhex(k);if(sk)me=Nostr.getPublicKey(sk);
+  st=sk?load('sway.state'):null;
+  $('jcol').innerHTML=swatches(hue);
+  if(st&&st.b){st={...fresh(),...st};enter();}else{st=null;$('welcome').hidden=false;rebuild();}
+  urls.forEach(connect);setTimeout(setReady,7000);
+})();
+</script>
+</body>
+</html>
