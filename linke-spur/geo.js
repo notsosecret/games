@@ -9,7 +9,7 @@ export const load = (id, tick) => wait[id] || (wait[id] = open(id, tick).catch(e
 const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 const crd = (a, b, c, d, t) => 0.5 * (c - a + 2 * (2 * a - 5 * b + 4 * c - d) * t + 3 * (3 * b - a - 3 * c + d) * t * t);
 async function open(id, tick) {
-  const G = { id, dir: id === 'a8' ? 'data/' : `data/${id}/`, DM: 20, LW: 3.75 }, file = id === 'a8' ? await Pre['data/route.bin?v=2'] : await fetch(`data/${id}/route.bin?v=1`).then(r => { if (!r.ok) throw new Error('road not found'); return r.blob(); });
+  const G = { id, dir: id === 'a8' ? 'data/' : `data/${id}/`, DM: 20, LW: 3.75 }, file = id === 'a8' ? await Pre['data/route.bin?v=2'] : await fetch(`data/${id}/route.bin?v=2`).then(r => { if (!r.ok) throw new Error('road not found'); return r.blob(); });
   const raw = new Uint8Array(await new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); tick && tick(0.5);
   const n = raw[0] | raw[1] << 8 | raw[2] << 16 | raw[3] << 24; Object.assign(G, JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + n))));
   let o = 4 + n; const A = {};
@@ -27,7 +27,7 @@ async function open(id, tick) {
   G.K = G.EO.length; G.hR = sum(A.hR, 20, G.K); G.hL = sum(A.hL, 20, G.K); G.m = G.med.length; G.cov = A.cov;
   G.ts = sum(A.ts, 10); G.td = A.td;
   G.bld = { s: sum(A.bs, 10), d: A.bd, l: A.bl, w: A.bw, a: A.ba, h: A.bh, t: A.bt };
-  G.rib = []; for (let i = 0, p = 0; i < A.rn.length; i++) { const c = A.rn[i]; G.rib.push({ w: A.rw[i] / 10, k: A.rk[i], s: Float32Array.from(A.rs.subarray(p, p + c), v => v / 10), d: Float32Array.from(A.rd.subarray(p, p + c), v => v / 10) }); p += c; }
+  G.rings = G.rings || []; G.rib = []; for (let i = 0, p = 0; i < A.rn.length; i++) { const c = A.rn[i]; G.rib.push({ w: A.rw[i] / 10, k: A.rk[i], s: Float32Array.from(A.rs.subarray(p, p + c), v => v / 10), d: Float32Array.from(A.rd.subarray(p, p + c), v => v / 10) }); p += c; }
   if (G.farWin) { // the hills far away are shared, except for a window around this road
     const [a, b, w, q] = G.farWin, B = roads.a8.far, h = B.z.slice(); for (let j = 0, i = 0; j < q; j++) { let v = 0; for (let k = 0; k < w; k++, i++) h[(b + j) * B.w + a + k] = (v += A.far[i]) / 4; } G.far = { ...B, z: h };
   } else { const F = G.far, h = new Float32Array(F.w * F.h); for (let j = 0, i = 0; j < F.h; j++) { let v = 0; for (let k = 0; k < F.w; k++, i++) h[i] = (v += A.far[i]) / 4; } F.z = h; }

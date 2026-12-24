@@ -46,7 +46,7 @@ float sk=step(.62,n3.g)*exp(-pow((abs(ln)-.8)*5.,2.))*.12;g*=1.-sk;
 float seam=tw<0.?0.:band(x-3.75*floor(x/3.75+.5),.11,.025,ax)*.35;g*=1.-seam*near;
 vec3 col=vec3(g*1.03,g*1.0,g*.95);
 float p=0.;if(tw<0.){ // country road: centre line and edge lines, au tells which
-float w=-tw;float c=band(x,0.,.13,ax);p=au>2.5?0.:au>1.5?c*dash(s,3.,9.,as):au>.5?c:c*dash(s,4.,12.,as);if(au<1.5||au>2.5)p=max(p,band(x,w+.02,.13,ax));if(au>2.5)p=max(p,band(x,-.05,.13,ax));}else{
+float w=-tw;float c=band(x,0.,.13,ax);p=au>2.5?0.:au>1.5?c*dash(s,3.,9.,as):au>.5?c:c*dash(s,4.,12.,as);if(au<1.5||au>2.5)p=max(p,band(x,w+.02,.13,ax));if(au>2.5)p=max(p,band(x,-.05,.13,ax));if(au>3.5)p=0.;}else{
 p=band(x,-.17,.3,ax);
 for(int i=1;i<5;i++){float c=float(i)*3.75;if(c<tw-1.1)p=max(p,band(x,c,.15,ax)*dash(s,6.,18.,as));}
 if(au>.35){p=max(p,band(x,tw,.3,ax)*dash(s,6.,12.,as));p=max(p,band(x,tw+au+.15,.3,ax));if(au>4.6)p=max(p,band(x,tw+3.75,.15,ax)*dash(s,6.,18.,as));}else p=max(p,band(x,tw+.15,.3,ax));}
