@@ -3,12 +3,12 @@
 //   s  metres driven from Salzburg, d  metres to the right of its inner (left) lane edge.
 // World axes are three.js style: x east, y up, z south, in metres around 47.95 N 12.3 E.
 // On a country road d counts from the centre line, so oncoming traffic is at negative d.
-import { ROADS } from './roads.js?v=10';
+import { ROADS } from './roads.js?v=11';
 export const G = {}; const roads = {}, wait = {}, fars = {};
 export const use = id => { for (const k in G) delete G[k]; return Object.assign(G, roads[id]); }, has = id => !!roads[id], copy = id => ({ ...roads[id] });
 export const load = (id, tick) => wait[id] || (wait[id] = open(id, tick).catch(e => { delete wait[id]; throw e; }));
 // The A 8 below the bridge of a country road, G.ab = { s, a, drop }: lowered near the bridge to pass under it. The same curve is in the land.
-export const below = () => { const q = G.ab, A = roads.a8; if (!q || !A) return null; const pz = A.pz.slice(); for (let i = Math.floor((q.a - 900) / 5); i < (q.a + 900) / 5; i++) pz[i] -= q.drop * (1 - smooth(50, 520, Math.abs(i * 5 - q.a))); return { ...A, pz, walls: [], over: [], power: [] }; };
+export const below = () => { const q = G.ab, A = roads.a8; if (!q || !A) return null; const pz = A.pz.slice(); for (let i = Math.floor((q.a - 900) / 5); i < (q.a + 900) / 5; i++) pz[i] -= q.drop * (1 - smooth(50, 520, Math.abs(i * 5 - q.a))); return { ...A, pz, walls: [], over: q.free ? A.over : [], power: [], bridges: q.b ? [...A.bridges.filter(b => b[1] < q.b[0] - 40 || b[0] > q.b[1] + 40), q.b] : A.bridges }; };
 export const borrow = (road, f) => { const own = { ...G }; for (const k in G) delete G[k]; Object.assign(G, road); try { return f(); } finally { for (const k in G) delete G[k]; Object.assign(G, own); } }; // run f with G as another road
 const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 const crd = (a, b, c, d, t) => 0.5 * (c - a + 2 * (2 * a - 5 * b + 4 * c - d) * t + 3 * (3 * b - a - 3 * c + d) * t * t);
@@ -20,7 +20,7 @@ const region = id => fars[id] || (fars[id] = (async () => { const raw = await un
 async function open(id, tick) {
   const ab = id.includes('-'), steady = k => { // drop the odd post that belongs to a crossing road
     let up = 0; for (let i = 1; i < k.length; i++) up += Math.sign(k[i][1] - k[i - 1][1]); const g = k.map(([s, v]) => v - Math.sign(up) * s / 1000); return k.filter((q, i) => { const w = g.slice(Math.max(0, i - 5), i + 6).sort((a, b) => a - b); return Math.abs(g[i] - w[w.length >> 1]) < 1.2; }); }; const land = ab ? 'ab/' + id.replace(/r$/, '') : LANDS[id]; if (!land && id !== 'a8') await load('a8');
-  const G = { id, dir: id === 'a8' ? 'data/' : ab ? `data/ab/${id}/` : `data/${id}/`, DM: 20, LW: 3.75 }, [file, hills, more0] = await Promise.all([fetched(id === 'a8' ? 'data/route.bin?v=2' : ab ? `data/ab/${id}/route.bin?v=2` : `data/${id}/route.bin?v=3`), land ? region(land) : null, ab || id === 'a8' || id === 'ae' ? fetched(`${id === 'a8' ? 'data/' : ab ? `data/ab/${id}/` : 'data/ae/'}exits.json?v=1`).then(b => new Response(b).json()).catch(() => null) : null]);
+  const G = { id, dir: id === 'a8' ? 'data/' : ab ? `data/ab/${id}/` : `data/${id}/`, DM: 20, LW: 3.75 }, [file, hills, more0] = await Promise.all([fetched(id === 'a8' ? 'data/route.bin?v=2' : ab ? `data/ab/${id}/route.bin?v=2` : `data/${id}/route.bin?v=4`), land ? region(land) : null, ab || id === 'a8' || id === 'ae' ? fetched(`${id === 'a8' ? 'data/' : ab ? `data/ab/${id}/` : 'data/ae/'}exits.json?v=1`).then(b => new Response(b).json()).catch(() => null) : null]);
   const raw = await unpack(file), n = size(raw); Object.assign(G, text(raw, n)); if (ab) G.km = steady(G.km);
   let o = 4 + n; const A = {};
   for (const [k, [t, c]] of Object.entries(G.arrays)) {
@@ -49,6 +49,7 @@ async function open(id, tick) {
   });
   const more = []; lim.forEach((l, i) => { const end = i + 1 < lim.length ? lim[i + 1].s : G.L; more.push(l); if (l.led) for (let s = l.s + 2600; s < end - 900; s += 2600) more.push({ s, v: [0, 120, 100, 120, 0][Math.floor(s / 2600) % 5], led: true }); });
   const km = []; for (const [s, k] of G.km) { const p = km[km.length - 1]; if (!p || (s - p[0] > 300 && Math.abs(Math.abs(p[1] - k) - (s - p[0]) / 1000) < 0.4)) km.push([s, k]); } G.km = km;
+  if (!G.rural) for (const [n, k] of G.nose || []) if (k === 'x') for (const b of G.bridges) if (b[0] < n - 90 && b[1] > n - 90 && b[1] < n + 30) b[1] = n - 90; // no bridge railing across an exit
   G.lim = more; if (G.rural) G.lim = G.limit.map(([s, v]) => ({ s, v })); delete G.arrays; roads[id] = G; return G;
 }
 function round(s, d) { // cut the corners of a coarse line, twice, wherever it turns by more than two degrees

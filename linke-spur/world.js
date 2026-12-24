@@ -1,11 +1,11 @@
 // Builds the landscape in 500 m pieces around the car, from the real route, terrain, forests and buildings.
-import { ROADS } from './roads.js?v=10';
+import { ROADS } from './roads.js?v=11';
 import { M, U, T, tex } from './mats.js?v=9';
-import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend, below, borrow, copy } from './geo.js?v=13';
-import * as Rings from './rings.js?v=11';
-import * as Rest from './rest.js?v=2';
-import * as Pit from './pit.js?v=2';
-import * as S from './signs.js?v=18';
+import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend, below, borrow, copy } from './geo.js?v=14';
+import * as Rings from './rings.js?v=12';
+import * as Rest from './rest.js?v=3';
+import * as Pit from './pit.js?v=3';
+import * as S from './signs.js?v=19';
 export const CH = 500; const V = { x: 0, y: 0, z: 0 };
 let scene, root, bank = 0, chunks = new Map(), queue = [], strips = {}, signs, farGroup; export const origin = { x: 0, z: 0 };
 const C = (r, g, b) => [r, g, b];
@@ -27,19 +27,31 @@ class Buf { // grows a mesh: positions relative to the piece's own corner
 const w = (s, d, h) => { put(s, d, h, V); return [V.x, V.y, V.z]; };
 const gw = (s, d, up = 0) => { const v = w(s, d, ground(s, d)); if (a8) v[1] = Math.min(v[1], cutting(v[0], v[2], 1)); v[1] += up; return v; };
 // The A 8 below a country road's bridge (see motorway) and its slip roads: points along each of them, and the cutting they lie in.
-let a8 = null, tracks = []; const REACH = 620, CUT = {};
+let a8 = null, tracks = [], mouth = []; const REACH = 620, CUT = {};
 function nearest(t, x, z) { // the closest point of track t: its height and the distance outside its edge
   CUT.e = 1e6; if (x < t.x0 || x > t.x1 || z < t.z0 || z > t.z1) return CUT; const P = t.p, n = P.length, st = n > 40 ? 6 : 1; let b = 0, m = 1e12; for (let i = 0; i < n; i += st) { const p = P[i], q = (p.x - x) ** 2 + (p.z - z) ** 2; if (q < m) { m = q; b = i; } } if (st > 1) for (let i = Math.max(0, b - 6), e = Math.min(n, b + 7); i < e; i++) { const p = P[i], q = (p.x - x) ** 2 + (p.z - z) ** 2; if (q < m) { m = q; b = i; } }
   const p = P[b], dx = x - p.x, dz = z - p.z, l = dx * p.tx - dz * p.ty, d = dx * p.ty + dz * p.tx; if ((b === 0 || b === n - 1) && Math.abs(l) > 9) return CUT; CUT.e = Math.abs(d) - (d > 0 ? p.r : p.l); CUT.h = p.h + p.g * l; return CUT;
 }
-const cutting = (x, z, n = 99) => { let y = 1e6; for (let i = 0; i < tracks.length && i < n; i++) { const t = tracks[i], c = nearest(t, x, z); if (c.e < 90) y = Math.min(y, c.h - (i ? 0.16 : 0.3) + Math.max(0, c.e - t.pad) * t.rise); } return y; };
+const cutting = (x, z, n = 99) => { let y = 1e6; for (let i = 0; i < tracks.length; i++) { const t = tracks[i]; if (i >= n && !t.bed) continue; const c = nearest(t, x, z); if (c.e < 90) y = Math.min(y, c.h - (i ? 0.16 : 0.3) + Math.max(0, c.e - t.pad) * t.rise); } return y; };
 const edge = (x, z) => { let e = 1e6; for (const t of tracks) e = Math.min(e, nearest(t, x, z).e); return e; };
 const track = (p, pad, rise) => { const X = p.map(q => q.x), Z = p.map(q => q.z), o = pad + 100; return { p, pad, rise, x0: Math.min(...X) - o, x1: Math.max(...X) + o, z0: Math.min(...Z) - o, z1: Math.max(...Z) + o }; };
+// Where our own road leaves or joins the A 8: how far apart the two edges are on our left (or right), as long as that is paved.
+const GORE = 9, WIDE = 15; // Grabenstätt's slip road runs further out
+function gap(s, sd) { const e = sd > 0 ? at(G.wR, s) : at(G.wL, s); for (let x = 0, m = G.id === 'ks' || G.id === 'kw' ? WIDE : GORE; x <= m; x += 0.5) { const v = w(s, sd * (e + x)); if (nearest(tracks[0], v[0], v[2]).e < 0.1) return x; } return -1; }
+function paved(ch) { // asphalt between the two, so that nobody crosses grass on the way
+  const B = new Buf(ch.o), grey = C(0.115, 0.115, 0.12);
+  for (const m of mouth) { let p = null; for (const c of m.list) { const { s, sd, g } = c; if (g < 0 || s < ch.s0 - 5 || s > ch.s1) { p = null; continue; } const e = sd > 0 ? at(G.wR, s) : at(G.wL, s), a = w(s, sd * (e - 0.3)), b = w(s, sd * (e + g + 0.3)), n = nearest(tracks[0], b[0], b[2]); a[1] -= 0.012; b[1] = n.h - 0.012; if (p) { const F = [p[0], a, b, p[1]]; B.face(sd < 0 ? F.reverse() : F, grey); } p = [a, b]; } }
+  return B.mesh(M.side, false, true);
+}
 function survey() {
-  tracks = []; a8 = below(); if (!a8) return; const m = G.ab.a; tracks.push(track(borrow(a8, () => Array.from({ length: REACH / 5 + 1 }, (_, i) => { const s = m + i * 10 - REACH, f = frame(s); return { x: f.x, z: -f.n, h: f.h, g: f.grade, tx: f.tx, ty: f.ty, r: at(G.wR, s), l: at(G.wL, s) }; })), 3.5, 0.5));
+  tracks = []; mouth = []; a8 = below(); if (!a8) return; const m = G.ab.a; tracks.push(track(borrow(a8, () => Array.from({ length: REACH / 5 + 1 }, (_, i) => { const s = m + i * 10 - REACH, f = frame(s); return { x: f.x, z: -f.n, h: f.h, g: f.grade, tx: f.tx, ty: f.ty, r: at(G.wR, s), l: at(G.wL, s) }; })), 3.5, 0.5));
   for (const r of G.rib) if (r.k === 5) { const n = r.s.length, q = Array.from(r.s, (s, i) => { const v = gw(clamp(s, 1, G.L - 1), r.d[i], 0.12), u = nearest(tracks[0], v[0], v[2]); if (u.e < 60) v[1] = Math.max(u.h - 0.04 - Math.max(0, u.e - 2) * 0.25, Math.min(v[1], u.h - 0.04 + Math.max(0, u.e - 3.5) * 0.5)); return v; });
     for (let k = 0; k < 3; k++) { const y = q.map(v => v[1]); for (let i = 1; i < n - 1; i++) q[i][1] = (y[i - 1] + 2 * y[i] + y[i + 1]) / 4; } r.mid = q; }
   for (const r of G.rib) if (r.mid && r.mid.length > 2) tracks.push(track(r.mid.map((v, i, q) => { const a = q[Math.max(0, i - 1)], b = q[Math.min(q.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1; return { x: v[0], z: v[2], h: v[1], g: (b[1] - a[1]) / l, tx: (b[0] - a[0]) / l, ty: -(b[2] - a[2]) / l, r: r.w / 2, l: r.w / 2 }; }), 2, 0.6));
+  const beds = [];
+  for (const u of [0, G.L - 201]) for (const sd of [-1, 1]) { const list = []; for (let s = u + 1; s <= u + 200; s += 5) { const v = w(s, 0); list.push({ s, sd, g: gap(s, sd), x: v[0], z: v[2], r: Math.max(at(G.wR, s), at(G.wL, s)) }); } if (!list.some(c => c.g >= 0)) continue; mouth.push({ list });
+    const bed = track(list.map(c => { const e = (c.sd > 0 ? at(G.wR, c.s) : at(G.wL, c.s)) + Math.max(0, c.g), o = (c.sd > 0 ? at(G.wL, c.s) : at(G.wR, c.s)) + 0.5, a = w(c.s, c.sd * (e - o) / 2), f = frame(c.s); return { x: a[0], z: a[2], h: f.h, g: f.grade, tx: f.tx, ty: f.ty, r: (e + o) / 2, l: (e + o) / 2 }; }), 1, 0.6); bed.bed = true; beds.push(bed); } // the land stays below this road and that asphalt
+  tracks.push(...beds);
 }
 function carve(B) { // finer triangles where the land meets the A 8, pushed down below the road
   const P = B.p, N = B.n, Q = B.x.aG.a, o = B.o, far = new Map(), mids = new Map(), out = [], E = i => { let e = far.get(i); if (e === undefined) { e = edge(P[i * 3] + o.x, P[i * 3 + 2] + o.z); far.set(i, e); } return e; };
@@ -84,7 +96,7 @@ export function railRight(s) { // is there a crash barrier on the right here?
   if (rampGap(s) && !onBridge(s)) return false; if (onBridge(s, 45)) return true; const u = Math.floor(s / 60) * 60 + 30, w0 = at(G.wR, u); if (inTunnel(s, 30)) return true;
   if (ground(u, w0 + 16) - frame(u).h < -2.2) return true; const c = cover(u, w0 + 16); if (c === 1 || c === 2 || c === 3 || c === 9 || c === 5) return true; return G.over.some(b => Math.abs(b.s - s) < 60) || rng(Math.floor(s / 240) + 7)() < 0.3;
 }
-const joins = (s, d) => { if (!a8 || tracks.length < 2) return false; const v = w(s, d); return tracks.some((t, i) => i && nearest(t, v[0], v[2]).e < 1.2); }; // a slip road meets the A 8 here
+const joins = (s, d) => { if (!a8) return false; const v = w(s, d); return mouth.some(m => m.list.some(c => c.g >= 0 && Math.hypot(c.x - v[0], c.z - v[2]) < c.r + c.g + 3)) || tracks.some((t, i) => i && !t.bed && nearest(t, v[0], v[2]).e < 1.2); }; // a slip road meets the A 8 here
 function rails(ch) {
   const { s0, s1, o } = ch, B = new Buf(o), W = new Buf(o), wall = C(0.5, 0.49, 0.46);
   const st = G.rural ? 5 : 10, beam = (df, test) => { let p = -1; for (let s = s0; s <= s1 + 0.1; s += st) { const S1 = Math.min(s, G.L - 1), ok = test(S1) && !joins(S1, df(S1)[0]) && !(G.open && df(S1)[0] && G.open.has((df(S1)[0] > 0 ? 1 : -1) * Math.round(S1 / 10)) && Math.abs(df(S1)[0]) > at(G.med, S1) + 3); if (!ok) { p = -1; continue; } const d = df(S1), q = [[0, 0.44], [0.07, 0.52], [0, 0.6], [0.07, 0.68], [0, 0.76]], sg = d[1], f = frame(S1), nx = f.ty * -sg, nz = f.tx * -sg; let k0 = -1; q.forEach(([a, h], j) => { const v = w(S1, d[0] - a * sg), k = B.v(v[0], v[1] + h, v[2], nx * 0.8, j % 2 ? 0.1 : j < 2 ? -0.6 : 0.6, nz * 0.8); if (k0 < 0) k0 = k; }); if (p >= 0) for (let j = 0; j < 4; j++) B.quad(p + j, p + j + 1, k0 + j + 1, k0 + j); p = k0;
@@ -109,7 +121,7 @@ function post(B, v, r, h, ang, col) { const c = Math.cos(ang) * r, s = Math.sin(
 function sideRoads(ch) {
   const { s0, s1, o } = ch, B = new Buf(o), X = new Buf(o, ['aD', 2], ['aW', 3]), cols = [C(0.115, 0.115, 0.12), C(0.13, 0.13, 0.13), C(0.15, 0.148, 0.14), C(0.25, 0.22, 0.17), C(0.2, 0.18, 0.16)];
   const V = new Buf(o); for (const r of G.rib) { if (r.s[0] < s0 || r.s[0] >= s1) continue; if (r.k > 5) { Rest.slip(r, X, V, gw); Rest.gore(r, V); continue; } let p = null, run = 0; const n = r.s.length, mid = r.mid || Array.from(r.s, (v, i) => gw(clamp(v, 1, G.L - 1), r.d[i], 0.08 + Math.min(0.35, Math.abs(r.d[i]) * 0.0016))); for (let i = 0; i < n; i++) { const a = mid[Math.max(0, i - 1)], b = mid[Math.min(n - 1, i + 1)], c = mid[i], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, ex = -(b[2] - a[2]) / l * r.w / 2, ez = (b[0] - a[0]) / l * r.w / 2, f = frame(r.s[i]), dd = ex * f.ty + ez * f.tx, ds = ex * f.tx - ez * f.ty, side = k => ground(clamp(r.s[i] + ds * k, 1, G.L - 1), r.d[i] + dd * k) - ground(clamp(r.s[i], 1, G.L - 1), r.d[i]), h = [-1, 1].map(k => clamp(side(k), -0.12 * r.w, 0.12 * r.w)), y = Math.max(h[0], h[1], 0), q = [-1, 1].map((k, j) => [c[0] + ex * k, c[1] + lerp(h[j], y, 0.6), c[2] + ez * k]); if (r.mid) q[0][1] = q[1][1] = c[1]; if (p) { const F = [p[0], q[0], q[1], p[1]], nrm = (F[1][2] - F[0][2]) * (F[2][0] - F[0][0]) - (F[1][0] - F[0][0]) * (F[2][2] - F[0][2]); if (r.k === 5) { const e = r.w - 0.5, W = [-e, 3, e], u = r.s[0] + run, k = [[p[0], -0.4, u - l], [q[0], -0.4, u], [q[1], r.w - 0.1, u], [p[1], r.w - 0.1, u - l]].map(([v, x, y]) => X.v(v[0], v[1], v[2], 0, 1, 0, null, [x, y], W)); nrm < 0 ? X.i.push(k[0], k[2], k[1], k[0], k[3], k[2]) : X.i.push(k[0], k[1], k[2], k[0], k[2], k[3]); } else B.face(nrm < 0 ? F.reverse() : F, cols[r.k]); } p = q; run += l; } }
-  return [B.mesh(M.side, false, true), X.mesh(M.road, false, true), V.mesh(M.flat, false, true)];
+  return [B.mesh(M.side, false, true), X.mesh(M.road, false, true), V.mesh(M.flat, false, true), ...(mouth.length ? [paved(ch)] : [])];
 }
 function services(ch) { // parking areas and petrol stations
   if (!G.fuel) return null; const { s0, s1, o, g } = ch, B = new Buf(o), sign = (b, x, y, z, turn) => { const q = S.mesh(b); q.position.set(x - o.x, y + b.h / 2, z - o.z); q.rotation.y = turn; g.add(q); ch.free.push(q); };
@@ -119,9 +131,9 @@ function services(ch) { // parking areas and petrol stations
 function motorway(ch) {
   if (!a8 || G.ab.s < ch.s0 || G.ab.s >= ch.s1) return null; const m = G.ab.a;
   return borrow(a8, () => { const q = { ...ch, s0: m - REACH, s1: m + REACH }, B = new Buf(ch.o), grass = C(0.085, 0.105, 0.04), white = C(0.78, 0.78, 0.76), black = C(0.03, 0.03, 0.03);
-    for (const sd of [1, -1]) { let p = null; for (let s = q.s0; s <= q.s1; s += 10) { const e = sd > 0 ? at(G.wR, s) : at(G.wL, s), a = w(s, sd * e), b = w(s, sd * (e + 1.6)), c = w(s, sd * (e + 10)); a[1] -= 0.02; b[1] -= 0.06; c[1] -= 4; const r = [a, b, c]; if (p) for (const k of [0, 1]) { const F = [p[k], r[k], r[k + 1], p[k + 1]]; B.face(sd > 0 ? F.reverse() : F, grass); } p = r;
+    for (const sd of [1, -1]) { let p = null; for (let s = q.s0; s <= q.s1; s += 10) { const e = sd > 0 ? at(G.wR, s) : at(G.wL, s), a = w(s, sd * e), b = w(s, sd * (e + 1.6)), c = w(s, sd * (e + 10)); a[1] -= 0.02; b[1] -= 0.06; c[1] -= 4; const r = [a, b, c]; if (p) for (const k of joins(s, sd * (e + 0.75)) ? [] : [0, 1]) { const F = [p[k], r[k], r[k + 1], p[k + 1]]; B.face(sd > 0 ? F.reverse() : F, grass); } p = r;
       if (s % 50 < 10 && !joins(s, sd * (e + 0.75))) { const v = w(s, sd * (e + 0.75)), f = frame(s), g = Math.atan2(-f.ty, f.tx); B.box(v[0], v[1], v[2], 0.12, 0.72, 0.12, g, white); B.box(v[0], v[1] + 0.72, v[2], 0.125, 0.2, 0.125, g, black); B.box(v[0], v[1] + 0.92, v[2], 0.12, 0.08, 0.12, g, white); } } }
-    return [road(q), ...rails(q), B.mesh(M.flat, false, true)]; });
+    return [road(q), ...rails(q), ...(G.over.length ? overBridges(q) : []), B.mesh(M.flat, false, true)]; });
 }
 const KIND = ['sedan', 'estate', 'hatch', 'suv', 'truck', 'sedan', 'van', 'estate', 'truck', 'suv'], PAINT = [[0.55, 0.56, 0.57], [0.02, 0.02, 0.024], [0.62, 0.62, 0.6], [0.02, 0.05, 0.14], [0.28, 0.014, 0.018], [0.12, 0.13, 0.14], [0.03, 0.1, 0.3]];
 export function passing(s, t, dens) { // its traffic at time t: a steady stream on both carriageways
@@ -132,7 +144,7 @@ export function passing(s, t, dens) { // its traffic at time t: a steady stream 
 const circles = ch => G.rings.filter(q => q.a >= ch.s0 && q.a < ch.s1).flatMap(q => { if (!M.land[bank].uL.value) M.land[bank].uL.value = blank(); return Rings.build(q, Buf, ch.o, bank ? { ...M, land: [M.land[bank]] } : M); });
 function overBridges(ch) {
   const { s0, s1, o } = ch, B = new Buf(o), R = new Buf(o), con = C(0.46, 0.45, 0.42), grass = C(0.1, 0.125, 0.045), tar = C(0.12, 0.12, 0.125);
-  for (const b of G.over) { if (b.s < s0 || b.s >= s1) continue; const top = frame(b.s).h + 6.4, n = b.p.length, hw = b.w / 2 + 1.2, row = [];
+  for (const b of G.over) { if (b.s < s0 || b.s >= s1) continue; const top = b.h || frame(b.s).h + 6.4, n = b.p.length, hw = b.w / 2 + 1.2, row = [];
     for (let i = 0; i < n; i++) { const [s, d] = b.p[i], a = Math.max(0, i - 1), c = Math.min(n - 1, i + 1); let ds = b.p[c][0] - b.p[a][0], dd = b.p[c][1] - b.p[a][1]; const l = Math.hypot(ds, dd) || 1; ds /= l; dd /= l; const u = b.u[i], over = u < b.a ? b.a - u : u > b.b ? u - b.b : 0, g = ground(clamp(s, 1, G.L - 1), d), y = lerp(top, g + 0.15, smooth(0, 86, over)), q = e => [clamp(s - dd * e, 1, G.L - 1), d + ds * e], A = q(hw), Z = q(-hw), sl = Math.max(0, y - g) * 1.5, A2 = q(hw + sl), Z2 = q(-hw - sl); row.push({ deck: over < 0.1, over, a: w(A[0], A[1], y), z: w(Z[0], Z[1], y), a2: gw(A2[0], A2[1], -0.2), z2: gw(Z2[0], Z2[1], -0.2), s, d, u }); }
     const mid = (x, y, t) => x.map((v, i) => lerp(v, y[i], t)), low = (v, h) => [v[0], v[1] + h, v[2]], up = (F, c) => { const [p, q, r] = F, ny = (q[2] - p[2]) * (r[0] - p[0]) - (q[0] - p[0]) * (r[2] - p[2]); B.face(ny < 0 ? [...F].reverse() : F, c); };
     for (let i = 1; i < n; i++) { const p = row[i - 1], q = row[i]; up([p.a, q.a, q.z, p.z], tar); const deck = p.u >= b.a - 9 && q.u <= b.b + 9;
@@ -169,7 +181,7 @@ function trees(ch) {
   const near = []; for (let s = Math.max(2, s0 - (G.rural ? 700 : 0)); G.rural && s < Math.min(G.L - 2, s1 + 700); s += 5) { const f = frame(s); near.push(f.x, f.n, Math.max(at(G.wR, s), at(G.wL, s))); }
   const free = (s, d) => { if (!G.rural) return Math.max(d - at(G.wR, s), -d - at(G.wL, s)); const f = frame(s), x = f.x + f.ty * d, n = f.n - f.tx * d; let b = 99; for (let i = 0; i < near.length; i += 3) { const u = x - near[i], v = n - near[i + 1]; if (u > 60 || u < -60 || v > 60 || v < -60) continue; const q = Math.sqrt(u * u + v * v) - near[i + 2]; if (q < b) b = q; } return b; };
   const SIDE = [0.28, 0.24, 0.36, 0.12, 0.1, 0.45, 0.5, 0.5];
-  const add = (s, d, sp, wd, ht, tone, med) => { if (!med) { const need = SIDE[sp] * wd + 0.3; let have = free(s, d); if (have < need) { d += Math.sign(d) * (need - have + 0.05); have = free(s, d); if (have < need) return; } } if (s < 1 || s > G.L - 1 || (G.rural && Math.abs(d) < 60 && bend(clamp(s, 6, G.L - 6)) * d > 0.7) || ch.busy.has(Math.floor(s / 5) * 1000 + Math.floor(d / 5))) return; const [x, y, z] = gw(s, d, -0.15); if (G.rings.length && Rings.inner(x, -z, sp === 7 ? 13 : 17)) return; plant(x, y, z, sp, wd, ht, tone); }; const plant = (x, y, z, sp, wd, ht, tone) => { for (const [a, b] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) { P.push(x - o.x, y, z - o.z); CC.push(a, b, wd, ht); TT.push(sp, tone); } I.push(k, k + 1, k + 2, k, k + 2, k + 3); k += 4; };
+  const add = (s, d, sp, wd, ht, tone, med) => { if (!med) { const need = SIDE[sp] * wd + 0.3; let have = free(s, d); if (have < need) { d += Math.sign(d) * (need - have + 0.05); have = free(s, d); if (have < need) return; } } if (s < 1 || s > G.L - 1 || (G.rural && Math.abs(d) < 60 && bend(clamp(s, 6, G.L - 6)) * d > 0.7) || ch.busy.has(Math.floor(s / 5) * 1000 + Math.floor(d / 5))) return; const [x, y, z] = gw(s, d, -0.15); if (a8 && Math.abs(s - G.ab.s) < 1300 && edge(x, z) < SIDE[sp] * wd + 0.8) return; if (G.rings.length && Rings.inner(x, -z, sp === 7 ? 13 : 17)) return; plant(x, y, z, sp, wd, ht, tone); }; const plant = (x, y, z, sp, wd, ht, tone) => { for (const [a, b] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) { P.push(x - o.x, y, z - o.z); CC.push(a, b, wd, ht); TT.push(sp, tone); } I.push(k, k + 1, k + 2, k, k + 2, k + 3); k += 4; };
   const tree = (s, d, con, big = 1) => { const t = 0.72 + R() * 0.5; if (R() < con) { const h = (17 + R() * 13) * big; add(s, d, Math.floor(R() * 3), h * (0.95 + R() * 0.15), h, t); } else { const h = (11 + R() * 9) * big; add(s, d, 3 + Math.floor(R() * 3), h * (0.95 + R() * 0.25), h, t); } };
   const wR = at(G.wR, s0 + 250), wL = at(G.wL, s0 + 250), far = ch.q < 1 ? 0.6 : 1;
   for (let i = s0 / 10; i < s1 / 10; i++) for (let j = -46; j < 46; j++) { const c = cover(i * 10, j * 10 + 5); if (!c || c === 5 || (c > 4 && c < 9)) continue; const s = i * 10 + R() * 10, d = j * 10 + R() * 10, e = d > 0 ? d - wR : -d - wL; if (e < (G.rural ? 4 : 8)) { if (e > (G.rural ? 2.5 : 5.5) && c !== 4) add(s, d, 6, 5 + R() * 3, 2.5 + R() * 2, 0.8 + R() * 0.3); continue; } const p = c === 4 ? 0.35 : c === 9 ? 0.75 : e < 60 ? 1.15 : e < 180 ? 0.62 : 0.34; if (R() > p * far) continue;
@@ -201,10 +213,10 @@ export function reload() { cancel(); wipe(); lay(); paint(); } // after geo.use(
 function lay() { survey(); signs = S.plan(); G.traps = traps(); pics = {}; busyPics = 0; far(); }
 // The world of the road you are about to turn onto is built in the background, so the change needs no loading screen.
 // Everything that belongs to one world is in here; the spare one waits in a hidden group.
-let spare = null; const keep = () => ({ chunks, queue, strips, signs, farGroup, a8, tracks, pics, busyPics, root, bank }), wear = w => { ({ chunks, queue, strips, signs, farGroup, a8, tracks, pics, busyPics, root, bank } = w); };
+let spare = null; const keep = () => ({ chunks, queue, strips, signs, farGroup, a8, tracks, mouth, pics, busyPics, root, bank }), wear = w => { ({ chunks, queue, strips, signs, farGroup, a8, tracks, mouth, pics, busyPics, root, bank } = w); };
 const inside = (w, f) => { const own = keep(); wear(w); try { return borrow(w.G, () => { const v = f(); w.G = { ...G }; return v; }); } finally { Object.assign(w, keep()); wear(own); } };
 export function prepare(id, s, budget, prime) { // true when the pieces around s on road id are ready
-  if (spare && spare.id !== id) cancel(); if (!spare) { const g = new T.Group(); g.visible = false; scene.add(g); spare = { id, G: copy(id), root: g, chunks: new Map(), queue: [], strips: {}, signs: [], farGroup: null, a8: null, tracks: [], pics: {}, busyPics: 0, bank: 9 - bank, left: 1, shown: new Set() }; inside(spare, lay); look(copy(id).far); return false; }
+  if (spare && spare.id !== id) cancel(); if (!spare) { const g = new T.Group(); g.visible = false; scene.add(g); spare = { id, G: copy(id), root: g, chunks: new Map(), queue: [], strips: {}, signs: [], farGroup: null, a8: null, tracks: [], mouth: [], pics: {}, busyPics: 0, bank: 9 - bank, left: 1, shown: new Set() }; inside(spare, lay); look(copy(id).far); return false; }
   if (spare.left) spare.left = inside(spare, () => update(s, budget, 3)); const m = []; spare.root.traverse(q => { if (q.isMesh && !spare.shown.has(q)) m.push(q); }); if (m.length) { const now = m.slice(0, 3); for (const q of now) spare.shown.add(q); prime(spare.root, now); } return !spare.left && m.length <= 3; // prime: hand them to the graphics chip ahead of time
 }
 export const ready = id => !!spare && spare.id === id && !spare.left;
