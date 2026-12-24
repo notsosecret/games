@@ -21,7 +21,8 @@ export function update(dt, P) {
   for (const c of right) (lanes[c.lane] = lanes[c.lane] || []).push(c), c.from !== undefined && c.lane !== c.from && c.t < 1.6 && (lanes[c.from] = lanes[c.from] || []).push(c);
   for (const l of a0 === a1 ? [a0] : [a0, a1]) (lanes[l] = lanes[l] || []).push(own);
   const ahead = (l, s, me) => { let b = null; for (const c of lanes[l] || []) if (c !== me && c.s > s && (!b || c.s < b.s)) b = c; return b; }, behind = (l, s, me) => { let b = null; for (const c of lanes[l] || []) if (c !== me && c.s <= s && (!b || c.s > b.s)) b = c; return b; };
-  const mine = Math.floor(P.d / G.LW);
+  const mine = P.siren && P.lane !== undefined && !G.rural ? P.lane : Math.floor(P.d / G.LW); // the lane we are heading for
+  const here = Math.floor(P.d / G.LW);
   for (const c of cars) {
     if (c.loop) { lap(c, dt, P); continue; }
     if (c.dir < 0) { let v = c.v0, aside = 0; if (G.rural) { // they share our road: keep to the limit and the bends, and brake for someone on their side
@@ -34,7 +35,7 @@ export function update(dt, P) {
       if (c.a > 0 && c.v < want * 1.2) c.a = Math.max(c.a, 1.4); const k = ours(ring); if (c.s >= k.out - 1 && c.s < k.out + 4 && !c.lapped && !c.big && P.s > c.s - 260 && P.s < k.out && cars.filter(o => o.loop && o.loop.q === ring).length < 3) { const f = frame(c.s), x = f.x + f.ty * c.d - ring.c[0], y = f.n - f.tx * c.d - ring.c[1]; c.loop = { q: ring, a: Math.atan2(y, x), r: Math.hypot(x, y), gone: 0 }; c.lapped = true; c.hold = false; c.blink = 0; continue; } }
     if (hear) { // move over: to the right if there is a lane, otherwise to the left
       const free = (l, m) => { const q = ahead(l, c.s, c), b = behind(l, c.s, c); return (!q || q.s - c.s - (q.l + c.l) / 2 > m) && (!b || c.s - b.s - (b.l + c.l) / 2 > m); };
-      if (c.lane === mine && n > 1) { const to = c.lane + 1 < n ? c.lane + 1 : c.lane - 1; if (free(to, 2.5)) { c.from = c.lane; c.lane = to; c.t = 0; c.blink = 2.4; c.wait = 1; (lanes[to] = lanes[to] || []).push(c); } else { const q = ahead(to, c.s, c), slot = q && q.s - c.s - (q.l + c.l) / 2 <= 2.5 && q.s - c.s > -2 && q.v > c.v - 1; c.a = slot ? Math.min(c.a, -2.2) : gap > 25 ? Math.max(c.a, 1.6) : c.a; } }
+      if (c.lane === mine && n > 1) { const last = Math.min(n, lanesAt(c.s + 260)), to = c.lane + 1 < last && c.lane + 1 !== here ? c.lane + 1 : c.lane > 0 ? c.lane - 1 : c.lane + 1; if (to !== here && free(to, 2.5)) { c.from = c.lane; c.lane = to; c.t = 0; c.blink = 2.4; c.wait = 1; (lanes[to] = lanes[to] || []).push(c); } else { const q = ahead(to, c.s, c), slot = q && q.s - c.s - (q.l + c.l) / 2 <= 2.5 && q.s - c.s > -2 && q.v > c.v - 1; c.a = slot ? Math.min(c.a, -2.2) : gap > 25 ? Math.max(c.a, 1.6) : c.a; } }
       else if (n === 1) { aside = 1.5; c.a = c.v > 8 ? Math.min(c.a, -2.5) : Math.min(c.a, 0.2); }
       else { c.wait = Math.max(c.wait, 0.3); aside = c.lane > mine ? 0.35 : -0.35; if (c.lane >= n) c.wait = Math.min(c.wait, 0); }
     }
