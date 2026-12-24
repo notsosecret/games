@@ -124,6 +124,8 @@ Files: `main.js` (driving, cars, controls, rules, camera), `roads.js` (the roads
 
 Traunstein is in `traunstein.js` (names, signs, streets and every choice at a junction, written by a script from the road data) and `data/ts/`: one folder for each drive, and short ones, named after three junctions, for the turns between them.
 
+The traffic lights round Traunstein are in `tlights.js` (where they stand, from OpenStreetMap, written by a script) and `lights.js` (when they change, the posts and lamps, and where cars have to stop). With the siren on, the next lights turn green.
+
 `ride.html` sets up a ride (road, start, finish, car, conditions, traffic, name) and puts it into a link that `main.js` reads (`shared`). Both pages draw their map with `roadmap.js`.
 
 Data in `data/` (Salzburg to Munich, and the distant hills for all roads), `data/ae/` (Munich to Salzburg), `data/ks/`, `data/kw/` (to Kössen via Schleching and via Reit im Winkl), `data/rs/`, `data/rw/` (back), `data/ee/`, `data/er/` (Ertvelde to Eeklo and back; `ee/far.*` is shared by both), `data/ab/` (the other autobahns, one folder per section, `r` for the way back; `far.*` is shared by both): © OpenStreetMap contributors (ODbL) and Overture Maps Foundation (December 2026); contains modified Copernicus Sentinel data 2025 and 2026; elevation from Mapzen Terrain Tiles. Lettering: a subset of D-DIN (SIL Open Font License, `fonts/OFL.txt`).
