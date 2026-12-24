@@ -3,7 +3,7 @@
 // The data is in exits.json next to each route (made by tools outside this repository from Overture Maps):
 //   links  slip roads (kind 6: one way, 7: both ways) and service roads (8), lots  parking areas,
 //   fuel   petrol stations { s, d, a: angle, n: name, z: size of the canopy }, areas  { x: where you leave, e: where you are back, p: the way through }
-import { G, frame, at, ground, rng, clamp, lerp, smooth } from './geo.js?v=22';
+import { G, frame, at, ground, rng, clamp, lerp, smooth } from './geo.js?v=23';
 import { canvas } from './mats.js?v=9';
 const LIST = [[/aral/i, [0.0, 0.12, 0.5], '#0a4fae', 'ARAL'], [/shell/i, [0.85, 0.5, 0.0], '#e3b400', 'Shell'], [/esso/i, [0.5, 0.02, 0.03], '#c8102e', 'Esso'], [/total/i, [0.65, 0.03, 0.04], '#d0202e', 'Total'], [/agip|eni/i, [0.75, 0.5, 0.0], '#e8b800', 'eni'], [/omv/i, [0.0, 0.14, 0.32], '#0b3b7a', 'OMV'], [/jet/i, [0.75, 0.6, 0.0], '#f0c400', 'JET'], [/star|orlen/i, [0.6, 0.03, 0.05], '#d21f36', 'star'], [/avia/i, [0.6, 0.02, 0.03], '#c81a2c', 'AVIA'], [/\bhem\b/i, [0.0, 0.2, 0.45], '#0a5fae', 'HEM'], [/bft|freie/i, [0.0, 0.16, 0.4], '#13519b', 'bft'], [/westfalen/i, [0.6, 0.2, 0.0], '#e06a10', 'Westfalen'], [/raiffeisen/i, [0.0, 0.2, 0.06], '#0b7a35', 'Raiffeisen'], [/turm/i, [0.6, 0.05, 0.04], '#c9302a', 'Turmöl']];
 export const BRANDS = n => LIST.find(b => b[0].test(n)); const brand = n => BRANDS(n) || [0, [0.1, 0.18, 0.24], '#26506b', 'Tankstelle'];
@@ -19,9 +19,9 @@ let grid = null, of = null; function paved(s, d, id) { // is there asphalt of an
   if (G.hoch && G.hoch.road2.some(q => Math.hypot(q[0] - s, q[1] - d) < 5)) return true;
   return G.lots.some(P => Math.abs(P[0][0] - s) < 400 && inside(P, s, d)) || G.fuel.some(t => Math.abs(t.s - s) < 16 && Math.abs(t.d - d) < 11);
 }
-export function slip(r, X, B, gw, fit) { // one slip road: X the asphalt with lines, B the grass beside it
+export function slip(r, X, B, gw, fit, skip) { // one slip road: X the asphalt with lines, B the grass beside it
   const q0 = heights(r, gw), q = fit ? q0.map(fit) : q0, n = q.length, two = r.k === 7, h = r.w / 2, W = two ? [-h + 0.35, 0, h] : [-(r.w - 0.5), r.k === 8 ? 4 : 3, r.w - 0.5], rise = (r.id % 7) * 0.004, grass = [0.075, 0.095, 0.036]; let p = null, u = 0;
-  for (let i = 0; i < n; i++) { const a = q[Math.max(0, i - 1)], b = q[Math.min(n - 1, i + 1)], c = q[i], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, ex = -(b[2] - a[2]) / l, ez = (b[0] - a[0]) / l; if (p) u += Math.hypot(c[0] - p.c[0], c[2] - p.c[2]);
+  for (let i = 0; i < n; i++) { if (skip && skip(q[i])) { p = null; continue; } const a = q[Math.max(0, i - 1)], b = q[Math.min(n - 1, i + 1)], c = q[i], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, ex = -(b[2] - a[2]) / l, ez = (b[0] - a[0]) / l; if (p) u += Math.hypot(c[0] - p.c[0], c[2] - p.c[2]);
     const at3 = (o, y = 0) => [c[0] + ex * o, c[1] + rise + y, c[2] + ez * o], S0 = clamp(r.s[i], 1, G.L - 1), main = r.d[i] > 0 ? at(G.thw, S0) : at(G.med, S0) + at(G.olw, S0), oL = two ? -h : clamp(main + 0.14 - Math.abs(r.d[i]), -h, h - 0.1), gap = two ? 9 : Math.abs(r.d[i]) - h - main, oR = h - 0.6 * (1 - smooth(-0.6, 0.6, gap)), row = { c, L: at3(oL), R: at3(oR), M: at3(0), u, k: null, e: [at3(-h - 1.8), at3(h + 1.8)] }, f = frame(clamp(r.s[i], 1, G.L - 1)); const V = (v, x) => X.v(v[0], v[1], v[2], 0, 1, 0, null, [x, u], W);
     row.k = two ? [V(row.L, h), V(row.M, 0), V(row.M, 0), V(row.R, h)] : [V(row.L, Math.max(-0.4 + oL + h, gap < 0.45 ? 0.5 : -0.4)), V(row.R, r.w - 0.1)];
     row.e.forEach((v, j) => { const o = (j ? 1 : -1) * (h + 1.8), dd = ex * o * f.ty + ez * o * f.tx, ds = ex * o * f.tx - ez * o * f.ty, S = clamp(r.s[i] + ds, 1, G.L - 1), D = r.d[i] + dd, on = D > -at(G.wL, S) - 0.6 && D < at(G.wR, S) + 0.6, y = on ? 1e9 : gw(S, D)[1]; row['o' + j] = on || paved(S, D, r.id); v[1] = on ? c[1] - 0.3 : Math.min(c[1] - 0.02, y - 0.25); });

@@ -1,25 +1,25 @@
 import { T, U, M, init as mats, tex } from './mats.js?v=9';
-import { G, load, use, has, borrow, copy, frame, put, at, bend, lanesAt, limitAt, km, latlon, ground, clamp, lerp, smooth } from './geo.js?v=22';
-import * as Rings from './rings.js?v=20';
-import * as World from './world.js?v=29';
+import { G, load, use, has, borrow, copy, frame, put, at, bend, lanesAt, limitAt, km, latlon, ground, clamp, lerp, smooth } from './geo.js?v=23';
+import * as Rings from './rings.js?v=21';
+import * as World from './world.js?v=30';
 import * as Sky from './sky.js?v=9';
-import * as Cars from './cars.js?v=27';
-import * as C63 from './c63.js?v=25';
-import * as R8 from './r8.js?v=3';
-import * as Body from './c63body.js?v=26';
-import * as Hyper from './hyper.js?v=25';
-import * as Jet from './jet.js?v=20';
-import * as Fly from './fly.js?v=23';
-import * as Tr from './traffic.js?v=30';
-import * as RouteMap from './map.js?v=24';
-import * as Line from './line.js?v=16';
-import * as Skid from './skid.js?v=22';
-import * as Rockets from './rockets.js?v=39';
+import * as Cars from './cars.js?v=28';
+import * as C63 from './c63.js?v=26';
+import * as R8 from './r8.js?v=4';
+import * as Body from './c63body.js?v=27';
+import * as Hyper from './hyper.js?v=26';
+import * as Jet from './jet.js?v=21';
+import * as Fly from './fly.js?v=24';
+import * as Tr from './traffic.js?v=31';
+import * as RouteMap from './map.js?v=25';
+import * as Line from './line.js?v=17';
+import * as Skid from './skid.js?v=23';
+import * as Rockets from './rockets.js?v=40';
 import { street as onStreet } from './streets.js?v=2';
 import { ROADS, FORKS, OTHER, ref } from './roads.js?v=16';
 import * as Siren from './siren.js?v=3';
-import * as Pit from './pit.js?v=11';
-import { board } from './rest.js?v=11';
+import * as Pit from './pit.js?v=12';
+import { board } from './rest.js?v=12';
 import * as Snd from './audio.js?v=13';
 const $ = id => document.getElementById(id), KMH = 3.6, touch = matchMedia('(pointer:coarse)').matches, TEST = new URLSearchParams(location.search);
 export const MODELS = [ // from the weakest to the strongest
@@ -120,7 +120,7 @@ function giveWay(ds) { // someone is beside us in the right lane: stay on the ac
 const lineAt = s => { const out = P.join ? inward(s) : outward(s); if (out !== undefined) return out; if (P.pit) return Pit.line(P.pit, s); const e = stopover(); if (e && s > e.s - 60) return lerp(laneMid(lanesAt(s) - 1), Pit.line(e, Math.max(s, e.s)), smooth(e.s - 60, e.s + 10, s)); const o = G.rural ? Line.look(way.own.d, way, s) : leaving() && !stopover() && P.lane === lanesAt(P.s) - 1 && at(G.aux, s) > 0.5 ? laneMid(P.lane) + (at(G.thw, s) + at(G.aux, s) / 2 - laneMid(lanesAt(s) - 1)) * smooth(0.5, 3, at(G.aux, s)) : laneMid(P.lane === undefined ? clamp(Math.floor(P.d / G.LW), 0, lanesAt(s) - 1) : P.lane), d = lerp(o, Line.look(way.all.d, way, s), soft('wide')); return !G.rural || Rings.ringAt(s, 5) ? d : lerp(lerp(d, Line.look(way.mid.d, way, s), soft('mid')), -G.LW / 2, soft('left')); };
 const paceAt = s => { // how fast the car may go at s
   if (P.pit) return Math.min(P.cruise || 999, Pit.pace(P.pit, s, hold())); let top = P.cruise || 999; if (P.join && P.join.wait) top = Math.min(top, Math.max(9, P.join.wait.v - 2)); if (P.behind && leaving()) top = Math.min(top, Math.max(12, P.behind.v - 3)); if (stopover()) top = Math.min(top, s > fork.s ? Pit.pace(stopover(), s, hold()) : Math.sqrt(Pit.pace(stopover(), fork.s, hold()) ** 2 + 2 * 3.5 * (fork.s - s))); else if (leaving()) { const v = turnoff && turnoff.v || 22; top = Math.min(top, Math.sqrt(v * v + 2 * (P.siren ? 6.5 : 4.5) * Math.max(0, fork.s - 10 - s))); } if (P.left > 0) { top = Math.min(top, P.stuck ? Math.max(2, slowest - 6) : slowest + 16); for (const c of Tr.cars) if (c.dir < 0 && c.d > -G.LW && c.s > P.s - 3 && P.d < 0.4) top = Math.min(top, Math.sqrt(Math.max(0, c.s - P.s - 12 - c.v * 1.5) * 9)); }
-  const v = lerp(Line.look(pace.own, way, s), Line.look(pace.all, way, s), soft('fast') * soft('wide')), c = Math.max(P.mid || 0, P.left || 0); return Math.min(top, c > 0 ? Math.min(v, Line.look(pace.mid, way, s)) : v) * (1 - 0.42 * ['wide', 'mid', 'left'].reduce((q, k) => Math.max(q, P[k] * (1 - P[k])), 0)); };
+  const v = lerp(Line.look(pace.own, way, s), Line.look(pace.all, way, s), soft('fast') * soft('wide')), c = Math.max(P.mid || 0, P.left || 0); return Math.min(top, c > 0 ? Math.min(v, Line.look(pace.mid, way, s)) : v) * (rush() && road().link ? 0.88 : 1) * (1 - 0.42 * ['wide', 'mid', 'left'].reduce((q, k) => Math.max(q, P[k] * (1 - P[k])), 0)); };
 function drive(dt) {
   const wet = U.uWet.value, g = bend(P.s), v = Math.max(P.v, 0.1), stop = Math.max(9.6, hold()), aMax = ((wet ? hold() * 0.6 : hold() + (rush() ? 1.6 : 0)) + (model.df || 0) * v * v * (wet ? 0.6 : 1)) * (P.rough ? 0.55 : 1), f = frame(P.s);
   let want = inp.st; P.st += clamp(want - P.st, -dt * (want ? 3.2 : 4.5), dt * (want ? 3.2 : 4.5)); const kMax = Math.min(G.rural ? 0.12 : 0.075, (wet ? 3.2 : 4.6) / (v * v)) * (v > 45 ? 0.85 : 1); let k = P.st * kMax;

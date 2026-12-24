@@ -2,8 +2,8 @@
 // lanes (on a country road the other lane too). Each is the path with the least curvature between its edges, and from it follows
 // the speed at every point: as fast as the grip allows in each bend, with one braking zone in front of it.
 import { T } from './mats.js?v=9';
-import { G, frame, at, lanesAt, clamp, lerp, smooth } from './geo.js?v=22';
-import * as World from './world.js?v=29';
+import { G, frame, at, lanesAt, clamp, lerp, smooth } from './geo.js?v=23';
+import * as World from './world.js?v=30';
 const SIDE = 1.12, ways = {}; // SIDE: how far the middle of the car stays from the edge
 function bends(ds, n) { const g = new Float64Array(n); let a = frame(0), x = a.tx, y = a.ty; for (let i = 0; i < n; i++) { const f = frame(Math.min(G.L, (i + 0.5) * ds)), c = (x * f.ty - y * f.tx), d = x * f.tx + y * f.ty; g[i] = -Math.atan2(c, d) / ds; x = f.tx; y = f.ty; } g[0] = 0; return g; }
 function relax(g, lo, hi, d, ds, turns) { // push the path towards the least curvature, one point at a time
