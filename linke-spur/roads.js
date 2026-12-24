@@ -43,13 +43,13 @@ const home = [{ t: 'Stop in Kössen', sub: 'See your result', stop: true }, { t:
 FORKS.ks.push({ at: -90, show: 900, ask: 'Kössen. Where next?', opts: home }); FORKS.kw.push({ at: -90, show: 900, ask: 'Kössen. Where next?', opts: home });
 // auto: no question, the next road simply takes over while both run on the same line, up to until
 const on = (at, id, to, until) => ({ at, auto: true, until, show: 1500, ask: '', opts: [{ t: '', sub: '', go: [id, to] }] }), side = (at, munich, salzburg, to, kmS) => ({ at, show: 900, ask: 'A 8 ahead. Which way?', opts: [{ t: 'To Munich', sub: `${munich} km` }, { t: 'To Salzburg', sub: `${kmS} km`, go: [salzburg, to] }] });
-FORKS.xg = [on(460, 'bg', 765, 760)]; FORKS.xb = [on(720, 'be', 465, 840)]; FORKS.xk = [on(480, 'ks', 860, 800)]; FORKS.yg = [on(-30, 'ae', 96730)]; FORKS.yb = [on(-20, 'ae', 77945)]; FORKS.yk = [on(-20, 'ae', 90865)];
+FORKS.xg = [on(460, 'bg', 765, 760)]; FORKS.xb = [on(720, 'be', 465, 840)]; FORKS.xk = [on(480, 'ks', 860, 800)]; FORKS.yg = [on(-8, 'ae', 96730)]; FORKS.yb = [on(-8, 'ae', 77945)]; FORKS.yk = [on(-8, 'ae', 90865)];
 FORKS.be = [{ at: -90, show: 700, ask: 'Eggstätt. Where next?', opts: [{ t: 'Stop in Eggstätt', sub: 'See your result', stop: true }, { t: 'Drive back', sub: '15 km to the A 8', go: ['eb', 12] }] }];
-FORKS.eb = [side(14760, 78, 'yb', 265, 57), on(-30, 'a8', 57515)];
+FORKS.eb = [side(14760, 78, 'yb', 265, 57), on(-8, 'a8', 57515)];
 FORKS.bg = [{ at: -80, show: 420, ask: 'Schlipfinger Straße 37. Where next?', opts: [{ t: 'Stop here', sub: 'See your result', stop: true }, { t: 'Drive back', sub: '2 km to the A 8', go: ['gb', 85] }] }];
-FORKS.gb = [side(1240, 95, 'yg', 520, 38), on(-40, 'a8', 39245)];
+FORKS.gb = [side(1240, 95, 'yg', 520, 38), on(-8, 'a8', 39245)];
 for (const [id, back, km] of [['ee', 'er', 13], ['er', 'ee', 13]]) FORKS[id] = [{ at: -90, show: 700, ask: `${ROADS[id].goal}. Where next?`, opts: [{ t: `Stop in ${ROADS[id].goal}`, sub: 'See your result', stop: true }, { t: 'Drive back', sub: `${km} km to ${ROADS[back].goal}`, go: [back, 12] }] }];
-FORKS.rs = [side(25240, 91, 'yk', 530, 44), on(-30, 'a8', 44560)]; FORKS.rw = [side(32380, 91, 'yk', 530, 44), on(-30, 'a8', 44560)];
+FORKS.rs = [side(25240, 91, 'yk', 530, 44), on(-8, 'a8', 44560)]; FORKS.rw = [side(32380, 91, 'yk', 530, 44), on(-8, 'a8', 44560)];
 const NAMES = { München: 'Munich', Nürnberg: 'Nuremberg', Köln: 'Cologne' }, english = n => NAMES[n] || n;
 // The other autobahns: every section in both directions. next, prev: the road that carries straight on, and the one before, with the place where they meet.
 for (const [id, num, from, to, cut, L, cutR, LR, prev, next] of SECTIONS) {

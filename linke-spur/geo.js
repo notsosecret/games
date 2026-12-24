@@ -3,12 +3,19 @@
 //   s  metres driven from Salzburg, d  metres to the right of its inner (left) lane edge.
 // World axes are three.js style: x east, y up, z south, in metres around 47.95 N 12.3 E.
 // On a country road d counts from the centre line, so oncoming traffic is at negative d.
-import { ROADS } from './roads.js?v=11';
+import { ROADS } from './roads.js?v=12';
 export const G = {}; const roads = {}, wait = {}, fars = {};
 export const use = id => { for (const k in G) delete G[k]; return Object.assign(G, roads[id]); }, has = id => !!roads[id], copy = id => ({ ...roads[id] });
 export const load = (id, tick) => wait[id] || (wait[id] = open(id, tick).catch(e => { delete wait[id]; throw e; }));
 // The A 8 below the bridge of a country road, G.ab = { s, a, drop }: lowered near the bridge to pass under it. The same curve is in the land.
-export const below = () => { const q = G.ab, A = roads.a8; if (!q || !A) return null; const pz = A.pz.slice(); for (let i = Math.floor((q.a - 900) / 5); i < (q.a + 900) / 5; i++) pz[i] -= q.drop * (1 - smooth(50, 520, Math.abs(i * 5 - q.a))); return { ...A, pz, walls: [], over: q.free ? A.over : [], power: [], bridges: q.b ? [...A.bridges.filter(b => b[1] < q.b[0] - 40 || b[0] > q.b[1] + 40), q.b] : A.bridges }; };
+// Seen from the carriageway you came from or are going to (G.ab.via), so that everything beside it stays where it was.
+export const below = () => {
+  const q = G.ab, id = q && q.free && q.via && roads[q.via] ? q.via : 'a8', A = roads[id]; if (!q || !A) return null; let a = q.a, b = q.b;
+  if (id !== 'a8') { const to = s => { const f = frame2(roads.a8, s); let m = 1e18, u = 0; for (let st = 200, from = 0, end = A.n; st >= 1; st = st === 1 ? 0 : Math.max(1, Math.floor(st / 10))) { for (let i = from; i < end; i += st) { const e = (A.px[i] - f.x) ** 2 + (A.py[i] - f.n) ** 2; if (e < m) { m = e; u = i; } } from = Math.max(0, u - st); end = Math.min(A.n, u + st + 1); } return u * 5; }; a = to(a); if (b) b = [to(b[1]), to(b[0])]; }
+  let pz = A.pz; if (q.drop) { pz = A.pz.slice(); for (let i = Math.floor((a - 900) / 5); i < (a + 900) / 5; i++) pz[i] -= q.drop * (1 - smooth(50, 520, Math.abs(i * 5 - a))); }
+  return { ...A, pz, m0: a, over: q.free ? A.over : A.over.filter(o => Math.abs(o.s - a) > 60), bridges: b ? [...A.bridges.filter(o => o[1] < b[0] - 40 || o[0] > b[1] + 40), b] : A.bridges };
+};
+const frame2 = (R, s) => { const i = Math.min(R.n - 1, Math.round(s / 5)); return { x: R.px[i], n: R.py[i] }; };
 export const borrow = (road, f) => { const own = { ...G }; for (const k in G) delete G[k]; Object.assign(G, road); try { return f(); } finally { for (const k in G) delete G[k]; Object.assign(G, own); } }; // run f with G as another road
 const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 const crd = (a, b, c, d, t) => 0.5 * (c - a + 2 * (2 * a - 5 * b + 4 * c - d) * t + 3 * (3 * b - a - 3 * c + d) * t * t);
@@ -58,7 +65,7 @@ function round(s, d) { // cut the corners of a coarse line, twice, wherever it t
 }
 // The extra lane beside our lanes ends exactly where the slip road leaves (out), and begins where one joins. Where the route file has none, it is added.
 function merge(G, r, out) {
-  const n = r.s.length, e = out ? 0 : n - 1, s = r.s[e], d = r.d[e], DM = G.DM, mid = x => G.thw[Math.min(G.m - 1, Math.round(x / DM))] + 1.9; if (d < 0 || s < 400 || s > G.L - 400 || Math.abs(d - mid(s)) > 3.4) return; const k = out ? Math.min(n - 1, 6) : Math.max(0, n - 7); if ((out ? r.s[k] - s : s - r.s[k]) < 8 || r.d[k] < d - 0.3 || (r.k === 8 && r.d[k] < d + 0.5)) return;
+  const n = r.s.length, e = out ? 0 : n - 1, s = r.s[e], d = r.d[e], DM = G.DM, mid = x => G.thw[Math.min(G.m - 1, Math.round(x / DM))] + 1.9; if (d < 0 || s < 400 || s > G.L - 400 || Math.abs(d - mid(s)) > 4.9) return; const k = out ? Math.min(n - 1, 6) : Math.max(0, n - 7); if ((out ? r.s[k] - s : s - r.s[k]) < 8 || r.d[k] < d - 0.3 || (r.k === 8 && r.d[k] < d + 0.5)) return;
   for (let i = 0; i < n; i++) { const g = Math.abs(r.s[i] - s); if (g < 60 && r.d[i] > 0 && r.d[i] < d + 12) r.d[i] += (mid(r.s[i]) - d) * (1 - smooth(0, 60, g)); }
   const S = Array.from(r.s), D = Array.from(r.d); if (out) { S.unshift(s - 34); D.unshift(mid(s - 34)); } else { S.push(s + 34); D.push(mid(s + 34)); } r.s = Float32Array.from(S); r.d = Float32Array.from(D); // it starts on the extra lane and covers the end of its line
   const i0 = out ? Math.floor((s + 8) / DM) - 1 : Math.ceil((s - 8) / DM) + 1, dir = out ? -1 : 1, len = Math.round(230 / DM), tap = 60 / DM, old = G.aux; for (let i = i0 - dir, p = old[i0]; i > 0 && i < G.m && old[i] > 0 && old[i] <= p + 0.01; i -= dir) { p = old[i]; old[i] = 0; }

@@ -3,7 +3,7 @@
 // The data is in exits.json next to each route (made by tools outside this repository from Overture Maps):
 //   links  slip roads (kind 6: one way, 7: both ways) and service roads (8), lots  parking areas,
 //   fuel   petrol stations { s, d, a: angle, n: name, z: size of the canopy }, areas  { x: where you leave, e: where you are back, p: the way through }
-import { G, frame, at, ground, rng, clamp, lerp, smooth } from './geo.js?v=14';
+import { G, frame, at, ground, rng, clamp, lerp, smooth } from './geo.js?v=15';
 import { canvas } from './mats.js?v=9';
 const BRANDS = [[/aral/i, [0.0, 0.12, 0.5], '#0a4fae', 'ARAL'], [/shell/i, [0.85, 0.5, 0.0], '#e3b400', 'Shell'], [/esso/i, [0.5, 0.02, 0.03], '#c8102e', 'Esso'], [/total/i, [0.65, 0.03, 0.04], '#d0202e', 'Total'], [/agip|eni/i, [0.75, 0.5, 0.0], '#e8b800', 'eni'], [/omv/i, [0.0, 0.14, 0.32], '#0b3b7a', 'OMV'], [/jet/i, [0.75, 0.6, 0.0], '#f0c400', 'JET'], [/star|orlen/i, [0.6, 0.03, 0.05], '#d21f36', 'star'], [/avia/i, [0.6, 0.02, 0.03], '#c81a2c', 'AVIA'], [/\bhem\b/i, [0.0, 0.2, 0.45], '#0a5fae', 'HEM'], [/bft|freie/i, [0.0, 0.16, 0.4], '#13519b', 'bft'], [/westfalen/i, [0.6, 0.2, 0.0], '#e06a10', 'Westfalen'], [/raiffeisen/i, [0.0, 0.2, 0.06], '#0b7a35', 'Raiffeisen'], [/turm/i, [0.6, 0.05, 0.04], '#c9302a', 'Turmöl']];
 const brand = n => BRANDS.find(b => b[0].test(n)) || [0, [0.1, 0.18, 0.24], '#26506b', 'Tankstelle'];
@@ -18,8 +18,8 @@ let grid = null, of = null; function paved(s, d, id) { // is there asphalt of an
   for (const [r, i] of grid.get(Math.floor(s / 30)) || []) { if (r.id === id) continue; const ax = r.s[i - 1], ay = r.d[i - 1], bx = r.s[i] - ax, by = r.d[i] - ay, t = clamp(((s - ax) * bx + (d - ay) * by) / (bx * bx + by * by || 1), 0, 1); if (Math.hypot(s - ax - bx * t, d - ay - by * t) < r.w / 2 + 0.2) return true; }
   return G.lots.some(P => Math.abs(P[0][0] - s) < 400 && inside(P, s, d)) || G.fuel.some(t => Math.abs(t.s - s) < 16 && Math.abs(t.d - d) < 11);
 }
-export function slip(r, X, B, gw) { // one slip road: X the asphalt with lines, B the grass beside it
-  const q = heights(r, gw), n = q.length, two = r.k === 7, h = r.w / 2, W = two ? [-h + 0.35, 0, h] : [-(r.w - 0.5), r.k === 8 ? 4 : 3, r.w - 0.5], rise = (r.id % 7) * 0.004, grass = [0.075, 0.095, 0.036]; let p = null, u = 0;
+export function slip(r, X, B, gw, fit) { // one slip road: X the asphalt with lines, B the grass beside it
+  const q0 = heights(r, gw), q = fit ? q0.map(fit) : q0, n = q.length, two = r.k === 7, h = r.w / 2, W = two ? [-h + 0.35, 0, h] : [-(r.w - 0.5), r.k === 8 ? 4 : 3, r.w - 0.5], rise = (r.id % 7) * 0.004, grass = [0.075, 0.095, 0.036]; let p = null, u = 0;
   for (let i = 0; i < n; i++) { const a = q[Math.max(0, i - 1)], b = q[Math.min(n - 1, i + 1)], c = q[i], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, ex = -(b[2] - a[2]) / l, ez = (b[0] - a[0]) / l; if (p) u += Math.hypot(c[0] - p.c[0], c[2] - p.c[2]);
     const at3 = (o, y = 0) => [c[0] + ex * o, c[1] + rise + y, c[2] + ez * o], S0 = clamp(r.s[i], 1, G.L - 1), main = r.d[i] > 0 ? at(G.thw, S0) : at(G.med, S0) + at(G.olw, S0), oL = two ? -h : clamp(main + 0.14 - Math.abs(r.d[i]), -h, h - 0.1), gap = two ? 9 : Math.abs(r.d[i]) - h - main, oR = h - 0.6 * (1 - smooth(-0.6, 0.6, gap)), row = { c, L: at3(oL), R: at3(oR), M: at3(0), u, k: null, e: [at3(-h - 1.8), at3(h + 1.8)] }, f = frame(clamp(r.s[i], 1, G.L - 1)); const V = (v, x) => X.v(v[0], v[1], v[2], 0, 1, 0, null, [x, u], W);
     row.k = two ? [V(row.L, h), V(row.M, 0), V(row.M, 0), V(row.R, h)] : [V(row.L, Math.max(-0.4 + oL + h, gap < 0.45 ? 0.5 : -0.4)), V(row.R, r.w - 0.1)];
@@ -27,8 +27,8 @@ export function slip(r, X, B, gw) { // one slip road: X the asphalt with lines, 
     if (p) { const tri = (a, b, c2) => X.i.push(a, b, c2), quad = (a, b, c2, d) => { tri(a, b, c2); tri(b, d, c2); }; two ? (quad(p.k[0], p.k[1], row.k[0], row.k[1]), quad(p.k[2], p.k[3], row.k[2], row.k[3])) : quad(p.k[0], p.k[1], row.k[0], row.k[1]); [['L', 0], ['R', 1]].forEach(([k, j]) => { if (!row['o' + j] && !p['o' + j]) flat(B, [p[k], row[k], row.e[j], p.e[j]], grass); }); }
     p = row; }
 }
-export function gore(r, B) { // asphalt between the edge of the autobahn and a slip road that leaves or joins
-  const q = r.mid; let p = null; for (let i = 0; i < q.length; i++) { const s = clamp(r.s[i], 1, G.L - 1), sg = r.d[i] > 0 ? 1 : -1, e = sg > 0 ? at(G.wR, s) : at(G.wL, s), gap = sg * r.d[i] - e - r.w / 2; if (gap < -1.5 || gap > 3.2) { p = null; continue; } const f = frame(s), P = d => [f.x + f.ty * d, 0, -(f.n - f.tx * d)], a = P(sg * (e - 0.1)), b = P(sg * (sg * r.d[i] - r.w / 2 + 0.25)); a[1] = f.h - 0.03; b[1] = q[i][1] - 0.02; if (p) flat(B, [p[0], a, b, p[1]], [0.112, 0.11, 0.106]); p = [a, b]; }
+export function gore(r, B, fit) { // asphalt between the edge of the autobahn and a slip road that leaves or joins
+  const q = fit ? r.mid.map(fit) : r.mid; let p = null; for (let i = 0; i < q.length; i++) { const s = clamp(r.s[i], 1, G.L - 1), sg = r.d[i] > 0 ? 1 : -1, e = sg > 0 ? at(G.wR, s) : at(G.wL, s), gap = sg * r.d[i] - e - r.w / 2; if (gap < -1.5 || gap > 3.2) { p = null; continue; } const f = frame(s), P = d => [f.x + f.ty * d, 0, -(f.n - f.tx * d)], a = P(sg * (e - 0.1)), b = P(sg * (sg * r.d[i] - r.w / 2 + 0.25)); a[1] = f.h - 0.03; b[1] = q[i][1] - 0.02; if (p) flat(B, [p[0], a, b, p[1]], [0.112, 0.11, 0.106]); p = [a, b]; }
 }
 const inside = (P, x, y) => { let k = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) k = !k; return k; };
 const clip = (P, ax, v, sg) => { const o = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], x = (a[ax] - v) * sg, y = (b[ax] - v) * sg; if (x >= 0) o.push(a); if ((x > 0 && y < 0) || (x < 0 && y > 0)) { const t = x / (x - y); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } } return o; };
