@@ -16,10 +16,6 @@ import { ROADS, FORKS, OTHER, ref } from './roads.js?v=9';
 import * as Snd from './audio.js?v=7';
 const $ = id => document.getElementById(id), KMH = 3.6, touch = matchMedia('(pointer:coarse)').matches, TEST = new URLSearchParams(location.search);
 export const MODELS = [ // from the weakest to the strongest
-  { id: 'city', name: 'City car', info: '1.0 petrol, 51 kW', shape: 'city', kW: 51, m: 940, cda: 0.62, top: 160, engine: 'hatch-four', col: [0.5, 0.33, 0.03] },
-  { id: 'van', name: 'Van', info: '2.0 diesel, 110 kW', shape: 'van', kW: 110, m: 2100, cda: 1.15, top: 172, engine: 'diesel', col: [0.6, 0.6, 0.58] },
-  { id: 'estate', name: 'Estate', info: '2.0 petrol, 145 kW', shape: 'estate', kW: 145, m: 1610, cda: 0.7, top: 228, engine: 'hatch-four', col: [0.42, 0.43, 0.44] },
-  { id: 'rotary', name: 'Rotary coupé', info: 'Twin-rotor, 188 kW', shape: 'wedge', kW: 188, m: 1290, cda: 0.58, top: 250, engine: 'rotary', col: [0.55, 0.13, 0.015] },
   { id: 'saloon', name: 'Saloon', info: '3.0 turbo, 285 kW', shape: 'sedan', kW: 285, m: 1760, cda: 0.66, top: 250, engine: 'turbo-six', col: [0.018, 0.05, 0.13] },
   { id: 'hatch', name: 'Hot hatch', info: '2.5 turbo, 294 kW', shape: 'hatch', kW: 294, m: 1565, cda: 0.7, top: 280, engine: 'rally-five', col: [0.05, 0.2, 0.09] },
   { id: 'c63', name: 'C 63 S Saloon', info: 'V8, 375 kW', shape: 'c63', kW: 375, m: 1730, cda: 0.73, top: 290, grip: 9.4, engine: 'c63-v8', col: [0.12, 0.125, 0.13] },
@@ -37,7 +33,7 @@ export const MODELS = [ // from the weakest to the strongest
   { id: 'jet', name: 'F-22 style jet', info: 'Takes off at 250 km/h', shape: 'jet', kW: 26000, m: 27000, cda: 3, top: 2410, grip: 10.5, gears: 1, engine: 'jet', fly: true, col: [0.5, 0.52, 0.54] },
 ];
 const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem('linke-spur')) || {}; return k in v ? v[k] : d; } catch { return d; } }, set(k, x) { try { const v = JSON.parse(localStorage.getItem('linke-spur')) || {}; v[k] = x; localStorage.setItem('linke-spur', JSON.stringify(v)); } catch { /* private mode */ } } };
-const opt = Object.assign({ road: 'a8', car: 'saloon', look: 'morning', dens: 0.8, cam: 'chase', assist: true, tilt: false, sound: true, engine: 'auto', from: 0, mirror: true }, store.get('opt', {}));
+const opt = Object.assign({ road: 'a8', car: 'saloon', look: 'morning', dens: 0.8, cam: 'chase', assist: true, tilt: false, sound: true, engine: 'auto', from: 0, mirror: true }, store.get('opt', {})); if (!MODELS.some(m => m.id === opt.car)) opt.car = MODELS[0].id; // a saved car that is gone
 if (!ROADS[opt.road]) opt.road = 'a8'; const save = () => store.set('opt', opt), keepRun = (s = P.s) => store.set('save', { road: G.id, s, left: left(s), run: { ...run, seen: 0 } });
 const road = () => ROADS[G.id], passed = s => G.junc.filter(q => q.s < s).pop(), left = s => { const j = passed(s); return `${j ? 'after ' + j.name : 'from ' + road().from}, ${Math.max(1, Math.round((G.L - s) / 1000))} km to ${road().to || road().goal}`; };
 let renderer, scene, cam, fleet, glow, me, pit, plainPit, amgPit, model, state = 'load', last = 0, dpr = 1, clock = 0, shake = 0, lookYaw = 0, slowF = 0, fps = 60, mirrorT = 0;
