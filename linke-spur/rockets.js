@@ -2,8 +2,8 @@
 // Everything moves in route coordinates (s metres along, d metres across, h metres above the road).
 import { T, patch } from './mats.js?v=8';
 import { G, at, frame, clamp, lerp } from './geo.js?v=12';
-import * as World from './world.js?v=17';
-import * as Tr from './traffic.js?v=18';
+import * as World from './world.js?v=18';
+import * as Tr from './traffic.js?v=19';
 import * as Snd from './audio.js?v=10';
 const MAX = 420, BITS = 72, R = Math.random, spread = v => (R() - 0.5) * 2 * v;
 export const wrecks = []; const shots = [], puffs = [], bits = [], O = new T.Object3D(), pos = {}; let points, chunks, pool, wait = 0, side = 1; O.rotation.order = 'YXZ';
@@ -35,7 +35,7 @@ export function update(dt, P, on, want, hit) {
   wait -= dt; let n = 0;
   if (on && wait <= 0 && shots.length < pool.length) {
     let best, gap = 1e9; const lane = Math.floor(P.d / G.LW);
-    for (const c of Tr.cars) { if (c.dir < 0 || c.s <= P.s || shots.some(q => q.c === c)) continue; const g = c.s - P.s - (c.l + P.l) / 2, near = Math.abs(c.d - P.d) < (c.w + P.w) / 2 + 0.35 || (c.lane === lane && g < 200); if (near && g < gap && c.v < want - 1 && g < clamp((want - c.v) * 4.5 + 45, 70, 460)) { gap = g; best = c; } }
+    for (const c of Tr.cars) { if (c.dir < 0 || c.loop || c.s <= P.s || shots.some(q => q.c === c)) continue; const g = c.s - P.s - (c.l + P.l) / 2, near = Math.abs(c.d - P.d) < (c.w + P.w) / 2 + 0.35 || (c.lane === lane && g < 200); if (near && g < gap && c.v < want - 1 && g < clamp((want - c.v) * 4.5 + 45, 70, 460)) { gap = g; best = c; } }
     if (best) { side = -side; shots.push({ c: best, s: P.s + 1, d: P.d + side * 0.75, h: P.top + 0.15, v: Math.max(P.v, 20) + (gap < 60 ? 40 : 10), a: gap < 60 ? 230 : 85, from: P.s, d0: P.d + side * 0.75, h0: P.top + 0.15, len: Math.max(8, best.s - P.s) }); wait = gap < 60 ? 0.12 : 0.4; Snd.launch(); for (let k = 0; k < 3; k++) puff(P.s, P.d + side * 0.75, P.top + 0.1, { vs: P.v * 0.7, vd: spread(2), vh: R() * 2, r0: 0.4, r1: 1.8, life: 0.3, a: 0.14, c: [0.6, 0.6, 0.6] }); }
   }
   for (let i = shots.length - 1; i >= 0; i--) { const q = shots[i], c = q.c, gone = !Tr.cars.includes(c); q.v = Math.min(q.v + q.a * dt, Math.max(P.v, 30) + 130); const ds = q.v * dt; q.s += ds; const u = clamp((q.s - q.from) / Math.max(8, c.s - q.from), 0, 1); q.d = lerp(q.d0, c.d, u * u * (3 - 2 * u)); const h1 = c.big ? 1.8 : 0.8, old = q.h; q.h = lerp(q.h0, h1, u) + Math.sin(u * Math.PI) * 1.5; q.up = (q.h - old) / Math.max(ds, 0.01);

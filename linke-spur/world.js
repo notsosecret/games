@@ -2,10 +2,10 @@
 import { ROADS } from './roads.js?v=9';
 import { M, U, T, tex } from './mats.js?v=8';
 import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend, below, borrow, copy } from './geo.js?v=12';
-import * as Rings from './rings.js?v=9';
+import * as Rings from './rings.js?v=10';
 import * as Rest from './rest.js?v=1';
 import * as Pit from './pit.js?v=1';
-import * as S from './signs.js?v=16';
+import * as S from './signs.js?v=17';
 export const CH = 500; const V = { x: 0, y: 0, z: 0 };
 let scene, root, bank = 0, chunks = new Map(), queue = [], strips = {}, signs, farGroup; export const origin = { x: 0, z: 0 };
 const C = (r, g, b) => [r, g, b];

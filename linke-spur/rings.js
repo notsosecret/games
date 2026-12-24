@@ -10,6 +10,13 @@ export function oncoming(q, s, o) { // where a car coming towards us is, somewhe
   const p = q.o, n = p.length / 2 - 1, u = clamp((q.b - s) / (q.b - q.a), 0, 1) * n, i = Math.min(n - 1, Math.floor(u)), t = u - i, x = p[i * 2], y = p[i * 2 + 1], X = p[i * 2 + 2], Y = p[i * 2 + 3], a = Math.max(0, i - 1), b = Math.min(n, i + 2), hx = p[b * 2] - p[a * 2], hy = p[b * 2 + 1] - p[a * 2 + 1], l = Math.hypot(hx, hy) || 1;
   o.x = x + (X - x) * t; o.n = y + (Y - y) * t; o.h = q.z; o.tx = hx / l; o.ty = hy / l; o.rate = (q.b - q.a) / (n * 2); return o;
 }
+// The part of our own lane that lies on the ring: s and angle where it comes in and where it leaves. Angles grow the way everyone drives.
+export function ours(q) {
+  if (q.ours) return q.ours; const A = s => { const f = frame(s), d = G.LW / 2, x = f.x + f.ty * d - q.c[0], n = f.n - f.tx * d - q.c[1]; return [Math.hypot(x, n), Math.atan2(n, x)]; }; let i = null, o = null, m = (q.a + q.b) / 2, best = 1e9;
+  for (let s = q.a; s <= q.b; s += 1) { const [r] = A(s); if (r < best) { best = r; m = s; } if (r < q.r + 2.2) { if (i === null) i = s; o = s; } } if (i === null) i = o = m; return (q.ours = { in: i, out: o, ai: A(i)[1], ao: A(o)[1] });
+}
+export const turn = a => ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+export function circling(c, o) { const { q, a, r } = c.loop; o.x = q.c[0] + Math.cos(a) * r; o.n = q.c[1] + Math.sin(a) * r; o.h = q.z; o.tx = -Math.sin(a); o.ty = Math.cos(a); o.rate = 1; return o; } // a car on an extra lap
 export function build(q, Buf, o, M) {
   const R = new Buf(o, ['aD', 2], ['aW', 3]), W = new Buf(o), L = new Buf(o, ['aG', 4]), Ro = q.r + LANE, Ri = q.r - LANE, [cx, cn] = q.c, white = [0.62, 0.62, 0.59], stone = [0.36, 0.355, 0.34];
   const at = (rad, a, h) => [cx + Math.cos(a) * rad, q.z + h, -(cn + Math.sin(a) * rad)], on = (u, x, y, h) => [cx + u[0] * x - u[1] * y, q.z + h, -(cn + u[1] * x + u[0] * y)];

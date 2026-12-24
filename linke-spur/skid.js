@@ -1,8 +1,8 @@
 // The rear steps out in fast corners: how far, and the smoke and rubber it leaves behind. Looks only; the car keeps its line.
 import { T } from './mats.js?v=8';
 import { frame, clamp, smooth } from './geo.js?v=12';
-import * as World from './world.js?v=17';
-import * as Rockets from './rockets.js?v=23';
+import * as World from './world.js?v=18';
+import * as Rockets from './rockets.js?v=24';
 const N = 300, FADE = 7, at = { x: 0, z: 0 }; let mesh, pos, born, head = 0, last = [null, null], wait = 0;
 // load: how much of the grip the corner takes (0 to 1), turn: its curvature, positive to the right.
 export function swing(P, dt, load, turn, wet) {
