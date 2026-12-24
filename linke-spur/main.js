@@ -1,19 +1,20 @@
 import { T, U, M, init as mats, tex } from './mats.js?v=9';
 import { G, load, use, has, borrow, copy, frame, put, at, bend, lanesAt, limitAt, km, latlon, ground, clamp, lerp, smooth } from './geo.js?v=18';
 import * as Rings from './rings.js?v=16';
-import * as World from './world.js?v=24';
+import * as World from './world.js?v=25';
 import * as Sky from './sky.js?v=9';
 import * as Cars from './cars.js?v=23';
 import * as C63 from './c63.js?v=20';
 import * as Body from './c63body.js?v=22';
 import * as Hyper from './hyper.js?v=20';
 import * as Jet from './jet.js?v=16';
-import * as Fly from './fly.js?v=18';
+import * as Fly from './fly.js?v=19';
 import * as Tr from './traffic.js?v=25';
 import * as RouteMap from './map.js?v=20';
-import * as Line from './line.js?v=11';
-import * as Skid from './skid.js?v=15';
-import * as Rockets from './rockets.js?v=32';
+import * as Line from './line.js?v=12';
+import * as Skid from './skid.js?v=16';
+import * as Rockets from './rockets.js?v=33';
+import { street as onStreet } from './streets.js?v=1';
 import { ROADS, FORKS, OTHER, ref } from './roads.js?v=15';
 import * as Siren from './siren.js?v=3';
 import * as Pit from './pit.js?v=7';
@@ -271,7 +272,7 @@ function hudCruise() { $('b-cruise').classList.toggle('on', !!P.cruise); put1('c
 function hud() {
   const A = P.air; if (document.body.classList.contains('air') !== !!A) document.body.classList.toggle('air', !!A); if (A) hudCruise(); if (me.jet) put1('h-alt', `${Math.round(A ? A.h : frame(P.s).h).toLocaleString('en')} m`); $('b-land').setAttribute('aria-pressed', !!(A && A.land));
   const v = P.v * KMH, l = limitAt(P.s), inS = opt.cam === 'inside' && !me.jet; put1('h-speed', String(Math.round(v))); put1('h-gear', model.gears === 1 ? 'Direct drive' : 'Gear ' + P.gear); $('h-rev').style.transform = `scaleX(${(0.12 + 0.88 * P.rev).toFixed(3)})`; const key2 = l.v + ''; if (shown.lim !== key2) { shown.lim = key2; $('h-limit').className = l.v ? 'ring' : 'free'; $('h-limit').textContent = l.v || ''; if (state === 'drive' && run.t > 2 && !G.rural && !me.jet) Snd.tone(700, 0.08, 'sine', 0.06); } $('h-limit').classList.toggle('over', !!l.v && v > l.v + 4);
-  const j = G.junc.find(q => q.s > P.s + 20); if (A && A.off > 1500) { put1('h-ref', ref(G.id, P.s)); const f = frame(P.s), h = Fly.heading(A.q).hdg * Math.PI / 180, dx = f.x - A.x, dn = f.n - A.n, x = dx * Math.cos(h) - dn * Math.sin(h), y = dx * Math.sin(h) + dn * Math.cos(h), w = Math.atan2(x, y); put1('h-exit', Math.abs(w) < 0.4 ? 'Ahead of you' : Math.abs(w) > 2.7 ? 'Behind you' : w > 0 ? 'To your right' : 'To your left'); put1('h-dist', (A.off / 1000).toFixed(1) + ' km'); } else if (fork && fork.name) { put1('h-exit', fork.name); put1('h-dist', forkKey); put1('h-ref', j && fork.exit && Math.abs(j.s - fork.s) < 900 ? j.ref : ref(G.id, P.s)); } else if (j) { const d = j.s - P.s; put1('h-exit', j.name); put1('h-dist', (d > 10000 ? Math.round(d / 1000) + ' km' : d > 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / 50) * 50 + ' m')); put1('h-ref', j.ref); } else { put1('h-exit', road().last || road().goal); put1('h-ref', road().lastRef || ref(G.id, P.s)); put1('h-dist', (togo() / 1000).toFixed(1) + ' km'); } put1('h-left', `${road().goal} ${Math.max(0, Math.round(togo() / 1000))} km`); $('h-bar').style.transform = `scaleX(${(P.s / (P.s + togo())).toFixed(4)})`; put1('h-time', hms(run.t));
+  const j = G.junc.find(q => q.s > P.s + 20); if (A && A.off > 1500) { put1('h-ref', ref(G.id, P.s)); const f = frame(P.s), h = Fly.heading(A.q).hdg * Math.PI / 180, dx = f.x - A.x, dn = f.n - A.n, x = dx * Math.cos(h) - dn * Math.sin(h), y = dx * Math.sin(h) + dn * Math.cos(h), w = Math.atan2(x, y); put1('h-exit', Math.abs(w) < 0.4 ? 'Ahead of you' : Math.abs(w) > 2.7 ? 'Behind you' : w > 0 ? 'To your right' : 'To your left'); put1('h-dist', (A.off / 1000).toFixed(1) + ' km'); } else if (fork && fork.name) { put1('h-exit', fork.name); put1('h-dist', forkKey); put1('h-ref', j && fork.exit && Math.abs(j.s - fork.s) < 900 ? j.ref : ref(G.id, P.s)); } else if (j) { const d = j.s - P.s; put1('h-exit', j.name); put1('h-dist', (d > 10000 ? Math.round(d / 1000) + ' km' : d > 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / 50) * 50 + ' m')); put1('h-ref', j.ref); } else { put1('h-exit', road().last || road().goal); put1('h-ref', road().lastRef || ref(G.id, P.s)); put1('h-dist', (togo() / 1000).toFixed(1) + ' km'); } { const [no, st] = P.air ? ['', ''] : onStreet(G.id, P.s, G.L); put1('h-no', no); put1('h-street', st); } put1('h-left', `${road().goal} ${Math.max(0, Math.round(togo() / 1000))} km`); $('h-bar').style.transform = `scaleX(${(P.s / (P.s + togo())).toFixed(4)})`; put1('h-time', hms(run.t));
   if (inS && pit.hud) pit.hud({ v, gear: P.gear, rev: P.rev, boost: P.gas * smooth(0.05, 0.4, P.rev), cruise: P.cruise ? Math.round(P.cruise * KMH) : 0, temp: { morning: '16 °C', evening: '21 °C', rain: '9 °C', night: '7 °C' }[opt.look] || '16 °C' }); else if (inS) { const c = pit.cv.getContext('2d'); c.fillStyle = '#050607'; c.fillRect(0, 0, 512, 200); c.fillStyle = '#e9efef'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 92px Schild'; c.fillText(Math.round(v), 256, 92); c.font = '400 26px Schild'; c.fillText('km/h', 256, 152); for (const [x, q, t] of [[84, P.rev * 0.88 + 0.12, model.gears === 1 ? 'D' : 'D' + P.gear], [428, clamp(v / (model.top + 20), 0, 1), P.cruise ? Math.round(P.cruise * KMH) : '']]) { c.lineWidth = 9; c.strokeStyle = '#23292c'; c.beginPath(); c.arc(x, 104, 62, 2.4, 7.0); c.stroke(); c.strokeStyle = q > 0.93 ? '#ff4a3a' : '#7fc4ff'; c.beginPath(); c.arc(x, 104, 62, 2.4, 2.4 + 4.6 * q); c.stroke(); c.font = '700 34px Schild'; c.fillText(t, x, 108); } pit.t.needsUpdate = true; }
 }
 // ---- loop

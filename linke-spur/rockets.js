@@ -2,7 +2,7 @@
 // Everything moves in route coordinates (s metres along, d metres across, h metres above the road).
 import { T, patch } from './mats.js?v=9';
 import { G, at, frame, clamp, lerp } from './geo.js?v=18';
-import * as World from './world.js?v=24';
+import * as World from './world.js?v=25';
 import * as Tr from './traffic.js?v=25';
 import * as Snd from './audio.js?v=12';
 const MAX = 420, BITS = 72, R = Math.random, spread = v => (R() - 0.5) * 2 * v;
