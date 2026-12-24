@@ -6,6 +6,9 @@
 export const G = {}; const roads = {}, wait = {}, fars = {};
 export const use = id => { for (const k in G) delete G[k]; return Object.assign(G, roads[id]); }, has = id => !!roads[id];
 export const load = (id, tick) => wait[id] || (wait[id] = open(id, tick).catch(e => { delete wait[id]; throw e; }));
+// The A 8 below the bridge of a country road, G.ab = { s, a, drop }: lowered near the bridge to pass under it. The same curve is in the land.
+export const below = () => { const q = G.ab, A = roads.a8; if (!q || !A) return null; const pz = A.pz.slice(); for (let i = Math.floor((q.a - 900) / 5); i < (q.a + 900) / 5; i++) pz[i] -= q.drop * (1 - smooth(50, 520, Math.abs(i * 5 - q.a))); return { ...A, pz, walls: [], over: [], power: [] }; };
+export const borrow = (road, f) => { const own = { ...G }; for (const k in G) delete G[k]; Object.assign(G, road); try { return f(); } finally { for (const k in G) delete G[k]; Object.assign(G, own); } }; // run f with G as another road
 const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 const crd = (a, b, c, d, t) => 0.5 * (c - a + 2 * (2 * a - 5 * b + 4 * c - d) * t + 3 * (3 * b - a - 3 * c + d) * t * t);
 const unpack = async file => new Uint8Array(await new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), text = (raw, n) => JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + n))), size = raw => raw[0] | raw[1] << 8 | raw[2] << 16 | raw[3] << 24;
@@ -16,7 +19,7 @@ const region = id => fars[id] || (fars[id] = (async () => { const raw = await un
 async function open(id, tick) {
   const ab = id.includes('-'), steady = k => { // drop the odd post that belongs to a crossing road
     let up = 0; for (let i = 1; i < k.length; i++) up += Math.sign(k[i][1] - k[i - 1][1]); const g = k.map(([s, v]) => v - Math.sign(up) * s / 1000); return k.filter((q, i) => { const w = g.slice(Math.max(0, i - 5), i + 6).sort((a, b) => a - b); return Math.abs(g[i] - w[w.length >> 1]) < 1.2; }); }; const land = ab ? 'ab/' + id.replace(/r$/, '') : LANDS[id]; if (!land && id !== 'a8') await load('a8');
-  const G = { id, dir: id === 'a8' ? 'data/' : ab ? `data/ab/${id}/` : `data/${id}/`, DM: 20, LW: 3.75 }, [file, hills] = await Promise.all([fetched(id === 'a8' ? 'data/route.bin?v=2' : ab ? `data/ab/${id}/route.bin?v=2` : `data/${id}/route.bin?v=2`), land ? region(land) : null]);
+  const G = { id, dir: id === 'a8' ? 'data/' : ab ? `data/ab/${id}/` : `data/${id}/`, DM: 20, LW: 3.75 }, [file, hills] = await Promise.all([fetched(id === 'a8' ? 'data/route.bin?v=2' : ab ? `data/ab/${id}/route.bin?v=2` : `data/${id}/route.bin?v=3`), land ? region(land) : null]);
   const raw = await unpack(file), n = size(raw); Object.assign(G, text(raw, n)); if (ab) G.km = steady(G.km);
   let o = 4 + n; const A = {};
   for (const [k, [t, c]] of Object.entries(G.arrays)) {
