@@ -1,6 +1,6 @@
 // The map: the real route on the satellite picture. Tap the picture or move the slider to pick a place, then drive from there.
 import { G, frame, clamp } from './geo.js?v=4';
-import { ROADS } from './roads.js?v=2';
+import { ROADS } from './roads.js?v=3';
 const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg', PAD = () => G.rural ? 45 : 80;
 const TOWNS = [['Salzburg', 1500, 1], ['Bad Reichenhall', 'Bad Reichenhall', 1], ['Traunstein', 'Traunstein', 1], ['Chiemsee', 'Übersee', 0], ['Rosenheim', 'Rosenheim', 0], ['Irschenberg', 'Irschenberg', 1], ['Holzkirchen', 'Holzkirchen', 1], ['Munich', 1e9, 0]];
 let img, P = [], box, drawn = '', back = 'menu', from = 0, at = 60;
@@ -8,7 +8,7 @@ export const picture = i => { img = i; };
 const px = s => { const f = frame(clamp(s, 0, G.L - 1)), q = G.far.img; return [(f.x - G.far.x) / q, (G.far.y - f.n) / q]; };
 const el = (n, a, to) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); to.append(e); return e; };
 const last = () => G.L - 1500;
-const towns = () => G.rural ? [[ROADS[G.id].from, 0, ROADS[G.id].from === 'Kössen'], ...ROADS[G.id].places.filter(p => p[2]).map(p => [p[1], p[0], p[1] === 'Kössen'])] : G.id === 'ae' ? TOWNS.map(([n, w, b]) => [n, w === 1500 ? 1e9 : w === 1e9 ? 1500 : w, b]) : TOWNS;
+const towns = () => G.rural ? [[ROADS[G.id].from, 0, !!ROADS[G.id].to], ...ROADS[G.id].places.filter(p => p[2]).map(p => [p[1], p[0], p[1] === ROADS[G.id].goal])] : G.id === 'ae' ? TOWNS.map(([n, w, b]) => [n, w === 1500 ? 1e9 : w === 1e9 ? 1500 : w, b]) : TOWNS;
 function draw() { // when the map opens for another road
   drawn = G.id; P = []; $('map-svg').innerHTML = ''; $('map-in').querySelectorAll('span').forEach(e => e.remove()); $('map-in').classList.toggle('small', !!G.rural);
   for (let s = 0; s < G.L; s += 250) P.push([...px(s), s]); P.push([...px(G.L), G.L]);

@@ -2,7 +2,7 @@
 import { M, U, T, tex } from './mats.js?v=3';
 import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend } from './geo.js?v=4';
 import * as Rings from './rings.js?v=1';
-import * as S from './signs.js?v=4';
+import * as S from './signs.js?v=5';
 export const CH = 500; const V = { x: 0, y: 0, z: 0 };
 let scene, chunks = new Map(), queue = [], strips = {}, signs, farGroup; export const origin = { x: 0, z: 0 };
 const C = (r, g, b) => [r, g, b];
