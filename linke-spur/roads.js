@@ -3,7 +3,7 @@
 //   places  [s, name, kind]: 1 = town signs where the limit drops to 50 near s, 0 = only a name on the way
 //   refs    [s, number]: the road number from s on.   border: where Germany and Austria meet
 //   ways    [s, rows, options]: yellow direction signs, s < 0 counts from the end.   kreis: the district on town signs
-import { SECTIONS, CROSS } from './autobahn.js?v=4';
+import { SECTIONS, CROSS } from './autobahn.js?v=5';
 const PLACES = {
   low: [[4850, 'Stegen', 0], [7950, 'Staudach-Egerndach', 1], [9900, 'Marquartstein', 1]],
 };

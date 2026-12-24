@@ -1,7 +1,7 @@
 // Roundabouts on the country roads: the ring, its island, and the mouths and splitter islands of every road that meets it.
 // G.rings comes from the map data: c centre [east, north], r radius of the lane, z height, a..b the stretch of our road that
 // belongs to it, arms [direction, width, 1 = ours], o the path of oncoming traffic, which goes round the other side.
-import { G, frame, clamp } from './geo.js?v=7';
+import { G, frame, clamp } from './geo.js?v=8';
 const LANE = 3.5, OUT = 21; // half the width of the ring, how far the mouths reach out from it
 export const ringAt = (s, pad = 0) => G.rings.find(q => s > q.a - pad && s < q.b + pad);
 export const inner = (x, n, pad) => G.rings.some(q => (x - q.c[0]) ** 2 + (n - q.c[1]) ** 2 < (q.r + pad) ** 2);

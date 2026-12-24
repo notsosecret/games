@@ -1,8 +1,8 @@
 // Builds the landscape in 500 m pieces around the car, from the real route, terrain, forests and buildings.
 import { M, U, T, tex } from './mats.js?v=5';
-import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend } from './geo.js?v=7';
-import * as Rings from './rings.js?v=4';
-import * as S from './signs.js?v=10';
+import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend } from './geo.js?v=8';
+import * as Rings from './rings.js?v=5';
+import * as S from './signs.js?v=11';
 export const CH = 500; const V = { x: 0, y: 0, z: 0 };
 let scene, chunks = new Map(), queue = [], strips = {}, signs, farGroup; export const origin = { x: 0, z: 0 };
 const C = (r, g, b) => [r, g, b];
@@ -38,7 +38,7 @@ function land(ch) {
   for (let i = 0; i < b - a; i++) for (let c = 0; c < cols - 1; c++) { const q = i * cols + c; B.i.push(q, q + 1, q + cols, q + 1, q + cols + 1, q + cols); }
   const m = B.mesh(M.land[k], false, true); needStrip(k); return m;
 }
-function needStrip(k) { if (strips[k]) return; strips[k] = true; const im = new Image(); const id = G.id; im.onload = () => { if (id === G.id) M.land[k].uL.value = tex(im, { data: true, an: 4 }); }; im.src = `${G.dir}land${k}.jpg?v=${G.rural ? 2 : 1}`; M.land[k].uL.value = blank(); }
+function needStrip(k) { if (strips[k]) return; strips[k] = true; const im = new Image(); const id = G.id; im.onload = () => { if (id === G.id) M.land[k].uL.value = tex(im, { data: true, an: 4 }); }; im.src = `${G.dir}land${k}.jpg?v=${G.rural || G.id.includes('-') ? 2 : 1}`; M.land[k].uL.value = blank(); }
 let blankT; const blank = () => blankT || (blankT = tex((() => { const c = document.createElement('canvas'); c.width = c.height = 4; const x = c.getContext('2d'); x.fillStyle = '#5b6a3c'; x.fillRect(0, 0, 4, 4); return c; })(), { data: true }));
 function road(ch) {
   const { s0, s1, o } = ch, B = new Buf(o, ['aD', 2], ['aW', 3]);

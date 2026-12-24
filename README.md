@@ -103,7 +103,7 @@ Keyboard and mouse: WASD to move, mouse to look, left button to attack, right bu
 
 # Linke Spur
 
-A drive on the A 1 and A 8 between Salzburg and Munich in `linke-spur/`, 135 km at true length in either direction, and on the country roads from the Grabenstätt exit to Kössen, via Schleching (26 km) or via Reit im Winkl (33 km), there and back. The single-digit autobahns follow in sections of about 120 km, both ways, that lead into each other. Play: https://notsosecret.github.io/games/linke-spur/
+A drive on the A 1 and A 8 between Salzburg and Munich in `linke-spur/`, 135 km at true length in either direction, and on the country roads from the Grabenstätt exit to Kössen, via Schleching (26 km) or via Reit im Winkl (33 km), there and back. All single-digit autobahns, A 1 to A 9, are there too: 44 sections of about 120 km, both ways, that lead into each other, with a choice where two of them meet. Play: https://notsosecret.github.io/games/linke-spur/
 
 | | Touch | Keyboard |
 |---|---|---|
