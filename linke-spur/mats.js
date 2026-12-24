@@ -61,7 +61,7 @@ float pud=uWet*smoothstep(.35,.62,n3.g*.5+n2.g*.5+wheel*.12);diffuseColor.rgb*=1
     head: 'uniform sampler2D uN,uL;varying vec4 vG;varying vec3 vP;',
     color: `vec3 sat=texture2D(uL,vG.xy).rgb;sat=pow(sat,vec3(2.2));float e=vG.z,wt=smoothstep(.45,.6,vG.w);
 vec3 a=texture2D(uN,vP.xz*.31).rgb,b=texture2D(uN,vP.xz*.037+.3).rgb;float dist=length(vViewPosition);float nr=1.-smoothstep(25.,160.,dist);
-float det=1.+(a.r-.5)*1.1*nr+(b.g-.5)*.55+(a.g-.5)*.4*nr;sat*=1.55;
+float det=1.+(a.r-.5)*1.1*nr+(b.g-.5)*.55+(a.g-.5)*.4*nr;sat*=1.55;float hi=max(sat.r,max(sat.g,sat.b));sat*=1./(1.+max(0.,hi-.2)*2.4); // concrete and roofs in the aerial colours are not snow
 float green=clamp((sat.g-max(sat.r,sat.b))*14.+.35,0.,1.);sat=mix(sat,sat*vec3(.98,1.12,.72),green*.75);
 vec3 verge=mix(vec3(.075,.105,.028),vec3(.15,.15,.062),b.b*.9+a.g*.25-.15);
 vec3 c=mix(verge,sat,smoothstep(7.,26.,e));c*=det;c=mix(c,vec3(.17,.16,.14)*(.7+.6*a.r),(1.-smoothstep(.15,.9,e+(a.g-.5)*.9))*.85);

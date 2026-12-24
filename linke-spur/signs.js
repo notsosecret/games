@@ -1,7 +1,7 @@
 // Autobahn signs, drawn to look like the German ones. Every name, exit number and distance comes from the route data.
-import { canvas, tex, signMat, T } from './mats.js?v=7';
-import { G, frame, lanesAt, km, at, bend, clamp } from './geo.js?v=11';
-import { ringAt } from './rings.js?v=8';
+import { canvas, tex, signMat, T } from './mats.js?v=8';
+import { G, frame, lanesAt, km, at, bend, clamp } from './geo.js?v=12';
+import { ringAt } from './rings.js?v=9';
 import { ROADS, FORKS, ref } from './roads.js?v=9';
 const BLUE = '#0b4a98', W = '#f6f7f5', B = '700 ', R = '400 ', F = 'px Schild, sans-serif';
 function board(c, w, h, col, edge = W, r = 16) { c.fillStyle = edge; c.beginPath(); c.roundRect(0, 0, w, h, r + 6); c.fill(); c.fillStyle = col; c.beginPath(); c.roundRect(6, 6, w - 12, h - 12, r); c.fill(); }
@@ -68,7 +68,8 @@ export function plan() { if (G.rural) return country(); const road = ROADS[G.id]
     const next = G.junc.slice(i + 1).filter(k => !/Knoten|Dreieck|Kreuz/.test(k.name)), far = [next[0], ...road.big.map(n => G.junc.find(k => k.name === n))].filter(k => k && k.s > j.s + 2500), names = [...new Map(far.map(k => [k.name, k])).values()].sort((a, b) => b.s - a.s).slice(0, 2).map(k => [k.name.replace(' am Chiemsee', '').split('/')[0].replace('Salzburg ', ''), Math.round((k.s - j.s) / 1000)]);
     if (G.junc[i + 1] && G.junc[i + 1].s - j.s > 2900 && j.s > 3000) add(j.s + 1250, () => distances([[road.sign, Math.round((G.L - j.s) / 1000)], ...names], ref(G.id, j.s)));
   });
-  (ab ? G.exits.filter(e => !e[1] && !/Dreieck|Kreuz/.test(e[2])).map(([s, , n]) => [s, n.replace(/^(Rastplatz|Rastanlage|Rasthof|Raststätte|Parkplatz|Tank- und Rastanlage) /, ''), /Rasta|Rasth|Rastst|Tank/.test(n) ? 'T' : 'P']) : east ? RESTS_E : RESTS).forEach(([s, n, k]) => { add(s - 1500, () => rest(n, k, k === 'P' ? '1500 m' : '1500 m'), { e: 1.8 }); add(s - 400, () => rest(n, k, '400 m'), { e: 1.8 }); }); (ab ? [] : east ? BROWN.map(([s, n, p]) => [G.L - s - 3000, n === 'München' ? 'Salzburg' : n, p]).filter(q => q[1] !== 'Salzburg').concat([[G.L - 7000, 'Salzburg', 'city']]) : BROWN).forEach(([s, n, p]) => add(s, () => brown(n, p), { e: 3 }));
+  const services = ab ? G.exits.filter(e => !e[1] && !/Dreieck|Kreuz/.test(e[2])).map(([s, , n]) => [s, n.replace(/^(Rastplatz|Rastanlage|Rasthof|Raststätte|Parkplatz|Tank- und Rastanlage) /, ''), /Rasta|Rasth|Rastst|Tank/.test(n) ? 'T' : 'P']) : east ? RESTS_E : RESTS, real = (G.areas || []).map(e => [e.s + 150, (e.n || 'Tankstelle').replace(/^(Rastplatz|Rastanlage|Rasthof|Raststätte|Parkplatz|Tank- und Rastanlage) /, ''), e.g !== undefined ? 'T' : 'P']);
+  [...real, ...services.filter(q => !real.some(p => p[1] === q[1] || Math.abs(p[0] - q[0]) < 1200))].forEach(([s, n, k]) => { add(s - 1500, () => rest(n, k, k === 'P' ? '1500 m' : '1500 m'), { e: 1.8 }); add(s - 400, () => rest(n, k, '400 m'), { e: 1.8 }); }); (ab ? [] : east ? BROWN.map(([s, n, p]) => [G.L - s - 3000, n === 'München' ? 'Salzburg' : n, p]).filter(q => q[1] !== 'Salzburg').concat([[G.L - 7000, 'Salzburg', 'city']]) : BROWN).forEach(([s, n, p]) => add(s, () => brown(n, p), { e: 3 }));
   if (ab) { /* no border on the way */ } else if (east) add(G.L - 9560, () => border('Republik', 'Österreich')); else { add(9560, border); add(9760, bavaria); add(9990, richt); } for (const l of G.lim) { if (l.s < 60) continue; if (l.led) L.push({ s: l.s, gantry: l.v }); else { add(l.s, () => limitSign(l.v), { h: 2, e: 0.9 }); add(l.s, () => limitSign(l.v), { h: 1.2, e: 0.9, side: -1 }); } }
   for (let s = 500; s < G.L - 200; s += 10) { const a = km(s), b = km(s + 10); if (Math.floor(a * 2) !== Math.floor(b * 2)) add(s + 5, () => kmSign((Math.round(Math.max(a, b) * 2) / 2).toFixed(1).replace('.', ',')), { h: 1.0, e: 0.75, tiny: true }); }
   return L.sort((a, b) => a.s - b.s);

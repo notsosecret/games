@@ -1,9 +1,11 @@
 // Builds the landscape in 500 m pieces around the car, from the real route, terrain, forests and buildings.
 import { ROADS } from './roads.js?v=9';
-import { M, U, T, tex } from './mats.js?v=7';
-import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend, below, borrow, copy } from './geo.js?v=11';
-import * as Rings from './rings.js?v=8';
-import * as S from './signs.js?v=15';
+import { M, U, T, tex } from './mats.js?v=8';
+import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend, below, borrow, copy } from './geo.js?v=12';
+import * as Rings from './rings.js?v=9';
+import * as Rest from './rest.js?v=1';
+import * as Pit from './pit.js?v=1';
+import * as S from './signs.js?v=16';
 export const CH = 500; const V = { x: 0, y: 0, z: 0 };
 let scene, root, bank = 0, chunks = new Map(), queue = [], strips = {}, signs, farGroup; export const origin = { x: 0, z: 0 };
 const C = (r, g, b) => [r, g, b];
@@ -75,6 +77,7 @@ const onBridge = (s, pad = 0) => G.bridges.find(b => s > b[0] - pad && s < b[1] 
 const rampGap = s => G.nose.some(([n, k]) => k === 'x' ? s > n - 30 && s < n + 130 : s > n - 130 && s < n + 30);
 const drop = (s, sd) => { if (onBridge(s, 8) || inTunnel(s, 4)) return true; const u = Math.floor(s / 40) * 40 + 20, w0 = sd > 0 ? at(G.wR, u) : at(G.wL, u); return !inTown(u) && Math.min(ground(u, sd * (w0 + 6)), ground(u, sd * (w0 + 11))) - frame(u).h < -2.4; };
 const inTown = s => { const l = limitAt(s).v; return l > 0 && l <= 50; };
+export const rise = (e, s) => Pit.rise(e, s, gw);
 export const railLeft = s => G.rural ? at(G.olw, s) < 1.6 || drop(s, -1) : true;
 export function railRight(s) { // is there a crash barrier on the right here?
   if (G.rural) return drop(s, 1);
@@ -84,7 +87,7 @@ export function railRight(s) { // is there a crash barrier on the right here?
 const joins = (s, d) => { if (!a8 || tracks.length < 2) return false; const v = w(s, d); return tracks.some((t, i) => i && nearest(t, v[0], v[2]).e < 1.2); }; // a slip road meets the A 8 here
 function rails(ch) {
   const { s0, s1, o } = ch, B = new Buf(o), W = new Buf(o), wall = C(0.5, 0.49, 0.46);
-  const st = G.rural ? 5 : 10, beam = (df, test) => { let p = -1; for (let s = s0; s <= s1 + 0.1; s += st) { const S1 = Math.min(s, G.L - 1), ok = test(S1) && !joins(S1, df(S1)[0]); if (!ok) { p = -1; continue; } const d = df(S1), q = [[0, 0.44], [0.07, 0.52], [0, 0.6], [0.07, 0.68], [0, 0.76]], sg = d[1], f = frame(S1), nx = f.ty * -sg, nz = f.tx * -sg; let k0 = -1; q.forEach(([a, h], j) => { const v = w(S1, d[0] - a * sg), k = B.v(v[0], v[1] + h, v[2], nx * 0.8, j % 2 ? 0.1 : j < 2 ? -0.6 : 0.6, nz * 0.8); if (k0 < 0) k0 = k; }); if (p >= 0) for (let j = 0; j < 4; j++) B.quad(p + j, p + j + 1, k0 + j + 1, k0 + j); p = k0;
+  const st = G.rural ? 5 : 10, beam = (df, test) => { let p = -1; for (let s = s0; s <= s1 + 0.1; s += st) { const S1 = Math.min(s, G.L - 1), ok = test(S1) && !joins(S1, df(S1)[0]) && !(G.open && df(S1)[0] && G.open.has((df(S1)[0] > 0 ? 1 : -1) * Math.round(S1 / 10)) && Math.abs(df(S1)[0]) > at(G.med, S1) + 3); if (!ok) { p = -1; continue; } const d = df(S1), q = [[0, 0.44], [0.07, 0.52], [0, 0.6], [0.07, 0.68], [0, 0.76]], sg = d[1], f = frame(S1), nx = f.ty * -sg, nz = f.tx * -sg; let k0 = -1; q.forEach(([a, h], j) => { const v = w(S1, d[0] - a * sg), k = B.v(v[0], v[1] + h, v[2], nx * 0.8, j % 2 ? 0.1 : j < 2 ? -0.6 : 0.6, nz * 0.8); if (k0 < 0) k0 = k; }); if (p >= 0) for (let j = 0; j < 4; j++) B.quad(p + j, p + j + 1, k0 + j + 1, k0 + j); p = k0;
     for (let t = 0; t < st; t += 5) { const u = S1 + t; if (u > s1) break; const v = w(u, d[0] + 0.1 * sg), a = Math.atan2(-f.ty, f.tx); post(B, v, 0.09, 0.72, a); } } };
   beam(s => [at(G.wR, s) + 0.55, 1], railRight); beam(s => [-at(G.wL, s) - 0.55, -1], s => G.rural ? drop(s, -1) : onBridge(s, 45) || inTunnel(s, 20) || rng(Math.floor(s / 300) + 91)() < 0.55);
   if (!G.rural) {
@@ -105,8 +108,12 @@ function rails(ch) {
 function post(B, v, r, h, ang, col) { const c = Math.cos(ang) * r, s = Math.sin(ang) * r, P = [[c, s], [-s, c], [-c, -s], [s, -c]]; for (let i = 0; i < 4; i++) { const a = P[i], b = P[(i + 1) % 4]; B.face([[v[0] + a[0], v[1], v[2] + a[1]], [v[0] + a[0], v[1] + h, v[2] + a[1]], [v[0] + b[0], v[1] + h, v[2] + b[1]], [v[0] + b[0], v[1], v[2] + b[1]]], col); } }
 function sideRoads(ch) {
   const { s0, s1, o } = ch, B = new Buf(o), X = new Buf(o, ['aD', 2], ['aW', 3]), cols = [C(0.115, 0.115, 0.12), C(0.13, 0.13, 0.13), C(0.15, 0.148, 0.14), C(0.25, 0.22, 0.17), C(0.2, 0.18, 0.16)];
-  for (const r of G.rib) { if (r.s[0] < s0 || r.s[0] >= s1) continue; let p = null, run = 0; const n = r.s.length, mid = r.mid || Array.from(r.s, (v, i) => gw(clamp(v, 1, G.L - 1), r.d[i], 0.08 + Math.min(0.35, Math.abs(r.d[i]) * 0.0016))); for (let i = 0; i < n; i++) { const a = mid[Math.max(0, i - 1)], b = mid[Math.min(n - 1, i + 1)], c = mid[i], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, ex = -(b[2] - a[2]) / l * r.w / 2, ez = (b[0] - a[0]) / l * r.w / 2, f = frame(r.s[i]), dd = ex * f.ty + ez * f.tx, ds = ex * f.tx - ez * f.ty, side = k => ground(clamp(r.s[i] + ds * k, 1, G.L - 1), r.d[i] + dd * k) - ground(clamp(r.s[i], 1, G.L - 1), r.d[i]), h = [-1, 1].map(k => clamp(side(k), -0.12 * r.w, 0.12 * r.w)), y = Math.max(h[0], h[1], 0), q = [-1, 1].map((k, j) => [c[0] + ex * k, c[1] + lerp(h[j], y, 0.6), c[2] + ez * k]); if (r.mid) q[0][1] = q[1][1] = c[1]; if (p) { const F = [p[0], q[0], q[1], p[1]], nrm = (F[1][2] - F[0][2]) * (F[2][0] - F[0][0]) - (F[1][0] - F[0][0]) * (F[2][2] - F[0][2]); if (r.k === 5) { const e = r.w - 0.5, W = [-e, 3, e], u = r.s[0] + run, k = [[p[0], -0.4, u - l], [q[0], -0.4, u], [q[1], r.w - 0.1, u], [p[1], r.w - 0.1, u - l]].map(([v, x, y]) => X.v(v[0], v[1], v[2], 0, 1, 0, null, [x, y], W)); nrm < 0 ? X.i.push(k[0], k[2], k[1], k[0], k[3], k[2]) : X.i.push(k[0], k[1], k[2], k[0], k[2], k[3]); } else B.face(nrm < 0 ? F.reverse() : F, cols[r.k]); } p = q; run += l; } }
-  return [B.mesh(M.side, false, true), X.mesh(M.road, false, true)];
+  const V = new Buf(o); for (const r of G.rib) { if (r.s[0] < s0 || r.s[0] >= s1) continue; if (r.k > 5) { Rest.slip(r, X, V, gw); Rest.gore(r, V); continue; } let p = null, run = 0; const n = r.s.length, mid = r.mid || Array.from(r.s, (v, i) => gw(clamp(v, 1, G.L - 1), r.d[i], 0.08 + Math.min(0.35, Math.abs(r.d[i]) * 0.0016))); for (let i = 0; i < n; i++) { const a = mid[Math.max(0, i - 1)], b = mid[Math.min(n - 1, i + 1)], c = mid[i], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, ex = -(b[2] - a[2]) / l * r.w / 2, ez = (b[0] - a[0]) / l * r.w / 2, f = frame(r.s[i]), dd = ex * f.ty + ez * f.tx, ds = ex * f.tx - ez * f.ty, side = k => ground(clamp(r.s[i] + ds * k, 1, G.L - 1), r.d[i] + dd * k) - ground(clamp(r.s[i], 1, G.L - 1), r.d[i]), h = [-1, 1].map(k => clamp(side(k), -0.12 * r.w, 0.12 * r.w)), y = Math.max(h[0], h[1], 0), q = [-1, 1].map((k, j) => [c[0] + ex * k, c[1] + lerp(h[j], y, 0.6), c[2] + ez * k]); if (r.mid) q[0][1] = q[1][1] = c[1]; if (p) { const F = [p[0], q[0], q[1], p[1]], nrm = (F[1][2] - F[0][2]) * (F[2][0] - F[0][0]) - (F[1][0] - F[0][0]) * (F[2][2] - F[0][2]); if (r.k === 5) { const e = r.w - 0.5, W = [-e, 3, e], u = r.s[0] + run, k = [[p[0], -0.4, u - l], [q[0], -0.4, u], [q[1], r.w - 0.1, u], [p[1], r.w - 0.1, u - l]].map(([v, x, y]) => X.v(v[0], v[1], v[2], 0, 1, 0, null, [x, y], W)); nrm < 0 ? X.i.push(k[0], k[2], k[1], k[0], k[3], k[2]) : X.i.push(k[0], k[1], k[2], k[0], k[2], k[3]); } else B.face(nrm < 0 ? F.reverse() : F, cols[r.k]); } p = q; run += l; } }
+  return [B.mesh(M.side, false, true), X.mesh(M.road, false, true), V.mesh(M.flat, false, true)];
+}
+function services(ch) { // parking areas and petrol stations
+  if (!G.fuel) return null; const { s0, s1, o, g } = ch, B = new Buf(o), sign = (b, x, y, z, turn) => { const q = S.mesh(b); q.position.set(x - o.x, y + b.h / 2, z - o.z); q.rotation.y = turn; g.add(q); ch.free.push(q); };
+  G.lots.forEach((P, i) => { if (P[0][0] >= s0 && P[0][0] < s1) Rest.parking(P, i, B, gw); }); for (const t of G.fuel) if (t.s >= s0 && t.s < s1) Rest.station(t, B, gw, sign); return B.mesh(M.flat, true, true);
 }
 // Where a country road crosses the A 8: the real autobahn below the bridge, built like the one you drive on.
 function motorway(ch) {
@@ -138,7 +145,7 @@ function overBridges(ch) {
 function buildings(ch) {
   const { s0, s1, o } = ch, b = G.bld, B = new Buf(o, ['aU', 3]); let lo = 0, hi = b.s.length; while (lo < hi) { const m = lo + hi >> 1; if (b.s[m] < s0) lo = m + 1; else hi = m; }
   const brick = ROADS[G.id].land === 'be', walls = brick ? [C(0.36, 0.17, 0.11), C(0.42, 0.21, 0.14), C(0.31, 0.15, 0.11), C(0.62, 0.59, 0.54), C(0.46, 0.33, 0.22)] : [C(0.62, 0.59, 0.52), C(0.68, 0.66, 0.62), C(0.6, 0.53, 0.4), C(0.64, 0.6, 0.48), C(0.55, 0.55, 0.52)], roofs = [C(0.24, 0.1, 0.06), C(0.2, 0.09, 0.06), C(0.13, 0.09, 0.07), C(0.27, 0.13, 0.08), C(0.1, 0.095, 0.095)], wood = C(0.16, 0.095, 0.05);
-  for (let i = lo; i < b.s.length && b.s[i] < s1; i++) { const s = b.s[i], d = b.d[i] / 10, l = b.l[i] / 10, q = b.w[i] / 10, t = b.t[i], f = frame(s), an = b.a[i] / 250 * Math.PI + Math.atan2(f.ty, f.tx), R = rng(i + 5), [x, y0, z] = gw(s, d), c = Math.cos(an), n = Math.sin(an); let h = b.h[i] / 2, y = y0 - 1.2; mark(ch, s, d, l / 2 + 2);
+  for (let i = lo; i < b.s.length && b.s[i] < s1; i++) { if (G.bare && G.bare.has(i)) continue; const s = b.s[i], d = b.d[i] / 10, l = b.l[i] / 10, q = b.w[i] / 10, t = b.t[i], f = frame(s), an = b.a[i] / 250 * Math.PI + Math.atan2(f.ty, f.tx), R = rng(i + 5), [x, y0, z] = gw(s, d), c = Math.cos(an), n = Math.sin(an); let h = b.h[i] / 2, y = y0 - 1.2; mark(ch, s, d, l / 2 + 2);
     const P = (a, e, u) => [x + a * c - e * n, y + u, z - a * n - e * c], L = l / 2, W = q / 2, far = Math.abs(d) > 300;
     if (t === 1) { h = Math.max(4.5, h); const col = R() < 0.5 ? C(0.5, 0.5, 0.49) : R() < 0.5 ? C(0.58, 0.55, 0.5) : C(0.36, 0.39, 0.42), kd = h > 7 || R() < 0.4 ? 2 : 3; H4(B, P, L, W, h + 1.2, col, kd); B.face([P(-L, W, h + 1.2), P(-L, -W, h + 1.2), P(L, -W, h + 1.2), P(L, W, h + 1.2)], C(0.24, 0.24, 0.235)); if (h > 40) { B.face([P(-L, W, h + 1), P(L, W, h + 1), P(L, W, h + 3), P(-L, W, h + 3)], col); } continue; }
     if (t === 2 && l * q < 50) { H4(B, P, L, W, 3.6, R() < 0.5 ? wood : walls[i % 5], 0); gable(B, P, L, W, 3.6, 0.8, roofs[(i * 7) % 5], wood, 0.25); continue; }
@@ -155,6 +162,8 @@ const mark = (ch, s, d, r) => { for (let i = Math.floor((s - r) / 5); i <= (s + 
 function trees(ch) {
   const { s0, s1, o } = ch, R = rng(s0 / CH + 13), P = [], CC = [], TT = [], I = []; let k = 0;
   for (const r of G.rib) if (r.s[0] < s1 + 200 && r.s[0] > s0 - 700) for (let i = 0; i < r.s.length; i++) if (r.s[i] >= s0 - 9 && r.s[i] < s1 + 9) mark(ch, r.s[i], r.d[i], r.w / 2 + 2.2);
+  for (const P of G.lots || []) if (P[0][0] > s0 - 400 && P[0][0] < s1 + 400) { const S = P.map(q => q[0]), D = P.map(q => q[1]), a = Math.min(...S), b = Math.max(...S), c = Math.min(...D), e = Math.max(...D); for (let s = a; s <= b; s += 10) for (let d = c; d <= e; d += 10) mark(ch, s, d, 6); }
+  for (const t of G.fuel || []) if (t.s > s0 - 60 && t.s < s1 + 60) mark(ch, t.s, t.d, 24);
   for (const b of G.over) if (Math.abs(b.s - (s0 + 250)) < 420) b.p.forEach(p => mark(ch, p[0], p[1], b.w / 2 + 9)); for (const s of signs) if (s.s > s0 - 5 && s.s < s1 + 45 && !s.tiny) for (let q = 0; q < 45; q += 5) for (let e = 0; e < 9; e += 4) mark(ch, s.s - q, (s.side || 1) > 0 ? at(G.wR, s.s) + e + 1 : -at(G.wL, s.s) - e - 1, 2);
   // plants turn towards the camera, so each one needs its half width free on every side: SIDE is how far the leaves below 3 m reach
   const near = []; for (let s = Math.max(2, s0 - (G.rural ? 700 : 0)); G.rural && s < Math.min(G.L - 2, s1 + 700); s += 5) { const f = frame(s); near.push(f.x, f.n, Math.max(at(G.wR, s), at(G.wL, s))); }
@@ -174,7 +183,7 @@ function trees(ch) {
 }
 function furniture(ch) { // posts, signs, pylons
   const { s0, s1, o, g } = ch, B = new Buf(o), St = new Buf(o), white = C(0.78, 0.78, 0.76), black = C(0.03, 0.03, 0.03), out = [];
-  for (let s = Math.ceil(s0 / 50) * 50; s < s1; s += 50) { if (inTunnel(s, 5) || s < 2 || s > G.L - 2 || (G.rural && inTown(s)) || Rings.ringAt(s)) continue; for (const d of [at(G.wR, s) + 0.75, -at(G.wL, s) - 0.75]) { if (d > 0 && rampGap(s)) continue; const v = w(s, d), f = frame(s), a = Math.atan2(-f.ty, f.tx); const b = onBridge(s) ? 0.25 : 0; B.box(v[0], v[1] + b, v[2], 0.12, 0.72, 0.12, a, white); B.box(v[0], v[1] + b + 0.72, v[2], 0.125, 0.2, 0.125, a, black); B.box(v[0], v[1] + b + 0.77, v[2], 0.14, 0.11, 0.05, a, C(2.2, 2.1, 1.7)); B.box(v[0], v[1] + b + 0.92, v[2], 0.12, 0.08, 0.12, a, white); } }
+  for (let s = Math.ceil(s0 / 50) * 50; s < s1; s += 50) { if (inTunnel(s, 5) || s < 2 || s > G.L - 2 || (G.rural && inTown(s)) || Rings.ringAt(s)) continue; for (const d of [at(G.wR, s) + 0.75, -at(G.wL, s) - 0.75]) { if (d > 0 && rampGap(s) || G.open && G.open.has((d > 0 ? 1 : -1) * Math.round(s / 10))) continue; const v = w(s, d), f = frame(s), a = Math.atan2(-f.ty, f.tx); const b = onBridge(s) ? 0.25 : 0; B.box(v[0], v[1] + b, v[2], 0.12, 0.72, 0.12, a, white); B.box(v[0], v[1] + b + 0.72, v[2], 0.125, 0.2, 0.125, a, black); B.box(v[0], v[1] + b + 0.77, v[2], 0.14, 0.11, 0.05, a, C(2.2, 2.1, 1.7)); B.box(v[0], v[1] + b + 0.92, v[2], 0.12, 0.08, 0.12, a, white); } }
   const place = (sg, s, d, h, yaw = 0) => { const q = S.mesh(sg), f = frame(s), v = w(s, d); q.position.set(v[0] - o.x, v[1] + h + sg.h / 2, v[2] - o.z); q.rotation.y = Math.atan2(-f.tx, f.ty) + yaw; q.castShadow = true; g.add(q); ch.free.push(q); return [v, f]; };
   for (const p of signs) { if (p.s < s0 || p.s >= s1) continue;
     if (p.gantry !== undefined) { const R = at(G.wR, p.s) + 1.6, l = Math.max(2, Math.round(at(G.thw, p.s) / G.LW)), a = w(p.s, R), m = w(p.s, -1.1), H = 6.3; for (const v of [a, m]) post(St, v, 0.2, H + 1.1, 0); for (const h of [H, H + 1]) St.face([[a[0], a[1] + h, a[2]], [m[0], m[1] + h, m[2]], [m[0], m[1] + h + 0.18, m[2]], [a[0], a[1] + h + 0.18, a[2]]]); for (let i = 0; i < 9; i++) { const x = (i + 0.5) / 9; const u = a.map((q, k) => lerp(q, m[k], x)), t = a.map((q, k) => lerp(q, m[k], x + (i % 2 ? 0.05 : -0.05))); St.face([[u[0], u[1] + H, u[2]], [t[0], t[1] + H + 1, t[2]], [t[0], t[1] + H + 1, t[2] + 0.1], [u[0], u[1] + H, u[2] + 0.1]]); } for (let i = 0; i < l; i++) place(S.limitSign(p.gantry, true), p.s - 0.45, G.LW * (i + 0.5), H - 0.25); continue; }
@@ -185,7 +194,7 @@ function furniture(ch) { // posts, signs, pylons
 // ---- radar traps (made up; the places are not real)
 export function traps() { const R = [], L = G.lim; if (G.rural) { L.forEach((l, i) => { const e = i + 1 < L.length ? L[i + 1].s : G.L; if (e - l.s > 450 && rng(i + 11)() < 0.45) R.push({ s: Math.round(l.s + (e - l.s) * 0.6), v: l.v }); }); return R; } L.forEach((l, i) => { const e = i + 1 < L.length ? L[i + 1].s : G.L; if (l.v && l.s > 11000 && e - l.s > 900 && rng(i + 3)() < 0.6) R.push({ s: Math.round(l.s + (e - l.s) * 0.62), v: l.v }); }); return R; }
 function trapBox(ch) { const B = new Buf(ch.o); let n = 0; for (const t of G.traps) if (t.s >= ch.s0 && t.s < ch.s1) { const v = w(t.s, at(G.wR, t.s) + 2.2); B.box(v[0], v[1], v[2], 0.6, 2.1, 0.6, 0, C(0.3, 0.32, 0.33)); B.box(v[0], v[1] + 1.3, v[2], 0.62, 0.45, 0.62, 0, C(0.03, 0.03, 0.04)); n++; } return n ? B.mesh(M.flat, true) : null; }
-const STEPS = [ch => land(ch), ch => road(ch), ch => overBridges(ch), ch => buildings(ch), ch => sideRoads(ch), ch => motorway(ch), ch => circles(ch), ch => rails(ch), ch => furniture(ch), ch => trees(ch), ch => trapBox(ch)], BARE = 7; // pieces seen only from the air, far away, stop after BARE steps
+const STEPS = [ch => land(ch), ch => road(ch), ch => overBridges(ch), ch => buildings(ch), ch => sideRoads(ch), ch => motorway(ch), ch => services(ch), ch => circles(ch), ch => rails(ch), ch => furniture(ch), ch => trees(ch), ch => trapBox(ch)], BARE = 8; // pieces seen only from the air, far away, stop after BARE steps
 export function init(sc) { scene = sc; root = new T.Group(); scene.add(root); reload(); }
 function wipe() { clear(); strips.gone = true; for (let k = 0; k < 9; k++) if (strips[k]) { const u = M.land[bank + k].uL, t = u.value; if (t && t !== blankT) t.dispose(); u.value = null; } strips = {}; if (farGroup) { root.remove(farGroup); farGroup.traverse(m => { if (m.geometry) m.geometry.dispose(); }); farGroup = null; } }
 export function reload() { cancel(); wipe(); lay(); paint(); } // after geo.use(): forget the old road and lay out the new one

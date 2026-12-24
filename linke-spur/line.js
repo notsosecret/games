@@ -1,9 +1,9 @@
 // The racing line. For every road two paths are worked out once: `own` stays in the lane, `all` uses the whole width of our
 // lanes (on a country road the other lane too). Each is the path with the least curvature between its edges, and from it follows
 // the speed at every point: as fast as the grip allows in each bend, with one braking zone in front of it.
-import { T } from './mats.js?v=7';
-import { G, frame, at, lanesAt, clamp, lerp, smooth } from './geo.js?v=11';
-import * as World from './world.js?v=16';
+import { T } from './mats.js?v=8';
+import { G, frame, at, lanesAt, clamp, lerp, smooth } from './geo.js?v=12';
+import * as World from './world.js?v=17';
 const SIDE = 1.12, ways = {}; // SIDE: how far the middle of the car stays from the edge
 function bends(ds, n) { const g = new Float64Array(n); let a = frame(0), x = a.tx, y = a.ty; for (let i = 0; i < n; i++) { const f = frame(Math.min(G.L, (i + 0.5) * ds)), c = (x * f.ty - y * f.tx), d = x * f.tx + y * f.ty; g[i] = -Math.atan2(c, d) / ds; x = f.tx; y = f.ty; } g[0] = 0; return g; }
 function relax(g, lo, hi, d, ds, turns) { // push the path towards the least curvature, one point at a time
@@ -35,6 +35,6 @@ export const lean = (a, W, s) => { const u = clamp(s / W.ds - 0.5, 0, W.n - 2.00
 // ---- the line on the road: green where you can stay on the gas, red where it is time to brake
 const N = 70; let mesh, pos, col;
 export function init(scene) { const g = new T.BufferGeometry(), I = []; pos = new T.BufferAttribute(new Float32Array(N * 6), 3); col = new T.BufferAttribute(new Float32Array(N * 8), 4); for (const a of [pos, col]) a.setUsage(T.DynamicDrawUsage); for (let i = 0; i < N * 2 - 2; i += 2) I.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); g.setAttribute('position', pos); g.setAttribute('aC', col); g.setIndex(I); mesh = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -10, vertexShader: 'attribute vec4 aC;varying vec4 c;void main(){c=aC;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec4 c;void main(){gl_FragColor=c;}' })); mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 1; scene.add(mesh); }
-export function draw(on, P, target, speed) { // target(s): where the car will be, speed(s): how fast it may go there
-  mesh.visible = on; if (!on) return; const far = clamp(P.v * 4.2, 60, 420), p = pos.array, c = col.array; for (let i = 0; i < N; i++) { const u = i / (N - 1), r = P.l / 2 + 0.6 + far * u ** 1.5, s = Math.min(G.L - 1, P.s + r), f = frame(s), d = lerp(P.d, target(s), smooth(0, 14 + P.v * 0.5, r)), v = speed(s), need = Math.max(0, (P.v * P.v - v * v) / (2 * Math.max(4, r))), w = 0.17 + r * 0.0012, k = smooth(1.2, 4.5, need), m = smooth(4, 8.5, need), a = 0.62 * (1 - u ** 3) * smooth(0, 0.05, u); for (const [j, x] of [[0, d - w], [1, d + w]]) { const o = (i * 2 + j) * 3; p[o] = f.x + f.ty * x - World.origin.x; p[o + 1] = f.h + 0.03; p[o + 2] = -(f.n - f.tx * x) - World.origin.z; c.set([lerp(0.05, 0.95, k), lerp(0.75, lerp(0.6, 0.05, m), k), lerp(0.25, 0.04, k), a], (i * 2 + j) * 4); } } pos.needsUpdate = col.needsUpdate = true;
+export function draw(on, P, target, speed, up) { // target(s): where the car will be, speed(s): how fast it may go there, up(s): height above the autobahn
+  mesh.visible = on; if (!on) return; const far = clamp(P.v * 4.2, 60, 420), p = pos.array, c = col.array; for (let i = 0; i < N; i++) { const u = i / (N - 1), r = P.l / 2 + 0.6 + far * u ** 1.5, s = Math.min(G.L - 1, P.s + r), f = frame(s), d = lerp(P.d, target(s), smooth(0, 14 + P.v * 0.5, r)), v = speed(s), need = Math.max(0, (P.v * P.v - v * v) / (2 * Math.max(4, r))), w = 0.17 + r * 0.0012, k = smooth(1.2, 4.5, need), m = smooth(4, 8.5, need), a = 0.62 * (1 - u ** 3) * smooth(0, 0.05, u); for (const [j, x] of [[0, d - w], [1, d + w]]) { const o = (i * 2 + j) * 3; p[o] = f.x + f.ty * x - World.origin.x; p[o + 1] = f.h + 0.03 + (up ? up(s) : 0); p[o + 2] = -(f.n - f.tx * x) - World.origin.z; c.set([lerp(0.05, 0.95, k), lerp(0.75, lerp(0.6, 0.05, m), k), lerp(0.25, 0.04, k), a], (i * 2 + j) * 4); } } pos.needsUpdate = col.needsUpdate = true;
 }

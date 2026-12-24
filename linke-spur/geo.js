@@ -19,7 +19,7 @@ const region = id => fars[id] || (fars[id] = (async () => { const raw = await un
 async function open(id, tick) {
   const ab = id.includes('-'), steady = k => { // drop the odd post that belongs to a crossing road
     let up = 0; for (let i = 1; i < k.length; i++) up += Math.sign(k[i][1] - k[i - 1][1]); const g = k.map(([s, v]) => v - Math.sign(up) * s / 1000); return k.filter((q, i) => { const w = g.slice(Math.max(0, i - 5), i + 6).sort((a, b) => a - b); return Math.abs(g[i] - w[w.length >> 1]) < 1.2; }); }; const land = ab ? 'ab/' + id.replace(/r$/, '') : LANDS[id]; if (!land && id !== 'a8') await load('a8');
-  const G = { id, dir: id === 'a8' ? 'data/' : ab ? `data/ab/${id}/` : `data/${id}/`, DM: 20, LW: 3.75 }, [file, hills] = await Promise.all([fetched(id === 'a8' ? 'data/route.bin?v=2' : ab ? `data/ab/${id}/route.bin?v=2` : `data/${id}/route.bin?v=3`), land ? region(land) : null]);
+  const G = { id, dir: id === 'a8' ? 'data/' : ab ? `data/ab/${id}/` : `data/${id}/`, DM: 20, LW: 3.75 }, [file, hills, more0] = await Promise.all([fetched(id === 'a8' ? 'data/route.bin?v=2' : ab ? `data/ab/${id}/route.bin?v=2` : `data/${id}/route.bin?v=3`), land ? region(land) : null, ab || id === 'a8' || id === 'ae' ? fetched(`${id === 'a8' ? 'data/' : ab ? `data/ab/${id}/` : 'data/ae/'}exits.json?v=1`).then(b => new Response(b).json()).catch(() => null) : null]);
   const raw = await unpack(file), n = size(raw); Object.assign(G, text(raw, n)); if (ab) G.km = steady(G.km);
   let o = 4 + n; const A = {};
   for (const [k, [t, c]] of Object.entries(G.arrays)) {
@@ -37,6 +37,7 @@ async function open(id, tick) {
   G.ts = sum(A.ts, 10); G.td = A.td;
   G.bld = { s: sum(A.bs, 10), d: A.bd, l: A.bl, w: A.bw, a: A.ba, h: A.bh, t: A.bt };
   G.rings = G.rings || []; G.rib = []; for (let i = 0, p = 0; i < A.rn.length; i++) { const c = A.rn[i]; G.rib.push({ w: A.rw[i] / 10, k: A.rk[i], s: Float32Array.from(A.rs.subarray(p, p + c), v => v / 10), d: Float32Array.from(A.rd.subarray(p, p + c), v => v / 10) }); p += c; }
+  if (more0) beside(G, more0);
   if (hills) G.far = hills; else if (G.farWin) { // the hills far away are shared, except for a window around this road
     const [a, b, w, q] = G.farWin, B = roads.a8.far, h = B.z.slice(); for (let j = 0, i = 0; j < q; j++) { let v = 0; for (let k = 0; k < w; k++, i++) h[(b + j) * B.w + a + k] = (v += A.far[i]) / 4; } G.far = { ...B, z: h };
   } else { const F = G.far, h = new Float32Array(F.w * F.h); for (let j = 0, i = 0; j < F.h; j++) { let v = 0; for (let k = 0; k < F.w; k++, i++) h[i] = (v += A.far[i]) / 4; } F.z = h; Object.assign(F, { id: 'a8', url: 'data/far.jpg?v=1', sky: 'data/sky/', pw: 3001, ph: 2001, po: 0.5 }); }
@@ -48,6 +49,39 @@ async function open(id, tick) {
   const more = []; lim.forEach((l, i) => { const end = i + 1 < lim.length ? lim[i + 1].s : G.L; more.push(l); if (l.led) for (let s = l.s + 2600; s < end - 900; s += 2600) more.push({ s, v: [0, 120, 100, 120, 0][Math.floor(s / 2600) % 5], led: true }); });
   const km = []; for (const [s, k] of G.km) { const p = km[km.length - 1]; if (!p || (s - p[0] > 300 && Math.abs(Math.abs(p[1] - k) - (s - p[0]) / 1000) < 0.4)) km.push([s, k]); } G.km = km;
   G.lim = more; if (G.rural) G.lim = G.limit.map(([s, v]) => ({ s, v })); delete G.arrays; roads[id] = G; return G;
+}
+function round(s, d) { // cut the corners of a coarse line, twice, wherever it turns by more than two degrees
+  for (let k = 0; k < 2; k++) { const S = [s[0]], D = [d[0]], n = s.length; for (let i = 1; i < n - 1; i++) { const ax = s[i] - s[i - 1], ay = d[i] - d[i - 1], bx = s[i + 1] - s[i], by = d[i + 1] - d[i], la = Math.hypot(ax, ay) || 1, lb = Math.hypot(bx, by) || 1; if ((ax * bx + ay * by) / la / lb > 0.9994) { S.push(s[i]); D.push(d[i]); continue; } const u = Math.min(0.25, 14 / la), v = Math.min(0.25, 14 / lb); S.push(s[i] - ax * u, s[i] + bx * v); D.push(d[i] - ay * u, d[i] + by * v); } S.push(s[n - 1]); D.push(d[n - 1]); s = Float32Array.from(S); d = Float32Array.from(D); }
+  return [s, d];
+}
+// The extra lane beside our lanes ends exactly where the slip road leaves (out), and begins where one joins. Where the route file has none, it is added.
+function merge(G, r, out) {
+  const n = r.s.length, e = out ? 0 : n - 1, s = r.s[e], d = r.d[e], DM = G.DM, mid = x => G.thw[Math.min(G.m - 1, Math.round(x / DM))] + 1.9; if (d < 0 || s < 400 || s > G.L - 400 || Math.abs(d - mid(s)) > 3.4) return; const k = out ? Math.min(n - 1, 6) : Math.max(0, n - 7); if ((out ? r.s[k] - s : s - r.s[k]) < 8 || r.d[k] < d - 0.3 || (r.k === 8 && r.d[k] < d + 0.5)) return;
+  for (let i = 0; i < n; i++) { const g = Math.abs(r.s[i] - s); if (g < 60 && r.d[i] > 0 && r.d[i] < d + 12) r.d[i] += (mid(r.s[i]) - d) * (1 - smooth(0, 60, g)); }
+  const S = Array.from(r.s), D = Array.from(r.d); if (out) { S.unshift(s - 34); D.unshift(mid(s - 34)); } else { S.push(s + 34); D.push(mid(s + 34)); } r.s = Float32Array.from(S); r.d = Float32Array.from(D); // it starts on the extra lane and covers the end of its line
+  const i0 = out ? Math.floor((s + 8) / DM) - 1 : Math.ceil((s - 8) / DM) + 1, dir = out ? -1 : 1, len = Math.round(230 / DM), tap = 60 / DM, old = G.aux; for (let i = i0 - dir, p = old[i0]; i > 0 && i < G.m && old[i] > 0 && old[i] <= p + 0.01; i -= dir) { p = old[i]; old[i] = 0; }
+  for (let j = 0; j <= len; j++) { const i = i0 + dir * j; if (i < 1 || i > G.m - 2 || (j > 90 / DM && old[i] > 3)) break; const a = 3.75 * clamp((len - j) / tap, 0, 1); if (a > old[i]) { old[i] = a; G.wR[i] = Math.max(G.wR[i], G.thw[i] + a + 0.7); } }
+}
+// Where the mapped way passes the pumps at a distance, lead it past them.
+function detour(G, e, t, a, D) {
+  if (!t || t.d > 130) return; const u = Math.round((t.s - a) / 5), w = (t.z ? t.z[1] : 11) / 2, to = t.d - 2.6; if (u < 22 || u > D.length - 2 || Math.abs(D[u] - t.d) < w + 3) return; const turn = Math.abs(to - D[u]), L = clamp(Math.round(turn * 0.8) + 6, 14, 28), i0 = u - 5, i1 = u + 5; if (i0 - L < 6 || turn / L / 5 > 0.42) return;
+  const own = s => { const i = Math.min(G.m - 1, Math.round(s / G.DM)); return G.thw[i] - 1.875; }, wall = G.walls.some(([, W]) => W.some(q => q[1] > 0 && q[0] > a + (i1 - 2) * 5 && q[0] < a + (i1 + L) * 5)); if (i1 + L > D.length) { if (wall) return; while (D.length < i1 + L + 2) D.push(own(a + D.length * 5)); }
+  for (let i = i0 - L; i <= i1 + L; i++) D[i] = lerp(D[i], to, smooth(i0 - L, i0, i) * (1 - smooth(i1, i1 + L, i)));
+}
+// Slip roads, service areas and petrol stations: see rest.js. They replace the rough ribbons of the route file.
+function beside(G, J) {
+  const run = a => { let v = 0; return Float32Array.from(a, x => (v += x) / 10); }, near = (s, d) => J.areas.some(e => s > e.x - 150 && s < e.e + 150 && d > 8 && d < 300);
+  G.rib = G.rib.filter(r => { const m = r.s.length >> 1; return r.k !== 0 && !(r.k === 2 && r.w < 4 && near(r.s[m], r.d[m])); }); let id = 0; const add = (w, k, s, d) => G.rib.push({ w, k, s, d, id: id++ });
+  for (const [w, k, s, d] of J.links) add(w / 10, k, ...round(run(s), run(d))); G.lots = J.lots; G.fuel = J.fuel; G.areas = J.areas;
+  const B = G.bld; const solid = (t, i) => { const l = B.l[i] / 20, w = B.w[i] / 20, c = Math.hypot(B.s[i] - t.s, B.d[i] / 10 - t.d); return B.l[i] > 160 && c < (l + w) / 2 + 8; };
+  for (const t of J.fuel) if (!t.z) { let a = 0, hit = []; for (let i = 0; i < B.s.length && B.s[i] < t.s + 70; i++) if (B.s[i] > t.s - 70 && Math.abs(B.d[i] / 10 - t.d) < 110) hit.push(i); while (a++ < 14 && Math.abs(t.d) > 45 && hit.some(i => solid(t, i))) t.d -= Math.sign(t.d) * 4; } // out of the big building it stands in
+  for (const e of J.areas) if (e.p) { const [a, D] = e.p; detour(G, e, J.fuel[e.g], a, D); e.s = a; for (let k = 0; k < 4 || (k < 90 && D.some((v, i) => i && Math.abs(v - D[i - 1]) > 2.6)); k++) { const q = D.slice(); for (let i = 1; i < q.length - 1; i++) D[i] = (q[i - 1] + 2 * q[i] + q[i + 1]) / 4; } e.d = Float32Array.from(D); e.end = a + (D.length - 1) * 5; add(5.8, 8, Float32Array.from(D, (v, i) => a + i * 5), e.d); e.rib = G.rib[G.rib.length - 1]; }
+  for (const r of G.rib) if (r.k === 6 || r.k === 8) for (const out of [1, 0]) merge(G, r, out);
+  for (const e of J.areas) if (e.d) for (const t of G.fuel) { // the way through runs beside the pumps, not over them
+    const u = (t.s - e.s) / 5, i = Math.floor(u); if (i < 2 || i > e.d.length - 3) continue; const q = lerp(e.d[i], e.d[i + 1], u - i), w = (t.z ? t.z[1] : 11) / 2; if (Math.abs(q - t.d) < w + 3) { t.a = Math.atan2(-(e.d[i + 2] - e.d[i - 1]), 15); t.d = q + (t.d >= q ? 1 : -1) * 2.6; t.z = [t.z ? t.z[0] : 22, Math.min(15, w * 2)]; } }
+  G.open = new Set(); for (const r of G.rib) if (r.k > 5) for (let i = 0; i < r.s.length; i++) { const sd = r.d[i] > 0 ? 1 : -1, W = sd > 0 ? G.wR : G.wL, u = Math.min(G.m - 1, Math.round(r.s[i] / G.DM)), gap = sd * r.d[i] - W[u] - r.w / 2; if (gap > -r.w - 1 && gap < 1.4) for (const q of [-1, 0, 1]) G.open.add(sd * (Math.round(r.s[i] / 10) + q)); } // no crash barrier here
+  G.bare = new Set(); for (const e of J.areas) if (e.d) for (let i = 0; i < B.s.length && B.s[i] < e.end; i++) { const u = (B.s[i] - e.s) / 5, k = Math.floor(u); if (k >= 0 && k < e.d.length && Math.abs(B.d[i] / 10 - e.d[k]) < Math.min(B.l[i], B.w[i]) / 20 + 3.2) G.bare.add(i); } // nothing stands on it
+  for (const t of G.fuel) { const [l] = t.z || [22];  for (let i = 0; i < B.s.length; i++) { if (B.s[i] < t.s - 45) continue; if (B.s[i] > t.s + 45) break; const e = Math.hypot(B.s[i] - t.s, B.d[i] / 10 - t.d); if (e < (t.z ? 5 : 9) + (B.l[i] < l * 13 ? 4 : 0)) G.bare.add(i); else if (e < 42 && B.l[i] / 10 < 60) t.shop = true; } } // our canopy instead of a house, and the real shop where the map has one
 }
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const lerp = (a, b, t) => a + (b - a) * t;
