@@ -41,6 +41,9 @@ if __name__ == '__main__':
     J['len'] = {}; J['exits'] = {} # for ride.html: the length and the exits of every autobahn, both directions
     for i, f in [('a8', ''), ('ae', 'ae/')] + [(i, 'ab/' + i + '/') for i in sorted(os.listdir(D + '/ab'))]:
         h = load(os.path.join(D, f + 'route.bin'))[1]; J['len'][i] = h['L']; J['exits'][i] = [[e[0], e[2].split('/')[0].strip()] for e in h['exits'] if e[1] and 3000 < e[0] < h['L'] - 3000]
+    for i in re.findall(r"^  '?([\w/]+)'?: \{ (?:name|area|link|from|land|austria|places)", src, re.M): # nav.js needs the length of every country road, the links and the way back too
+        f = os.path.join(D, i, 'route.bin')
+        if i not in J['len'] and os.path.exists(f): J['len'][i] = load(f)[1]['L']
     # country roads share stretches: count every metre once
     done = None; m = 0
     for l in own:
