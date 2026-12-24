@@ -1,13 +1,14 @@
 // Builds the landscape in 500 m pieces around the car, from the real route, terrain, forests and buildings.
 import { ROADS } from './roads.js?v=15';
 import { M, U, T, tex } from './mats.js?v=9';
-import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend, below, borrow, copy, has, load } from './geo.js?v=20';
-import * as Hoch from './hochfelln.js?v=2';
-import * as Cross from './cross.js?v=3';
-import * as Rings from './rings.js?v=18';
-import * as Rest from './rest.js?v=9';
-import * as Pit from './pit.js?v=9';
-import * as S from './signs.js?v=26';
+import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend, below, borrow, copy, has, load } from './geo.js?v=21';
+import * as Hoch from './hochfelln.js?v=3';
+import * as Cross from './cross.js?v=4';
+import * as Rings from './rings.js?v=19';
+import * as Rest from './rest.js?v=10';
+import * as Pit from './pit.js?v=10';
+import * as S from './signs.js?v=27';
+import { lot } from './cars.js?v=26';
 export const CH = 500; const V = { x: 0, y: 0, z: 0 };
 let scene, root, bank = 0, chunks = new Map(), queue = [], strips = {}, signs, farGroup; export const origin = { x: 0, z: 0 };
 const C = (r, g, b) => [r, g, b];
@@ -116,7 +117,8 @@ const onBridge = (s, pad = 0) => G.bridges.find(b => s > b[0] - pad && s < b[1] 
 const rampGap = s => G.nose.some(([n, k]) => k === 'x' ? s > n - 30 && s < n + 130 : s > n - 130 && s < n + 30);
 const drop = (s, sd) => { if (onBridge(s, 8) || inTunnel(s, 4)) return true; const u = Math.floor(s / 40) * 40 + 20, w0 = sd > 0 ? at(G.wR, u) : at(G.wL, u); return !inTown(u) && Math.min(ground(u, sd * (w0 + 6)), ground(u, sd * (w0 + 11))) - frame(u).h < -2.4; };
 const inTown = s => { const l = limitAt(s).v; return l > 0 && l <= 50; };
-export const rise = (e, s) => Pit.rise(e, s, gw);
+const slipGround = (s, d, up) => (G.hoch && !a8 && Math.abs(d) < 38 ? raw : gw)(s, d, up); // slip roads cross the road below on a bridge
+export const rise = (e, s) => Pit.rise(e, s, slipGround);
 export const railLeft = s => G.rural ? at(G.olw, s) < 1.6 || drop(s, -1) : true;
 export function railRight(s) { // is there a crash barrier on the right here?
   if (G.rural) return drop(s, 1);
@@ -147,12 +149,12 @@ function rails(ch) {
 function post(B, v, r, h, ang, col) { const c = Math.cos(ang) * r, s = Math.sin(ang) * r, P = [[c, s], [-s, c], [-c, -s], [s, -c]]; for (let i = 0; i < 4; i++) { const a = P[i], b = P[(i + 1) % 4]; B.face([[v[0] + a[0], v[1], v[2] + a[1]], [v[0] + a[0], v[1] + h, v[2] + a[1]], [v[0] + b[0], v[1] + h, v[2] + b[1]], [v[0] + b[0], v[1], v[2] + b[1]]], col); } }
 function sideRoads(ch) {
   const { s0, s1, o } = ch, B = new Buf(o), X = new Buf(o, ['aD', 2], ['aW', 3]), cols = [C(0.115, 0.115, 0.12), C(0.13, 0.13, 0.13), C(0.15, 0.148, 0.14), C(0.25, 0.22, 0.17), C(0.2, 0.18, 0.16)];
-  const V = new Buf(o); for (const r of G.rib) { if (r.s[0] < s0 || r.s[0] >= s1) continue; if (r.own) continue; if (r.k > 5) { const fit = zone && ch.am ? meet : null; Rest.slip(r, X, V, G.hoch && !a8 ? (s, d, up) => (Math.abs(d) < 38 ? raw : gw)(s, d, up) : gw, fit); Rest.gore(r, V, fit); continue; } let p = null, run = 0; const n = r.s.length; let mid = r.mid || Array.from(r.s, (v, i) => gw(clamp(v, 1, G.L - 1), r.d[i], 0.08 + Math.min(0.35, Math.abs(r.d[i]) * 0.0016))); if (zone && ch.am && r.k === 5) mid = mid.map(meet); for (let i = 0; i < n; i++) { if (!ch.am && Cross.covers(mid[i])) { p = null; continue; } if (zone) { const c = mid[i], o8 = own8(c[0], c[2]).e; if (ch.am ? r.k !== 5 && o8 < NEAR + 10 : o8 > NEAR + 10 && its(c[0], c[2])) { p = null; continue; } } const a = mid[Math.max(0, i - 1)], b = mid[Math.min(n - 1, i + 1)], c = mid[i], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, ex = -(b[2] - a[2]) / l * r.w / 2, ez = (b[0] - a[0]) / l * r.w / 2, f = frame(r.s[i]), dd = ex * f.ty + ez * f.tx, ds = ex * f.tx - ez * f.ty, side = k => ground(clamp(r.s[i] + ds * k, 1, G.L - 1), r.d[i] + dd * k) - ground(clamp(r.s[i], 1, G.L - 1), r.d[i]), h = [-1, 1].map(k => clamp(side(k), -0.12 * r.w, 0.12 * r.w)), y = Math.max(h[0], h[1], 0), q = [-1, 1].map((k, j) => [c[0] + ex * k, c[1] + lerp(h[j], y, 0.6), c[2] + ez * k]); if (r.mid) q[0][1] = q[1][1] = c[1]; if (p) { if (zone && ch.am && r.k === 5) { q[0] = meet(q[0]); q[1] = meet(q[1]); } const F = [p[0], q[0], q[1], p[1]], nrm = (F[1][2] - F[0][2]) * (F[2][0] - F[0][0]) - (F[1][0] - F[0][0]) * (F[2][2] - F[0][2]); if (r.k === 5) { const e = r.w - 0.5, W = [-e, 3, e], u = r.s[0] + run, k = [[p[0], -0.4, u - l], [q[0], -0.4, u], [q[1], r.w - 0.1, u], [p[1], r.w - 0.1, u - l]].map(([v, x, y]) => X.v(v[0], v[1], v[2], 0, 1, 0, null, [x, y], W)); nrm < 0 ? X.i.push(k[0], k[2], k[1], k[0], k[3], k[2]) : X.i.push(k[0], k[1], k[2], k[0], k[2], k[3]); } else B.face(nrm < 0 ? F.reverse() : F, cols[r.k]); } p = q; run += l; } }
+  const V = new Buf(o); for (const r of G.rib) { if (r.s[0] < s0 || r.s[0] >= s1) continue; if (r.own) continue; if (r.k > 5) { const fit = zone && ch.am ? meet : null; Rest.slip(r, X, V, slipGround, fit); Rest.gore(r, V, fit); continue; } let p = null, run = 0; const n = r.s.length; let mid = r.mid || Array.from(r.s, (v, i) => gw(clamp(v, 1, G.L - 1), r.d[i], 0.08 + Math.min(0.35, Math.abs(r.d[i]) * 0.0016))); if (zone && ch.am && r.k === 5) mid = mid.map(meet); for (let i = 0; i < n; i++) { if (!ch.am && Cross.covers(mid[i])) { p = null; continue; } if (zone) { const c = mid[i], o8 = own8(c[0], c[2]).e; if (ch.am ? r.k !== 5 && o8 < NEAR + 10 : o8 > NEAR + 10 && its(c[0], c[2])) { p = null; continue; } } const a = mid[Math.max(0, i - 1)], b = mid[Math.min(n - 1, i + 1)], c = mid[i], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, ex = -(b[2] - a[2]) / l * r.w / 2, ez = (b[0] - a[0]) / l * r.w / 2, f = frame(r.s[i]), dd = ex * f.ty + ez * f.tx, ds = ex * f.tx - ez * f.ty, side = k => ground(clamp(r.s[i] + ds * k, 1, G.L - 1), r.d[i] + dd * k) - ground(clamp(r.s[i], 1, G.L - 1), r.d[i]), h = [-1, 1].map(k => clamp(side(k), -0.12 * r.w, 0.12 * r.w)), y = Math.max(h[0], h[1], 0), q = [-1, 1].map((k, j) => [c[0] + ex * k, c[1] + lerp(h[j], y, 0.6), c[2] + ez * k]); if (r.mid) q[0][1] = q[1][1] = c[1]; if (p) { if (zone && ch.am && r.k === 5) { q[0] = meet(q[0]); q[1] = meet(q[1]); } const F = [p[0], q[0], q[1], p[1]], nrm = (F[1][2] - F[0][2]) * (F[2][0] - F[0][0]) - (F[1][0] - F[0][0]) * (F[2][2] - F[0][2]); if (r.k === 5) { const e = r.w - 0.5, W = [-e, 3, e], u = r.s[0] + run, k = [[p[0], -0.4, u - l], [q[0], -0.4, u], [q[1], r.w - 0.1, u], [p[1], r.w - 0.1, u - l]].map(([v, x, y]) => X.v(v[0], v[1], v[2], 0, 1, 0, null, [x, y], W)); nrm < 0 ? X.i.push(k[0], k[2], k[1], k[0], k[3], k[2]) : X.i.push(k[0], k[1], k[2], k[0], k[2], k[3]); } else B.face(nrm < 0 ? F.reverse() : F, cols[r.k]); } p = q; run += l; } }
   return [B.mesh(M.side, false, true), X.mesh(M.road, false, true), V.mesh(M.flat, false, true), ...(mouth.length && !ch.am ? [paved(ch)] : [])];
 }
 function services(ch) { // parking areas and petrol stations
   if (!G.fuel) return null; const { s0, s1, o, g } = ch, B = new Buf(o), sign = (b, x, y, z, turn) => { const q = S.mesh(b); q.position.set(x - o.x, y + b.h / 2, z - o.z); q.rotation.y = turn; g.add(q); ch.free.push(q); };
-  G.lots.forEach((P, i) => { if (P[0][0] >= s0 && P[0][0] < s1) Rest.parking(P, i, B, gw); }); for (const t of G.fuel) if (t.s >= s0 && t.s < s1) Rest.station(t, B, gw, sign); return [B.mesh(M.flat, true, true), ...Hoch.build(ch, Buf, M, gw, sign), ...(a8 ? [] : Hoch.under(ch, Buf, M))];
+  G.lots.forEach((P, i) => { if (P[0][0] >= s0 && P[0][0] < s1) Rest.parking(P, i, B, gw); }); for (const t of G.fuel) if (t.s >= s0 && t.s < s1) Rest.station(t, B, gw, sign); const more = Hoch.build(ch, Buf, M, gw, sign); return [B.mesh(M.flat, true, true), ...more, ...(a8 ? [] : Hoch.under(ch, Buf, M)), ...lot([...(B.park || []), ...(more.length ? G.hoch.park : [])], o)];
 }
 // Where a country road crosses the A 8: the real autobahn below the bridge, built like the one you drive on.
 function motorway(ch) {

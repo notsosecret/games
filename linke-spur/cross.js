@@ -4,7 +4,7 @@
 //   arms   [direction in degrees (0 = east, 90 = north), length, half width at the crossing, half width at its end, kind]
 //          kind: 1 = right of way, 0 = has to stop
 //   boards on an arm that has to stop: the yellow signs a driver sees there, top one first, rows as in signs.js
-import { G, frame, clamp, lerp, smooth, at } from './geo.js?v=20';
+import { G, frame, clamp, lerp, smooth, at } from './geo.js?v=21';
 export const CROSSINGS = [
   { on: ['bk', 'kb'], c: [21716.7, -16692.1], arms: [
     [196.2, 25, 3.5, 3.65, 1], [20.2, 30, 3.4, 2.9, 1],

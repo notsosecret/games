@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Set up a ride in Linke Spur</title>
+<meta name="description" content="Choose the road, start, finish, car and weather, and share the ride in Linke Spur as a link.">
+<meta name="theme-color" content="#0b4a98">
+<link rel="icon" href="icon.png">
+<link rel="preload" href="fonts/schild-700.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Schild;font-weight:400;src:url(fonts/schild-400.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Schild;font-weight:700;src:url(fonts/schild-700.woff2) format("woff2");font-display:swap}
+:root{color-scheme:dark;--blue:#0b4a98;--deep:#083a79;--pale:#cfe0f5;--yellow:#ffd21f}
+*{box-sizing:border-box;margin:0;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+h1{font-size:32px;line-height:1.05}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.zoom{right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+a{color:inherit;text-underline-offset:3px}
+body{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) 420px;height:100dvh;background:var(--blue);color:#fff;font:400 17px/1.35 Schild,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+.pic{position:relative;overflow:hidden;background:var(--deep)}
+.zoom{position:absolute;display:flex;gap:6px}
+.zoom button{min-height:44px;min-width:44px;border-radius:9px;background:#0a1524d9;font-weight:700;font-size:22px}
+[hidden]{display:none!important}
+form{overflow-y:auto;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(28px + env(safe-area-inset-bottom,0px));display:grid;gap:14px;align-content:start}
+label{display:grid;gap:4px}label span{color:var(--pale);font-size:16px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+select,input{font:inherit;color:#0a1524;background:#fff;border:0;border-radius:9px;height:48px;padding:0 12px;width:100%;-webkit-appearance:none;appearance:none}
+select{padding-right:34px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230b4a98' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center/13px;text-overflow:ellipsis}
+.sum{background:var(--deep);border-radius:12px;padding:14px 16px;display:grid;gap:10px}
+.sum b{font-size:21px;line-height:1.15;overflow-wrap:anywhere}.sum p{color:var(--pale)}
+#link{font-size:16px}
+.go,.alt{display:grid;place-items:center;min-height:50px;border-radius:9px;font-weight:700;text-decoration:none;text-align:center}
+.go{background:#fff;color:#0a1524}.alt{border:2px solid #ffffff8c}
+.end{color:var(--pale);font-size:16px}
+@media(max-width:760px){html,body{height:auto}body{display:block;overflow-x:clip}.pic{height:38dvh}form{overflow:visible;padding-top:18px}.zoom{flex-direction:column;top:12px;bottom:auto}h1{font-size:28px}}
+</style>
+</head>
+<body>
+<div class="pic"><canvas id="c" aria-label="Map with the ride. White dot: start. Dark dot: finish."></canvas><div class="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button></div></div>
+<form id="f" autocomplete="off">
+  <h1>Set up a ride</h1>
+  <div class="two"><label><span>Road</span><select id="group"></select></label><label><span>Direction and section</span><select id="road"></select></label></div>
+  <div class="two"><label><span>Start</span><select id="from"></select></label><label><span>Finish</span><select id="to"></select></label></div>
+  <label><span>Car</span><select id="car"></select></label>
+  <div class="two"><label><span>Conditions</span><select id="look"></select></label><label><span>Traffic</span><select id="dens"><option value="0.4">Light</option><option value="0.8" selected>Normal</option><option value="1.5">Holiday</option></select></label></div>
+  <label><span>Name of the ride (optional)</span><input id="name" maxlength="50" placeholder="Evening drive to Munich"></label>
+  <div class="sum"><b id="s1">Loading the roads</b><p id="s2"></p><input id="link" readonly aria-label="Link to this ride"><button type="button" class="go" id="share">Share the link</button><div class="two"><button type="button" class="alt" id="copy">Copy the link</button><a class="alt" id="try">Drive it now</a></div><p id="msg" role="status"></p></div>
+  <p class="end"><a href="roads.html">All roads in the game</a>. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://docs.overturemaps.org/attribution">Overture Maps Foundation</a>.</p>
+</form>
+<script type="module">
+// Builds a link to the game with a ride in it. main.js reads it (shared): ride, from, to, car, look, dens, name
+import { read, roadMap, km, join, at } from './roadmap.js?v=1';
+const $ = id => document.getElementById(id), opt = (v, t) => new Option(t, v); let map, R = null;
+try {
+  const now = Math.floor(Date.now() / 6e5), [d, game, { LOOKS }] = await Promise.all([read(), fetch('main.js?' + now).then(r => r.text()), import('./sky.js?' + now).catch(() => ({ LOOKS: { morning: { name: 'Morning' }, evening: { name: 'Evening' }, rain: { name: 'Rain' }, night: { name: 'Night' } } }))]), { ROADS, OTHER, J } = d;
+  map = roadMap($('c'), d, q => { if (q && q.id && q !== R.line) { set(q.id); fill(); } }, () => R && view()); $('zi').onclick = () => map.zoom(1.7); $('zo').onclick = () => map.zoom(1 / 1.7);
+  // the cars, from the list in main.js
+  for (const m of game.slice(game.indexOf('MODELS = ['), game.indexOf('\n];')).matchAll(/id: '([^']+)', name: '([^']+)', info: '([^']+)'/g)) $('car').append(opt(m[1], `${m[2]}, ${m[3]}`)); for (const k in LOOKS) $('look').append(opt(k, LOOKS[k].name));
+  const back = id => /^a\d-\d+r$/.test(id) ? id.slice(0, -1) : null, lineOf = id => { for (const q of d.roads) if (q.id === id) return [q, 0]; const o = OTHER[id] || back(id); for (const q of d.roads) if (q.id === o) return [q, 1]; return null; };
+  const groups = {}; for (const id in ROADS) { const q = ROADS[id]; if (q.link || !lineOf(id)) continue; const g = q.land ? 'Belgium' : q.places ? 'Country roads' : q.num || 'A 8'; (groups[g] = groups[g] || []).push(id); }
+  for (const g of Object.keys(groups).sort((a, b) => /^A \d/.test(b) - /^A \d/.test(a) || a.localeCompare(b, 'en', { numeric: true }))) $('group').append(opt(g, g)); if (groups['Country roads']) $('group').append([...$('group').options].find(o => o.value === 'Belgium') || '');
+  const list = g => { $('road').replaceChildren(...groups[g].map(id => opt(id, ROADS[id].short || `${ROADS[id].from} to ${ROADS[id].goal}`))); };
+  const stops = () => { const q = ROADS[R.id], out = q.places ? q.places.filter(p => p[2] && p[0] > 500 && p[0] < R.L - 900).map(p => [p[0] + 300, p[1]]) : (J.exits[R.id] || []).map(e => [e[0] + 350, e[1]]); return out; };
+  function set(id) { const [line, rev] = lineOf(id), g = Object.keys(groups).find(k => groups[k].includes(id)); $('group').value = g; list(g); $('road').value = id; R = { id, line, rev, L: J.len[id] || line.km * 1000 }; const q = ROADS[id], P = stops(); R.names = Object.fromEntries(P); $('from').replaceChildren(opt(60, `${q.from} (start)`), ...P.map(([s, n]) => opt(s, n))); ends(); }
+  function ends(keep) { const q = ROADS[R.id], s = +$('from').value; $('to').replaceChildren(opt(0, `${q.goal} (end)`), ...stops().filter(p => p[0] > s + 1500).map(([v, n]) => opt(v, n)).reverse()); if (keep) $('to').value = keep; if ($('to').selectedIndex < 0) $('to').value = 0; }
+  const spot = s => at(R.line.lines[0], Math.min(1, Math.max(0, R.rev ? 1 - s / R.L : s / R.L)));
+  function view() { const a = spot(+$('from').value), b = spot(+$('to').value || R.L), m = 1.5e-5, pts = [0, .25, .5, .75, 1].map(t => spot(+$('from').value + ((+$('to').value || R.L) - +$('from').value) * t)); map.pick = R.line; map.pins = [[...b, 1], [...a, 0]]; map.fit(join(pts.map(p => [p[0] - m, p[1] - m, p[0] + m, p[1] + m]))); }
+  const url = () => { const q = new URLSearchParams({ ride: R.id, from: $('from').value }); if (+$('to').value) q.set('to', $('to').value); q.set('car', $('car').value); q.set('look', $('look').value); q.set('dens', $('dens').value); const n = $('name').value.trim(); if (n) q.set('name', n); return new URL('./?' + q, location.href).href; };
+  function text() { const s = +$('from').value, e = +$('to').value, q = ROADS[R.id], a = R.names[s] || q.from, b = R.names[e] || q.goal, more = e ? 0 : q.more || 0; $('s1').textContent = $('name').value.trim() || `${a} to ${b}`; $('s2').textContent = `${$('name').value.trim() ? `${a} to ${b}, ` : ''}${km(((e || R.L) - s + more) / 1000)}, ${$('car').selectedOptions[0].text.split(',')[0]}, ${$('look').selectedOptions[0].text.toLowerCase()}, ${$('dens').selectedOptions[0].text.toLowerCase()} traffic`; $('link').value = $('try').href = url(); $('msg').textContent = ''; history.replaceState(null, '', 'ride.html' + new URL(url()).search); }
+  const fill = () => { text(); view(); };
+  const Q = new URLSearchParams(location.search), has = (id, v) => { if (v && [...$(id).options].some(o => o.value === v)) $(id).value = v; }; set(ROADS[Q.get('ride')] && !ROADS[Q.get('ride')].link && lineOf(Q.get('ride')) ? Q.get('ride') : 'a8'); has('from', Q.get('from')); ends(Q.get('to')); has('car', Q.get('car')); has('look', Q.get('look')); has('dens', Q.get('dens')); $('name').value = (Q.get('name') || '').slice(0, 50); if (!Q.get('car')) has('car', 'c63a');
+  $('group').onchange = () => { set(groups[$('group').value][0]); fill(); }; $('road').onchange = () => { set($('road').value); fill(); }; $('from').onchange = () => { ends($('to').value); fill(); }; $('to').onchange = fill; for (const id of ['car', 'look', 'dens']) $(id).onchange = text; $('name').oninput = text; $('f').onsubmit = e => e.preventDefault(); $('link').onclick = () => $('link').select();
+  const copy = async () => { try { await navigator.clipboard.writeText($('link').value); $('msg').textContent = 'The link is copied.'; } catch { $('link').focus(); $('link').select(); $('msg').textContent = 'Copying was not allowed here. The link is selected, so you can copy it yourself.'; } };
+  $('copy').onclick = copy; if (!navigator.share) $('share').hidden = true; $('share').onclick = async () => { try { await navigator.share({ title: `Linke Spur: ${$('s1').textContent}`, url: $('link').value }); } catch (e) { if (e.name !== 'AbortError') copy(); } };
+  fill(); document.fonts.load('700 14px Schild').then(map.draw, () => {}); window.__ride = { map, get R() { return R; } };
+} catch (e) { console.error(e); $('s1').textContent = 'The roads could not be loaded'; $('s2').textContent = 'Check your connection and reload the page.'; }
+</script>
+</body>
+</html>

@@ -4,26 +4,29 @@
 //   A asphalt and P paving, G grass as triangles, K kerbs, L painted lines (these four in 5 cm steps), W the wall beside the A 8,
 //   C parked cars [x, n, direction, 1 = lorry], T plants [x, n, kind, height], M lamps, nord / sud the restaurants,
 //   cN / cS the roofs over the pumps and huts as [x, n, length, width, direction], goN / goS the way through, U [x, n, height] the road that passes under the A 8 at the exit Bergen
-import { G, frame, at, clamp, lerp, smooth, rng } from './geo.js?v=20';
+import { G, frame, at, clamp, lerp, smooth, rng } from './geo.js?v=21';
 import { canvas } from './mats.js?v=9';
-import { BRANDS, price, name, parked } from './rest.js?v=9';
+import { BRANDS, price, name, parked } from './rest.js?v=10';
 const ID = { a8: 1, ae: 1 };
 export const file = id => ID[id] ? 'data/hochfelln.json?v=2' : null;
 const inside = (P, x, y) => { let k = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) k = !k; return k; };
+export const within = (L, s, d) => L.some(P => inside(P, s, d));
 const corners = ([x, n, l, w, a], m = 0) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([p, q]) => { const u = p * (l / 2 + m), v = q * (w / 2 + m); return [x + Math.cos(a) * u - Math.sin(a) * v, n + Math.sin(a) * u + Math.cos(a) * v]; });
 // Called by geo.js while the road is unpacked: gives the way through its real course and takes away what this file builds instead.
 export function prepare(R, J, H) {
   const [ox, on] = H.o; let mid = 0, b = 1e18; for (let i = 0; i < R.n; i += 20) { const e = (R.px[i] - ox - 720) ** 2 + (R.py[i] - on + 480) ** 2; if (e < b) { b = e; mid = i; } } const lo = Math.max(1, mid - 170), hi = Math.min(R.n - 2, mid + 190);
   const to = (x, n) => { x += ox; n += on; let e = 1e18, k = lo; for (let i = lo; i < hi; i++) { const q = (R.px[i] - x) ** 2 + (R.py[i] - n) ** 2; if (q < e) { e = q; k = i; } } const tx = R.px[k + 1] - R.px[k - 1], tn = R.py[k + 1] - R.py[k - 1], l = Math.hypot(tx, tn), dx = x - R.px[k], dn = n - R.py[k]; return [k * 5 + (dx * tx + dn * tn) / l, (dx * tn - dn * tx) / l]; };
   R.hoch = { H, to, lo: lo * 5, hi: hi * 5 };
+  if (R.id === 'a8') { // the third lane after the service area is its acceleration lane, which comes with the slip road
+    R.lanes = R.lanes.filter(([s]) => s !== 39925 && s !== 40135); const a = Math.round(39700 / R.DM), b = Math.round(40420 / R.DM); for (let i = a; i <= b; i++) { const w = lerp(R.thw[a], R.thw[b], (i - a) / (b - a)); R.wR[i] -= R.thw[i] - w; R.thw[i] = w; } }
   const nord = R.id === 'a8', e = J.areas.find(q => q.n === (nord ? 'Hochfelln-Nord' : 'Hochfelln-Süd')), go = (nord ? H.goN : H.goS).map(q => to(...q)); if (nord) go.push([39836, 29], [39866, 20], [39897, 13.2]);
-  if (e) { const [a, D] = e.p, own = s => { const i = Math.min(R.m - 1, Math.round(s / R.DM)); return R.thw[i] - 1.875; }, s1 = go[go.length - 1][0], end = s1 + 70, out = []; let k = 0; for (let s = a; s <= end; s += 5) { if (s < go[0][0]) { out.push(D[(s - a) / 5]); continue; } if (s > s1) { out.push(lerp(go[go.length - 1][1], own(s), smooth(s1, end, s))); continue; } while (k < go.length - 2 && go[k + 1][0] < s) k++; const [p, q] = [go[k], go[k + 1]]; out.push(lerp(p[1], q[1], clamp((s - p[0]) / (q[0] - p[0] || 1), 0, 1))); } const out0 = R.thw[Math.round(a / R.DM)] + 1.9; for (let i = 0; i < 13; i++) out[i] = lerp(out0, out[i], smooth(0, 60, i * 5)); for (let i = 0; i < 12; i++) out.unshift(out0); e.p = [a - 60, out]; // it begins on the extra lane
+  if (e) { const [a, D] = e.p, own = s => { const i = Math.min(R.m - 1, Math.round(s / R.DM)); return R.thw[i] - 1.875; }, s1 = go[go.length - 1][0], end = s1 + 70, out = []; let k = 0; for (let s = a; s <= end; s += 5) { if (s < go[0][0]) { out.push(D[(s - a) / 5]); continue; } if (s > s1) { out.push(lerp(go[go.length - 1][1], own(s) + 3.775, smooth(s1, s1 + 35, s))); continue; } while (k < go.length - 2 && go[k + 1][0] < s) k++; const [p, q] = [go[k], go[k + 1]]; out.push(lerp(p[1], q[1], clamp((s - p[0]) / (q[0] - p[0] || 1), 0, 1))); } const out0 = R.thw[Math.round(a / R.DM)] + 1.9; for (let i = 0; i < 13; i++) out[i] = lerp(out0, out[i], smooth(0, 60, i * 5)); for (let i = 0; i < 12; i++) out.unshift(out0); e.p = [a - 60, out]; // it begins on the extra lane
     e.e = end - 30; e.own = true; }
   for (const t of J.fuel) if (t.s > lo * 5 && t.s < hi * 5 && Math.abs(t.d) < 100) t.own = true; J.lots = J.lots.filter(P => P[0][0] < lo * 5 || P[0][0] > hi * 5);
   const road2 = H.U.map(q => to(...q)).flatMap(([s, d], i, L) => i ? [[(s + L[i - 1][0]) / 2, (d + L[i - 1][1]) / 2], [s, d]] : [[s, d]]), rim = H.rim.map(P => P.map(q => to(...q)));
   const keep = (k, s, d) => { if (k === 6 || k === 7 || s[0] < lo * 5 || s[0] > hi * 5) return true; let n = 0; for (let i = 0; i < s.length; i++) if (rim.some(P => inside(P, s[i], d[i]))) n++; return n < s.length * 0.6; }, sum = a => { let v = 0; return a.map(x => (v += x) / 10); };
   R.rib = R.rib.filter(r => keep(r.k, r.s, r.d)); J.links = J.links.filter(([, k, s, d]) => keep(k, sum(s), sum(d)));
-  R.hoch.road2 = road2; R.rib = R.rib.flatMap(r => { if (r.k > 5 || r.s[0] < lo * 5 - 300 || r.s[0] > hi * 5) return [r]; const out = []; let k = []; const flush = () => { if (k.length > 1) out.push({ ...r, s: Float32Array.from(k, i => r.s[i]), d: Float32Array.from(k, i => r.d[i]) }); k = []; }; for (let i = 0; i < r.s.length; i++) road2.some(([s, d]) => Math.hypot(s - r.s[i], d - r.d[i]) < 4.5) ? flush() : k.push(i); flush(); return out; });
+  R.hoch.road2 = road2; R.hoch.rim = rim; R.rib = R.rib.flatMap(r => { if (r.k > 5 || r.s[0] < lo * 5 - 300 || r.s[0] > hi * 5) return [r]; const out = []; let k = []; const flush = () => { if (k.length > 1) out.push({ ...r, s: Float32Array.from(k, i => r.s[i]), d: Float32Array.from(k, i => r.d[i]) }); k = []; }; for (let i = 0; i < r.s.length; i++) road2.some(([s, d]) => Math.hypot(s - r.s[i], d - r.d[i]) < 4.5) ? flush() : k.push(i); flush(); return out; });
   const foot = [H.nord.p, H.sud.p, corners(H.cN, 2), corners(H.cS, 2), ...H.huts.map(h => corners(h, 1.5))].map(P => P.map(q => to(...q))), B = R.bld; R.hoch.gone = new Set(); for (let i = 0; i < B.s.length; i++) if (B.s[i] > lo * 5 && B.s[i] < hi * 5 && foot.some(P => inside(P, B.s[i], B.d[i] / 10))) R.hoch.gone.add(i);
 }
 // ---- the road under the A 8: how far the land is cut away there, d3 the height of that road and how far off it is
@@ -78,6 +81,6 @@ export function build(ch, Buf, M, gw, sign) {
   pumps(H.cN, 'Esso', H.goN, true, 5.3); pumps(H.cS, 'Agip', H.goS, false, 5.1);
   // ---- the mast you see from the autobahn, and the prices beside it
   const mast = (x, n, b, big, turn) => { if (!mine(to(x, n)[0])) return; const v = V(x, n, -0.5), put = (g, h) => { for (const r of [0, Math.PI]) sign(g, v[0] + Math.sin(turn + r) * 0.24, v[1] + h, v[2] + Math.cos(turn + r) * 0.24, turn + r, 0); }; const H0 = big ? 17.5 : 8; B.box(v[0], v[1], v[2], 0.42, H0, 0.42, turn, steel); if (big) { put(arches(3.4), 14.6); put(word('SERWAYS', 4.6, 1.2, '#17191b', '#ffffff'), 13.2); put(name(b), 12.1); } put(price('Hochfelln' + b[3], b), big ? 5.6 : 2.6); };
-  mast(903, -491.5, BRANDS('Esso'), true, 1.45); mast(622, -521.5, BRANDS('Agip'), false, 1.65);
+  mast(903, -491.5, BRANDS('Esso'), true, 1.45); mast(622, -521.5, BRANDS('Agip'), false, 1.65); q.park = B.park || [];
   return [X.mesh(M.road, false, true), B.mesh(M.flat, true, true)];
 }

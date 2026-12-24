@@ -3,7 +3,7 @@
 //   s  metres driven from Salzburg, d  metres to the right of its inner (left) lane edge.
 // World axes are three.js style: x east, y up, z south, in metres around 47.95 N 12.3 E.
 // On a country road d counts from the centre line, so oncoming traffic is at negative d.
-import * as Hoch from './hochfelln.js?v=2';
+import * as Hoch from './hochfelln.js?v=3';
 import { ROADS } from './roads.js?v=15';
 export const G = {}; const roads = {}, wait = {}, fars = {};
 export const use = id => { for (const k in G) delete G[k]; return Object.assign(G, roads[id]); }, has = id => !!roads[id], copy = id => ({ ...roads[id] });
@@ -78,6 +78,21 @@ function detour(G, e, t, a, D) {
   const own = s => { const i = Math.min(G.m - 1, Math.round(s / G.DM)); return G.thw[i] - 1.875; }, wall = G.walls.some(([, W]) => W.some(q => q[1] > 0 && q[0] > a + (i1 - 2) * 5 && q[0] < a + (i1 + L) * 5)); if (i1 + L > D.length) { if (wall) return; while (D.length < i1 + L + 2) D.push(own(a + D.length * 5)); }
   for (let i = i0 - L; i <= i1 + L; i++) D[i] = lerp(D[i], to, smooth(i0 - L, i0, i) * (1 - smooth(i1, i1 + L, i)));
 }
+// The way through a service area keeps to the slip roads on the ground: at every step it is on one of them, or free where there is
+// only paving, and the cheapest row of choices wins. The slip roads it takes are then drawn along it, so their joints are smooth.
+function follow(G, e) {
+  const D = e.d, n = D.length, DM = G.DM, own = s => at2(G.thw, G, s) + 1.9; if (e.own) {
+    const L = G.rib.filter(r => r.k === 6 && r !== e.rib && r.s[r.s.length - 1] > e.s && r.s[0] < e.end), on = (r, s) => { for (let j = 1; j < r.s.length; j++) if ((s >= r.s[j - 1] && s < r.s[j])) return lerp(r.d[j - 1], r.d[j], (s - r.s[j - 1]) / (r.s[j] - r.s[j - 1])); return NaN; };
+    const C = [], paved = G.hoch.rim.map(P => P.map(q => q)); for (let i = 0; i < n; i++) { const s = e.s + i * 5, c = [{ d: D[i], r: null, c: Hoch.within(paved, s, D[i]) ? 0.5 : 7 }]; for (const r of L) { const d = on(r, s); if (Math.abs(d - D[i]) < 11) c.push({ d, r, c: Math.abs(d - D[i]) * 0.35 }); } for (const q of c) { q.t = q.c; q.p = null; if (i) { q.t = 1e9; for (const p of C[i - 1]) { const t = p.t + q.c + (p.r === q.r ? 0 : 1 + Math.max(0, Math.abs(p.d - q.d) - 1.5) * 14); if (t < q.t) { q.t = t; q.p = p; } } } } C.push(c); }
+    let q = C[n - 1].reduce((a, b) => b.t < a.t ? b : a); const via = []; for (let i = n - 1; i >= 0; i--) { D[i] = q.d; via[i] = q.r; q = q.p; }
+    for (let k = 0; k < 10; k++) { const q = D.slice(); for (let i = 1; i < n - 1; i++) D[i] = (q[i - 1] + 2 * q[i] + q[i + 1]) / 4; }
+    for (let k = 0; k < 40; k++) { const q = D.slice(); for (let i = n - 32; i < n - 1; i++) D[i] = lerp(q[i], (q[i - 1] + 2 * q[i] + q[i + 1]) / 4, smooth(n - 32, n - 26, i)); } // a long, calm bend onto the extra lane
+    for (const r of new Set(via)) if (r) { const a = via.indexOf(r), b = via.lastIndexOf(r), S = [], E = [], s0 = e.s + a * 5, s1 = e.s + b * 5; let done = false; for (let i = 0; i < r.s.length; i++) { if (r.s[i] < s0 - 1 || r.s[i] > s1 + 1) { S.push(r.s[i]); E.push(r.d[i]); } else if (!done) { done = true; for (let k = a; k <= b; k++) { S.push(e.s + k * 5); E.push(D[k]); } } } r.s = Float32Array.from(S); r.d = Float32Array.from(E); }
+    e.rib.via = via; }
+  for (let i = n - 1; i > n * 0.55; i--) { const s = e.s + i * 5, d = own(s); if (at2(G.aux, G, s) > 2.6 && D[i] < d) D[i] = d; } // it ends on the extra lane; from there the car joins like from any slip road
+  if (e.rib.s.length === n) e.rib.d = D;
+}
+const at2 = (a, G, s) => { const u = clamp(s / G.DM, 0, G.m - 1.001), i = Math.floor(u); return lerp(a[i], a[i + 1], u - i); };
 // Slip roads, service areas and petrol stations: see rest.js. They replace the rough ribbons of the route file.
 function beside(G, J) {
   const run = a => { let v = 0; return Float32Array.from(a, x => (v += x) / 10); }, near = (s, d) => J.areas.some(e => s > e.x - 150 && s < e.e + 150 && d > 8 && d < 300);
@@ -87,9 +102,10 @@ function beside(G, J) {
   for (const t of J.fuel) if (!t.z) { let a = 0, hit = []; for (let i = 0; i < B.s.length && B.s[i] < t.s + 70; i++) if (B.s[i] > t.s - 70 && Math.abs(B.d[i] / 10 - t.d) < 110) hit.push(i); while (a++ < 14 && Math.abs(t.d) > 45 && hit.some(i => solid(t, i))) t.d -= Math.sign(t.d) * 4; } // out of the big building it stands in
   for (const e of J.areas) if (e.p) { const [a, D] = e.p; if (!e.own) detour(G, e, J.fuel[e.g], a, D); e.s = a; for (let k = 0; k < 4 || (k < 90 && D.some((v, i) => i && Math.abs(v - D[i - 1]) > 2.6)); k++) { const q = D.slice(); for (let i = 1; i < q.length - 1; i++) D[i] = (q[i - 1] + 2 * q[i] + q[i + 1]) / 4; } e.d = Float32Array.from(D); e.end = a + (D.length - 1) * 5; add(5.8, 8, Float32Array.from(D, (v, i) => a + i * 5), e.d); e.rib = G.rib[G.rib.length - 1]; if (e.own) e.rib.own = Hoch.high; }
   for (const r of G.rib) if ((r.k === 6 || r.k === 8) && !r.own) for (const out of [1, 0]) merge(G, r, out);
+  for (const e of J.areas) if (e.d) follow(G, e);
   for (const e of J.areas) if (e.d && !e.own) for (const t of G.fuel) { // the way through runs beside the pumps, not over them
     const u = (t.s - e.s) / 5, i = Math.floor(u); if (i < 2 || i > e.d.length - 3) continue; const q = lerp(e.d[i], e.d[i + 1], u - i), w = (t.z ? t.z[1] : 11) / 2; if (Math.abs(q - t.d) < w + 3) { t.a = Math.atan2(-(e.d[i + 2] - e.d[i - 1]), 15); t.d = q + (t.d >= q ? 1 : -1) * 2.6; t.z = [t.z ? t.z[0] : 22, Math.min(15, w * 2)]; } }
-  G.open = new Set(); for (const r of G.rib) if (r.k > 5) for (let i = 0; i < r.s.length; i++) { const sd = r.d[i] > 0 ? 1 : -1, W = sd > 0 ? G.wR : G.wL, u = Math.min(G.m - 1, Math.round(r.s[i] / G.DM)), gap = sd * r.d[i] - W[u] - r.w / 2; if (gap > -r.w - 1 && gap < 1.4) for (const q of [-1, 0, 1]) G.open.add(sd * (Math.round(r.s[i] / 10) + q)); } // no crash barrier here
+  G.open = new Set(); for (const r of G.rib) if (r.k > 5) for (let i = 0; i < r.s.length; i++) { const sd = r.d[i] > 0 ? 1 : -1, W = sd > 0 ? G.wR : G.wL, u = Math.min(G.m - 1, Math.round(r.s[i] / G.DM)), gap = sd * r.d[i] - W[u] - r.w / 2; if (gap > -r.w - 1 && gap < 2.6) for (const q of [-1, 0, 1]) G.open.add(sd * (Math.round(r.s[i] / 10) + q)); } // no crash barrier here
   G.bare = new Set(); for (const e of J.areas) if (e.d) for (let i = 0; i < B.s.length && B.s[i] < e.end; i++) { const u = (B.s[i] - e.s) / 5, k = Math.floor(u); if (k >= 0 && k < e.d.length && Math.abs(B.d[i] / 10 - e.d[k]) < Math.min(B.l[i], B.w[i]) / 20 + 3.2) G.bare.add(i); } // nothing stands on it
   if (G.hoch) for (const i of G.hoch.gone) G.bare.add(i); for (const t of G.fuel) if (!t.own) { const [l] = t.z || [22];  for (let i = 0; i < B.s.length; i++) { if (B.s[i] < t.s - 45) continue; if (B.s[i] > t.s + 45) break; const e = Math.hypot(B.s[i] - t.s, B.d[i] / 10 - t.d); if (e < (t.z ? 5 : 9) + (B.l[i] < l * 13 ? 4 : 0)) G.bare.add(i); else if (e < 42 && B.l[i] / 10 < 60) t.shop = true; } } // our canopy instead of a house, and the real shop where the map has one
 }

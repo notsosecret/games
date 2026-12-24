@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preload" href="fonts/schild-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 </head>
 <body data-screen="load">
 <canvas id="view" aria-label="View of the road"></canvas>
@@ -49,7 +49,7 @@ window.Pre = (() => {
 <div id="touch"><div id="pad" aria-label="Steering"><svg viewBox="0 0 24 24"><path d="M15 5v14l-9-7z"/></svg><i id="knob"></i><svg viewBox="0 0 24 24"><path d="M9 5v14l9-7z"/></svg></div><div class="pedals"><button id="b-brake">Brake</button><button id="b-gas">Gas</button></div></div>
 
 <main id="menu" class="screen"><div class="sheet">
-  <header><h1>Linke Spur</h1><p id="m-sub">Salzburg to Munich on the real A 8</p></header>
+  <header><h1>Linke Spur</h1><p id="m-sub">Salzburg to Munich on the real A 8</p><div id="ride" hidden><b id="ride-n"></b><span id="ride-t"></span></div></header>
   <button id="b-cont" class="alt" hidden></button>
   <label class="field"><span>Road</span><select id="num"></select></label>
   <label class="field"><span>Section</span><select id="road"></select></label>
@@ -71,7 +71,8 @@ window.Pre = (() => {
     <p><b>Made up:</b> the look of buildings and trees, road surface, noise and crash barriers in places, speed cameras, electronic speed signs and all traffic. No street-level photos are used.</p>
     <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL), <a href="https://docs.overturemaps.org/attribution">Overture Maps Foundation</a>. Contains modified Copernicus Sentinel data 2026. Elevation: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain Tiles</a>, with EU-DEM produced using Copernicus data and information funded by the European Union, DGM Österreich (data.gv.at) and SRTM courtesy of the U.S. Geological Survey. Engine sound: <a href="https://github.com/Meenic/firing-order">Firing Order</a> by Meenic (MIT).</p>
   </details>
-  <p><a href="roads.html">All roads in the game</a></p>
+  <a href="ride.html">Set up a ride and share it</a>
+  <a href="roads.html">All roads in the game</a>
   <a href="../">All games</a>
 </div></main>
 
@@ -84,6 +85,6 @@ window.Pre = (() => {
 <section id="fail" class="screen"><div class="sheet small"><h2>3D is off</h2><p>This game needs WebGL 2. Try an up-to-date Safari or Chrome.</p><a href="../">All games</a></div></section>
 <script src="../tilt.js"></script>
 <script src="../engine/engine.js?v=2"></script>
-<script type="module" src="main.js?v=50"></script>
+<script type="module" src="main.js?v=51"></script>
 </body>
 </html>

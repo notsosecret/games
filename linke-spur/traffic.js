@@ -1,7 +1,7 @@
 // Everyone else on the road. They follow the car in front (intelligent driver model), overtake on the left and move back right.
-import { G, frame, at, put, bend, lanesAt, limitAt, clamp, lerp, rng } from './geo.js?v=20';
-import { ringAt, ours, turn, oncoming } from './rings.js?v=18';
-import { SIZE } from './cars.js?v=25';
+import { G, frame, at, put, bend, lanesAt, limitAt, clamp, lerp, rng } from './geo.js?v=21';
+import { ringAt, ours, turn, oncoming } from './rings.js?v=19';
+import { SIZE } from './cars.js?v=26';
 const KINDS = ['sedan', 'estate', 'hatch', 'suv', 'coupe', 'van', 'truck', 'coach'], COL = [[0.55, 0.56, 0.57], [0.5, 0.51, 0.53], [0.016, 0.017, 0.02], [0.02, 0.02, 0.024], [0.62, 0.62, 0.6], [0.1, 0.105, 0.115], [0.12, 0.13, 0.14], [0.02, 0.05, 0.14], [0.03, 0.09, 0.24], [0.28, 0.014, 0.018], [0.05, 0.085, 0.07], [0.2, 0.17, 0.13]], TARP = [[0.55, 0.55, 0.53], [0.03, 0.1, 0.3], [0.4, 0.03, 0.03], [0.05, 0.2, 0.1], [0.5, 0.3, 0.03], [0.1, 0.11, 0.13]];
 export const cars = [], rule = { clear: false }; // clear: nobody else on our carriageway, for the jet
  let R = Math.random, density = 1, id = 0;
@@ -15,7 +15,7 @@ const oppLanes = s => G.rural ? at(G.olw, s) > 2.6 || ringAt(s, 12) ? 1 : 0 : Ma
 export function shift(ds, s) { for (let i = cars.length - 1; i >= 0; i--) { const c = cars[i]; c.s += ds; if (c.loop || c.s < s - 160 || c.s < 60 || c.s > G.L - 60) cars.splice(i, 1); } } // the same cars on the next road, which runs on the same line
 export function reset(s, dens, seed) { cars.length = 0; density = dens; R = seed ? rng(seed) : Math.random; const n = (G.rural ? 7 : 26) * dens; for (let i = 0; i < n; i++) spawn(s, s - 700 + R() * 2100, 1, 130); for (let i = 0; i < n; i++) spawn(s, s - 500 + R() * 2100, -1, G.rural ? 90 : 0); }
 function spawn(ps, s, dir, clear) { if (s < 80 || s > G.L - 80 || Math.abs(s - ps) < clear || (rule.clear && dir > 0)) return; const n = dir > 0 ? lanesAt(s) : oppLanes(s); if (!n) return; const lane = Math.min(n - 1, R() < 0.55 ? n - 1 : Math.floor(R() * n)); for (const c of cars) if (c.dir === dir && c.lane === lane && Math.abs(c.s - s) < 45 + c.l) return; const c = make(s, dir, lane, n); if (dir > 0 || G.rural) { const l = limitAt(s).v; if (l) c.v = Math.min(c.v, l / 3.6); } c.d = centre(dir, lane, s); cars.push(c); }
-// P: the player, {s, d, v, l, w}. With P.siren on, everyone ahead clears the player's lane and stays out of it; P.want is the speed to clear it for.
+// P: the player, {s, d, v, l, w}. P.exit: the player is on the way to an exit, so nobody jumps out of the way in front of it. With P.siren on, everyone ahead clears the player's lane and stays out of it; P.want is the speed to clear it for.
 export function update(dt, P) {
   const ev = [], own = { s: P.s, v: P.v, l: P.l, me: true }, a0 = clamp(Math.floor((P.d - P.w * 0.42) / G.LW), 0, 9), a1 = clamp(Math.floor((P.d + P.w * 0.42) / G.LW), 0, 9), right = cars.filter(c => c.dir > 0 && !c.loop).sort((a, b) => a.s - b.s), lanes = [];
   for (const c of right) (lanes[c.lane] = lanes[c.lane] || []).push(c), c.from !== undefined && c.lane !== c.from && c.t < 1.6 && (lanes[c.from] = lanes[c.from] || []).push(c);
@@ -29,7 +29,7 @@ export function update(dt, P) {
     const n = lanesAt(c.s + 70), lim = limitAt(c.s).v, want = Math.min(c.v0, lim ? lim / 3.6 * c.push : 99, Math.sqrt(2.6 / Math.max(1e-5, Math.abs(bend(c.s + 30)))), G.rural ? Math.sqrt(2.6 / Math.max(1e-5, Math.abs(bend(c.s + 8)))) : 99), f = ahead(c.lane, c.s, c), gap = f ? f.s - c.s - (f.l + c.l) / 2 : 999, dv = f ? c.v - f.v : 0, A = c.big ? 0.55 : 1.7, B = 2.4, ss = 4 + Math.max(0, c.v * (c.v0 > 45 ? 0.75 : 1.15) + c.v * dv / (2 * Math.sqrt(A * B)));
     c.a = clamp(A * (1 - (c.v / Math.max(3, want)) ** 4 - (gap < 400 ? (ss / Math.max(1, gap)) ** 2 : 0)), -8.5, A); if (c.hurt > 0) { c.hurt -= dt; c.a = -4; } let ring = G.rural && n === 1 && P.siren && c.s > P.s - 5 ? G.rings.find(q => c.s > q.a - 140 && c.s < q.b + 45) : null; const over = Math.max(0, P.v - c.v);
     if (ring && !c.hold && c.s < ring.a - 45 && c.s - P.s < 14 + P.v * 0.8 + over * over / 10) ring = null; c.hold = !!ring; // we are already on our way past: let us by before the roundabout
-    const hear = P.siren && !ring && c.s > P.s - 5 && c.s - P.s < 260 + Math.max(0, P.want - c.v) * 9; let aside = 0;
+    const hear = P.siren && !P.exit && !ring && c.s > P.s - 5 && c.s - P.s < 260 + Math.max(0, P.want - c.v) * 9; let aside = 0;
     if (ring) { // at a roundabout nobody stops for the siren: they drive in, and go round once more so that our way out is free
       if (c.a > 0 && c.v < want * 1.2) c.a = Math.max(c.a, 1.4); const k = ours(ring); if (c.s >= k.out - 1 && c.s < k.out + 4 && !c.lapped && !c.big && P.s > c.s - 260 && P.s < k.out && cars.filter(o => o.loop && o.loop.q === ring).length < 3) { const f = frame(c.s), x = f.x + f.ty * c.d - ring.c[0], y = f.n - f.tx * c.d - ring.c[1]; c.loop = { q: ring, a: Math.atan2(y, x), r: Math.hypot(x, y), gone: 0 }; c.lapped = true; c.hold = false; c.blink = 0; continue; } }
     if (hear) { // move over: to the right if there is a lane, otherwise to the left

@@ -38,6 +38,9 @@ if __name__ == '__main__':
         x, y = T.transform(*P[0]); a, b = h['ll'][0]; assert abs(x - b) + abs(y - a) < .002, (i, 'wrong place', x, y, h['ll'][0])
         l = LineString(P).simplify(40 if ab else 5); c = np.array(l.coords); J['lines'][i.replace('ab/', '')] = pack(np.c_[T.transform(c[:, 0], c[:, 1])]); J['km'][i.replace('ab/', '')] = round(h['L'] / 1000, 1)
         if not ab: own.append(LineString(P))
+    J['len'] = {}; J['exits'] = {} # for ride.html: the length and the exits of every autobahn, both directions
+    for i, f in [('a8', ''), ('ae', 'ae/')] + [(i, 'ab/' + i + '/') for i in sorted(os.listdir(D + '/ab'))]:
+        h = load(os.path.join(D, f + 'route.bin'))[1]; J['len'][i] = h['L']; J['exits'][i] = [[e[0], e[2].split('/')[0].strip()] for e in h['exits'] if e[1] and 3000 < e[0] < h['L'] - 3000]
     # country roads share stretches: count every metre once
     done = None; m = 0
     for l in own:
