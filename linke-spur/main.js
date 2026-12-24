@@ -7,8 +7,8 @@ import * as C63 from './c63.js?v=1';
 import * as Body from './c63body.js?v=1';
 import * as Tr from './traffic.js?v=6';
 import * as RouteMap from './map.js?v=2';
-import * as Rockets from './rockets.js?v=5';
-import * as Snd from './audio.js?v=4';
+import * as Rockets from './rockets.js?v=6';
+import * as Snd from './audio.js?v=5';
 const $ = id => document.getElementById(id), LW = 3.75, KMH = 3.6, touch = matchMedia('(pointer:coarse)').matches, TEST = new URLSearchParams(location.search);
 export const MODELS = [ // from the weakest to the strongest
   { id: 'city', name: 'City car', info: '1.0 petrol, 51 kW', shape: 'city', kW: 51, m: 940, cda: 0.62, top: 160, engine: 'hatch-four', col: [0.5, 0.33, 0.03] },
@@ -17,9 +17,9 @@ export const MODELS = [ // from the weakest to the strongest
   { id: 'rotary', name: 'Rotary coupé', info: 'Twin-rotor, 188 kW', shape: 'wedge', kW: 188, m: 1290, cda: 0.58, top: 250, engine: 'rotary', col: [0.55, 0.13, 0.015] },
   { id: 'saloon', name: 'Saloon', info: '3.0 turbo, 285 kW', shape: 'sedan', kW: 285, m: 1760, cda: 0.66, top: 250, engine: 'turbo-six', col: [0.018, 0.05, 0.13] },
   { id: 'hatch', name: 'Hot hatch', info: '2.5 turbo, 294 kW', shape: 'hatch', kW: 294, m: 1565, cda: 0.7, top: 280, engine: 'rally-five', col: [0.05, 0.2, 0.09] },
-  { id: 'c63', name: 'C 63 S Saloon', info: 'V8, 375 kW', shape: 'c63', kW: 375, m: 1730, cda: 0.73, top: 290, grip: 9.4, engine: 'muscle-v8', col: [0.12, 0.125, 0.13] },
-  { id: 'c63a', name: 'C 63 S Cabriolet', info: 'V8, 375 kW', shape: 'c63a', body: 'cabrio', kW: 375, m: 1925, cda: 0.75, top: 280, grip: 9.2, engine: 'muscle-v8', col: [0.8, 0.79, 0.765] },
-  { id: 'c63c', name: 'C 63 S Coupé', info: 'V8, 375 kW', shape: 'c63c', body: 'coupe', kW: 375, m: 1800, cda: 0.72, top: 290, grip: 9.8, engine: 'muscle-v8', col: [0.12, 0.125, 0.13] },
+  { id: 'c63', name: 'C 63 S Saloon', info: 'V8, 375 kW', shape: 'c63', kW: 375, m: 1730, cda: 0.73, top: 290, grip: 9.4, engine: 'c63-v8', col: [0.12, 0.125, 0.13] },
+  { id: 'c63a', name: 'C 63 S Cabriolet', info: 'V8, 375 kW', shape: 'c63a', body: 'cabrio', kW: 375, m: 1925, cda: 0.75, top: 280, grip: 9.2, engine: 'c63-v8', col: [0.8, 0.79, 0.765] },
+  { id: 'c63c', name: 'C 63 S Coupé', info: 'V8, 375 kW', shape: 'c63c', body: 'coupe', kW: 375, m: 1800, cda: 0.72, top: 290, grip: 9.8, engine: 'c63-v8', col: [0.12, 0.125, 0.13] },
   { id: 'coupe', name: 'Coupé', info: 'Flat-six, 375 kW', shape: 'coupe', kW: 375, m: 1480, cda: 0.62, top: 308, grip: 9.8, engine: 'flat-six', col: [0.42, 0.022, 0.018] },
   { id: 'suv', name: 'SUV', info: 'V8, 390 kW', shape: 'suv', kW: 390, m: 2230, cda: 0.9, top: 250, engine: 'muscle-v8', col: [0.03, 0.055, 0.045] },
   { id: 'super', name: 'Supercar', info: 'V10, 470 kW', shape: 'super', kW: 470, m: 1430, cda: 0.66, top: 325, grip: 10.5, engine: 'v10', col: [0.22, 0.42, 0.02] },
@@ -122,7 +122,7 @@ function pause() { if (state !== 'drive') return; show('pause'); const j = G.jun
 function ui() {
   group('g-car', MODELS.map(m => [m.id, m.name, m.info]), 'car', pickCar); group('g-look', Object.entries(Sky.LOOKS).map(([k, l]) => [k, l.name]), 'look', () => Sky.set(opt.look)); group('g-dens', [[0.4, 'Light'], [0.8, 'Normal'], [1.5, 'Holiday']], 'dens', () => Tr.reset(P.s, opt.dens));
   const f = $('from'), add = (s, n) => { const o = document.createElement('option'); o.value = s; o.textContent = n; f.append(o); }, left = s => `${Math.round((G.L - s) / 1000)} km`; add(60, `Salzburg, the full ${left(60)}`); G.junc.forEach(j => { if (j.s > 8000 && j.s < G.L - 3000) add(Math.round(j.s + 350), `${j.name}, ${left(j.s)}`); }); f.value = opt.from; if (f.selectedIndex < 0) f.selectedIndex = 0; f.onchange = async () => { opt.from = +f.value; save(); await settle(opt.from); P.d = (lanesAt(P.s) - 0.5) * LW; Tr.reset(P.s, opt.dens); };
-  const e = $('engine'); const o0 = new Option('Matches the car', 'auto'); e.append(o0); if (window.EngineSound) EngineSound.ENGINES.forEach(q => e.append(new Option(q.name, q.id))); e.value = opt.engine; if (e.selectedIndex < 0) e.selectedIndex = 0; e.onchange = () => { opt.engine = e.value; save(); };
+  const e = $('engine'); const o0 = new Option('Matches the car', 'auto'); e.append(o0); e.append(new Option('C 63 S twin-turbo V8', 'c63-v8')); if (window.EngineSound) EngineSound.ENGINES.forEach(q => e.append(new Option(q.name, q.id))); e.value = opt.engine; if (e.selectedIndex < 0) e.selectedIndex = 0; e.onchange = () => { opt.engine = e.value; save(); };
   const chk = (id, k, fn) => { $(id).checked = !!opt[k]; $(id).onchange = async () => { opt[k] = $(id).checked; if (fn) await fn(); save(); }; }; chk('o-assist', 'assist'); chk('o-sound', 'sound', () => Snd.setOn(opt.sound)); const roof = () => { pickCar(); $('b-roof').textContent = opt.roof ? 'Close the roof' : 'Open the roof'; }; chk('o-roof', 'roof', roof); $('b-roof').onclick = () => { opt.roof = !opt.roof; save(); roof(); }; chk('o-mirror', 'mirror', () => document.body.classList.toggle('nomirror', !opt.mirror)); Snd.setOn(opt.sound); document.body.classList.toggle('nomirror', !opt.mirror);
   const tilt = async () => { $('tilt-msg').textContent = ''; if (opt.tilt) { const r = await Tilt.enable(); if (r !== 'ok') { opt.tilt = false; $('o-tilt').checked = false; $('tilt-msg').textContent = Tilt.why[r]; } } else Tilt.disable(); document.body.classList.toggle('tilt', opt.tilt); }; chk('o-tilt', 'tilt', tilt);
   const start = async (s, keep) => { Snd.init(engineId()); if (opt.tilt && !Tilt.on) await tilt(); begin(s, keep); }; RouteMap.init(s => start(s), show); $('b-map').onclick = () => RouteMap.open('menu', +f.value || 60); $('b-skip').onclick = () => RouteMap.open('pause', P.s); $('b-start').onclick = () => start(+f.value || 60); $('b-cont').onclick = () => { const v = store.get('save'); start(v.s, v.run); }; $('b-pause').onclick = pause; $('b-resume').onclick = () => { Snd.wake(); last = performance.now(); show('drive'); }; const quit = () => { menuFill(); show('menu'); }; $('b-quit').onclick = quit; $('b-menu').onclick = quit; $('b-on').onclick = () => { P.s += 60; P.d = (lanesAt(P.s + 300) - 0.5) * LW; P.psi = 0; run.last = P.s; show('drive'); };
