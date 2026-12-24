@@ -1,8 +1,8 @@
 // Autobahn signs, drawn to look like the German ones. Every name, exit number and distance comes from the route data.
 import { canvas, tex, signMat, T } from './mats.js?v=5';
-import { G, frame, lanesAt, km, at, bend, clamp } from './geo.js?v=8';
-import { ringAt } from './rings.js?v=5';
-import { ROADS, FORKS, ref } from './roads.js?v=8';
+import { G, frame, lanesAt, km, at, bend, clamp } from './geo.js?v=9';
+import { ringAt } from './rings.js?v=6';
+import { ROADS, FORKS, ref } from './roads.js?v=9';
 const BLUE = '#0b4a98', W = '#f6f7f5', B = '700 ', R = '400 ', F = 'px Schild, sans-serif';
 function board(c, w, h, col, edge = W, r = 16) { c.fillStyle = edge; c.beginPath(); c.roundRect(0, 0, w, h, r + 6); c.fill(); c.fillStyle = col; c.beginPath(); c.roundRect(6, 6, w - 12, h - 12, r); c.fill(); }
 function fit(c, t, x, y, size, max, font = B) { c.font = font + size + F; while (c.measureText(t).width > max && size > 12) c.font = font + (size -= 2) + F; c.fillText(t, x, y); return size; }
@@ -34,7 +34,9 @@ export const richt = () => make(2.0, 2.0, (c, w, h) => { board(c, w, h, BLUE); c
 // Country roads: yellow signs in Germany, blue-edged white town signs in Austria.
 const YEL = '#f5b400', INK = '#121212';
 export const town = (name, at, out) => make(2.3, 1.45, (c, w, h) => { board(c, w, h, at ? W : YEL, at ? '#1c4f9c' : INK, 10); c.fillStyle = INK; c.textAlign = 'center'; const l = name.split('-'), two = l.length > 1; (two ? [l[0] + '-', l[1]] : l).forEach((t, i) => fit(c, t, w / 2, h * (at || out ? 0.52 : 0.4) + (two ? (i - 0.5) * 38 : 0), two ? 36 : 44, w - 36)); if (!at && !out) { c.font = R + 21 + F; c.fillText('Landkreis ' + (ROADS[G.id].kreis || 'Traunstein'), w / 2, h * 0.8); } if (out) { c.strokeStyle = '#c3121c'; c.lineWidth = 9; c.beginPath(); c.moveTo(12, h - 14); c.lineTo(w - 12, 14); c.stroke(); } });
-export const way = (L, num) => make(3.4, 0.35 + 0.62 * L.length, (c, w, h) => { board(c, w, h, YEL, INK, 10); c.fillStyle = INK; L.forEach(([t, dir], i) => { const y = 46 + i * 57; c.save(); c.translate(dir > 0 ? w - 40 : 40, y); c.rotate(dir * Math.PI / 2); c.beginPath(); c.moveTo(0, -23); c.lineTo(18, 0); c.lineTo(6, 0); c.lineTo(6, 22); c.lineTo(-6, 22); c.lineTo(-6, 0); c.lineTo(-18, 0); c.fill(); c.restore(); c.fillStyle = INK; c.textAlign = 'left'; fit(c, t, dir > 0 ? 24 : 74, y + 2, 36, w - 110); }); });
+// Belgium: white place signs with a skyline, blue direction signs.
+export const kom = (name, out) => make(2.1, 1.3, (c, w, h) => { board(c, w, h, W, INK, 8); c.fillStyle = INK; const x = w / 2, y = h * 0.52; c.beginPath(); c.moveTo(x - 66, y); for (const [a, b] of [[-66, -16], [-52, -28], [-38, -16], [-38, -22], [-22, -36], [-8, -22], [-8, -44], [0, -62], [8, -44], [8, -20], [24, -32], [40, -20], [40, -12], [54, -26], [68, -12], [68, 0]]) c.lineTo(x + a, y + b); c.fill(); c.textAlign = 'center'; fit(c, name, x, h * 0.76, 38, w - 34); if (out) { c.strokeStyle = '#c3121c'; c.lineWidth = 10; c.beginPath(); c.moveTo(12, h - 14); c.lineTo(w - 12, 14); c.stroke(); } });
+export const way = (L, num) => make(3.4, 0.35 + 0.62 * L.length, (c, w, h) => { const be = ROADS[G.id].land === 'be', ink = be ? W : INK; board(c, w, h, be ? BLUE : YEL, ink, 10); c.fillStyle = ink; L.forEach(([t, dir], i) => { const y = 46 + i * 57; c.save(); c.translate(dir > 0 ? w - 40 : 40, y); c.rotate(dir * Math.PI / 2); c.beginPath(); c.moveTo(0, -23); c.lineTo(18, 0); c.lineTo(6, 0); c.lineTo(6, 22); c.lineTo(-6, 22); c.lineTo(-6, 0); c.lineTo(-18, 0); c.fill(); c.restore(); c.fillStyle = ink; c.textAlign = 'left'; fit(c, t, dir > 0 ? 24 : 74, y + 2, 36, w - 110); }); });
 export const giveWay = () => make(0.95, 1.95, (c, w, h) => { // give way, roundabout
   const r = w / 2; c.lineJoin = 'round'; c.beginPath(); c.moveTo(7, 9); c.lineTo(w - 7, 9); c.lineTo(r, 80); c.closePath(); c.fillStyle = W; c.fill(); c.strokeStyle = '#c3121c'; c.lineWidth = 12; c.stroke();
   const y = h - r; c.fillStyle = W; c.beginPath(); c.arc(r, y, r - 1, 0, 7); c.fill(); c.fillStyle = BLUE; c.beginPath(); c.arc(r, y, r - 4, 0, 7); c.fill(); c.strokeStyle = c.fillStyle = W; c.lineWidth = 8;
@@ -44,7 +46,7 @@ export const chevron = dir => make(0.62, 0.62, (c, w, h) => { c.fillStyle = '#c3
 function country() {
   const Q = ROADS[G.id], L = [], add = (s, sg, o = {}) => { if (s > 15 && s < G.L - 15) L.push({ s, sg, h: 1.5, e: 0.5, side: 1, ...o }); }, aut = s => !!Q.border && (G.id[0] === 'k') === (s > Q.border);
   G.junc = Q.places.map(([s, name]) => ({ s, name, ref: ref(G.id, s) }));
-  const used = new Set(); G.lim.forEach((l, i) => { const p = l.v === 50 && Q.places.find(q => q[2] && !used.has(q[1]) && Math.abs(q[0] - l.s) < 120); if (p) { used.add(p[1]); add(l.s, () => town(p[1], aut(l.s)), { h: 1.2 }); const e = G.lim[i + 1]; if (e) add(e.s - 4, () => town(p[1], aut(e.s), true), { h: 1.2 }); if (e && e.v !== 100) add(e.s + 14, () => limitSign(e.v)); l.town = p[1]; } else if (i && !(G.lim[i - 1].town)) add(l.s, () => limitSign(l.v === 100 ? 0 : l.v)); });
+  const used = new Set(), place = (n, s, out) => Q.land === 'be' ? kom(n, out) : town(n, aut(s), out); G.lim.forEach((l, i) => { const p = l.v === 50 && Q.places.find(q => q[2] && !used.has(q[1]) && Math.abs(q[0] - l.s) < 120); if (p) { used.add(p[1]); if (!p[3]) add(l.s, () => place(p[1], l.s), { h: 1.2 }); const e = G.lim[i + 1]; if (e && e.v > 50) add(e.s - 4, () => place(p[1], e.s, true), { h: 1.2 }); if (e && e.v !== 100) add(e.s + 14, () => limitSign(e.v)); l.town = p[1]; } else if (i && !(G.lim[i - 1].town)) add(l.s, () => limitSign(l.v === 100 ? 0 : l.v)); });
   const ks = G.id[0] === 'k'; add(Q.border, () => ks ? border('Republik', 'Österreich') : border(), { h: 1.6, e: 0.8 });
   for (const [s, rows, o] of Q.ways) add(s < 0 ? G.L + s : s, () => way(rows), o);
   let last = -99; for (let s = 260; s < G.L - 40; s += 6) { const b = bend(s); if (Math.abs(b) < 1 / 55 || s - last < 45 || Math.abs(bend(s + 6)) > Math.abs(b)) continue; const lv = G.lim.filter(l => l.s <= s).pop(); if (lv.v <= 50 || ringAt(s, 20)) continue; last = s; const d = Math.sign(b); for (let k = 0; k < 4; k++) add(s - 6 + k * 9, () => chevron(d), { h: 0.55, e: 1.0, side: -d, turn: true }); }

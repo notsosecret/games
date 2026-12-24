@@ -1,8 +1,9 @@
 // Builds the landscape in 500 m pieces around the car, from the real route, terrain, forests and buildings.
+import { ROADS } from './roads.js?v=9';
 import { M, U, T, tex } from './mats.js?v=5';
-import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend } from './geo.js?v=8';
-import * as Rings from './rings.js?v=5';
-import * as S from './signs.js?v=11';
+import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend } from './geo.js?v=9';
+import * as Rings from './rings.js?v=6';
+import * as S from './signs.js?v=12';
 export const CH = 500; const V = { x: 0, y: 0, z: 0 };
 let scene, chunks = new Map(), queue = [], strips = {}, signs, farGroup; export const origin = { x: 0, z: 0 };
 const C = (r, g, b) => [r, g, b];
@@ -99,7 +100,7 @@ function overBridges(ch) {
 }
 function buildings(ch) {
   const { s0, s1, o } = ch, b = G.bld, B = new Buf(o, ['aU', 3]); let lo = 0, hi = b.s.length; while (lo < hi) { const m = lo + hi >> 1; if (b.s[m] < s0) lo = m + 1; else hi = m; }
-  const walls = [C(0.62, 0.59, 0.52), C(0.68, 0.66, 0.62), C(0.6, 0.53, 0.4), C(0.64, 0.6, 0.48), C(0.55, 0.55, 0.52)], roofs = [C(0.24, 0.1, 0.06), C(0.2, 0.09, 0.06), C(0.13, 0.09, 0.07), C(0.27, 0.13, 0.08), C(0.1, 0.095, 0.095)], wood = C(0.16, 0.095, 0.05);
+  const brick = ROADS[G.id].land === 'be', walls = brick ? [C(0.36, 0.17, 0.11), C(0.42, 0.21, 0.14), C(0.31, 0.15, 0.11), C(0.62, 0.59, 0.54), C(0.46, 0.33, 0.22)] : [C(0.62, 0.59, 0.52), C(0.68, 0.66, 0.62), C(0.6, 0.53, 0.4), C(0.64, 0.6, 0.48), C(0.55, 0.55, 0.52)], roofs = [C(0.24, 0.1, 0.06), C(0.2, 0.09, 0.06), C(0.13, 0.09, 0.07), C(0.27, 0.13, 0.08), C(0.1, 0.095, 0.095)], wood = C(0.16, 0.095, 0.05);
   for (let i = lo; i < b.s.length && b.s[i] < s1; i++) { const s = b.s[i], d = b.d[i] / 10, l = b.l[i] / 10, q = b.w[i] / 10, t = b.t[i], f = frame(s), an = b.a[i] / 250 * Math.PI + Math.atan2(f.ty, f.tx), R = rng(i + 5), [x, y0, z] = gw(s, d), c = Math.cos(an), n = Math.sin(an); let h = b.h[i] / 2, y = y0 - 1.2; mark(ch, s, d, l / 2 + 2);
     const P = (a, e, u) => [x + a * c - e * n, y + u, z - a * n - e * c], L = l / 2, W = q / 2, far = Math.abs(d) > 300;
     if (t === 1) { h = Math.max(4.5, h); const col = R() < 0.5 ? C(0.5, 0.5, 0.49) : R() < 0.5 ? C(0.58, 0.55, 0.5) : C(0.36, 0.39, 0.42), kd = h > 7 || R() < 0.4 ? 2 : 3; H4(B, P, L, W, h + 1.2, col, kd); B.face([P(-L, W, h + 1.2), P(-L, -W, h + 1.2), P(L, -W, h + 1.2), P(L, W, h + 1.2)], C(0.24, 0.24, 0.235)); if (h > 40) { B.face([P(-L, W, h + 1), P(L, W, h + 1), P(L, W, h + 3), P(-L, W, h + 3)], col); } continue; }

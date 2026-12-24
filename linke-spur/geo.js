@@ -11,11 +11,12 @@ const crd = (a, b, c, d, t) => 0.5 * (c - a + 2 * (2 * a - 5 * b + 4 * c - d) * 
 const unpack = async file => new Uint8Array(await new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), text = (raw, n) => JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + n))), size = raw => raw[0] | raw[1] << 8 | raw[2] << 16 | raw[3] << 24;
 const fetched = url => (window.Pre && Pre[url]) || fetch(url).then(r => { if (!r.ok) throw new Error('road not found'); return r.blob(); });
 // The hills beyond the strip and their picture. Both directions of a section share them, and so do the A 8 and the country roads.
-const region = id => fars[id] || (fars[id] = (async () => { const raw = await unpack(await fetched(`data/ab/${id}/far.bin?v=2`)), n = size(raw), F = text(raw, n), c = F.w * F.h, b = raw.subarray(4 + n), z = new Float32Array(c); for (let j = 0, i = 0; j < F.h; j++) { let v = 0; for (let k = 0; k < F.w; k++, i++) z[i] = (v += (b[i] | b[c + i] << 8) << 16 >> 16) / 4; } return Object.assign(F, { z, id, url: `data/ab/${id}/far.jpg?v=2`, sky: F.tiles && `data/ab/${id}/sky/`, pw: (F.w - 1) * F.step / F.img, ph: (F.h - 1) * F.step / F.img, po: 0 }); })().catch(e => { delete fars[id]; throw e; }));
+const LANDS = { ee: 'ee', er: 'ee' }; // country roads far from the A 8 that bring their own hills
+const region = id => fars[id] || (fars[id] = (async () => { const raw = await unpack(await fetched(`data/${id}/far.bin?v=2`)), n = size(raw), F = text(raw, n), c = F.w * F.h, b = raw.subarray(4 + n), z = new Float32Array(c); for (let j = 0, i = 0; j < F.h; j++) { let v = 0; for (let k = 0; k < F.w; k++, i++) z[i] = (v += (b[i] | b[c + i] << 8) << 16 >> 16) / 4; } return Object.assign(F, { z, id, url: `data/${id}/far.jpg?v=2`, sky: F.tiles && `data/${id}/sky/`, pw: (F.w - 1) * F.step / F.img, ph: (F.h - 1) * F.step / F.img, po: 0 }); })().catch(e => { delete fars[id]; throw e; }));
 async function open(id, tick) {
   const ab = id.includes('-'), steady = k => { // drop the odd post that belongs to a crossing road
-    let up = 0; for (let i = 1; i < k.length; i++) up += Math.sign(k[i][1] - k[i - 1][1]); const g = k.map(([s, v]) => v - Math.sign(up) * s / 1000); return k.filter((q, i) => { const w = g.slice(Math.max(0, i - 5), i + 6).sort((a, b) => a - b); return Math.abs(g[i] - w[w.length >> 1]) < 1.2; }); }; if (!ab && id !== 'a8') await load('a8');
-  const G = { id, dir: id === 'a8' ? 'data/' : ab ? `data/ab/${id}/` : `data/${id}/`, DM: 20, LW: 3.75 }, [file, hills] = await Promise.all([fetched(id === 'a8' ? 'data/route.bin?v=2' : ab ? `data/ab/${id}/route.bin?v=2` : `data/${id}/route.bin?v=2`), ab ? region(id.replace(/r$/, '')) : null]);
+    let up = 0; for (let i = 1; i < k.length; i++) up += Math.sign(k[i][1] - k[i - 1][1]); const g = k.map(([s, v]) => v - Math.sign(up) * s / 1000); return k.filter((q, i) => { const w = g.slice(Math.max(0, i - 5), i + 6).sort((a, b) => a - b); return Math.abs(g[i] - w[w.length >> 1]) < 1.2; }); }; const land = ab ? 'ab/' + id.replace(/r$/, '') : LANDS[id]; if (!land && id !== 'a8') await load('a8');
+  const G = { id, dir: id === 'a8' ? 'data/' : ab ? `data/ab/${id}/` : `data/${id}/`, DM: 20, LW: 3.75 }, [file, hills] = await Promise.all([fetched(id === 'a8' ? 'data/route.bin?v=2' : ab ? `data/ab/${id}/route.bin?v=2` : `data/${id}/route.bin?v=2`), land ? region(land) : null]);
   const raw = await unpack(file), n = size(raw); Object.assign(G, text(raw, n)); if (ab) G.km = steady(G.km);
   let o = 4 + n; const A = {};
   for (const [k, [t, c]] of Object.entries(G.arrays)) {
@@ -33,7 +34,7 @@ async function open(id, tick) {
   G.ts = sum(A.ts, 10); G.td = A.td;
   G.bld = { s: sum(A.bs, 10), d: A.bd, l: A.bl, w: A.bw, a: A.ba, h: A.bh, t: A.bt };
   G.rings = G.rings || []; G.rib = []; for (let i = 0, p = 0; i < A.rn.length; i++) { const c = A.rn[i]; G.rib.push({ w: A.rw[i] / 10, k: A.rk[i], s: Float32Array.from(A.rs.subarray(p, p + c), v => v / 10), d: Float32Array.from(A.rd.subarray(p, p + c), v => v / 10) }); p += c; }
-  if (ab) G.far = hills; else if (G.farWin) { // the hills far away are shared, except for a window around this road
+  if (hills) G.far = hills; else if (G.farWin) { // the hills far away are shared, except for a window around this road
     const [a, b, w, q] = G.farWin, B = roads.a8.far, h = B.z.slice(); for (let j = 0, i = 0; j < q; j++) { let v = 0; for (let k = 0; k < w; k++, i++) h[(b + j) * B.w + a + k] = (v += A.far[i]) / 4; } G.far = { ...B, z: h };
   } else { const F = G.far, h = new Float32Array(F.w * F.h); for (let j = 0, i = 0; j < F.h; j++) { let v = 0; for (let k = 0; k < F.w; k++, i++) h[i] = (v += A.far[i]) / 4; } F.z = h; Object.assign(F, { id: 'a8', url: 'data/far.jpg?v=1', sky: 'data/sky/', pw: 3001, ph: 2001, po: 0.5 }); }
   // Limits: join the short leftovers between two signs, and give the electronic signs a value.

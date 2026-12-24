@@ -3,8 +3,8 @@
 // The painted shell is one skin: its outline seen from above, pulled in by a depth that depends on the height.
 // A point on it is (s, y): s is the way round the car from the middle of the nose to the middle of the tail.
 import { T, patch, canvas, tex } from './mats.js?v=5';
-import { Shape } from './cars.js?v=12';
-import { clamp, lerp, smooth } from './geo.js?v=8';
+import { Shape } from './cars.js?v=13';
+import { clamp, lerp, smooth } from './geo.js?v=9';
 const L = 4.75, TAU = Math.PI * 2, Z = t => (t - 0.5) * L, WB = [0.168, 0.766], TR = 0.345, RED = '#c4121a', TOPY = 1.12;
 // A smooth line through points that never overshoots.
 const line = P => { const n = P.length, d = [], m = []; for (let i = 0; i < n - 1; i++) d.push((P[i + 1][1] - P[i][1]) / (P[i + 1][0] - P[i][0])); m[0] = d[0]; m[n - 1] = d[n - 2]; for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : 2 / (1 / d[i - 1] + 1 / d[i]); return x => { let i = 0; while (i < n - 2 && P[i + 1][0] < x) i++; const h = P[i + 1][0] - P[i][0], u = clamp((x - P[i][0]) / h, 0, 1), a = u * u * (3 - 2 * u), b = u * (1 - u) * (1 - u), c = u * u * (u - 1); return P[i][1] * (1 - a) + P[i + 1][1] * a + h * (b * m[i] + c * m[i + 1]); }; };
