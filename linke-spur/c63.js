@@ -1,7 +1,7 @@
 // The inside of the C 63 S, modelled from photos of a real one. Metres from the middle of the car: x right, y up, z back.
 import { T, patch, canvas, tex, U } from './mats.js?v=9';
-import { Shape } from './cars.js?v=24';
-import { clamp, lerp } from './geo.js?v=19';
+import { Shape } from './cars.js?v=25';
+import { clamp, lerp } from './geo.js?v=20';
 const X = -0.37, TAU = Math.PI * 2, RED = '#e3141b', F = (w, s, i = '') => `${i} ${w} ${s}px Schild`;
 const LOOK = { // colour, roughness, metalness
   leather: [0x1a1b1d, 0.62, 0], dark: [0x0b0c0d, 0.9, 0], suede: [0x2a2b2d, 0.98, 0], gloss: [0x050607, 0.16, 0], silver: [0xb4b7ba, 0.34, 0.75], red: [0xb01c14, 0.6, 0], stitch: [0xd0201c, 0.7, 0], roof: [0x1c1d1f, 1, 0],

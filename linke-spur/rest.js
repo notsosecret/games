@@ -3,7 +3,7 @@
 // The data is in exits.json next to each route (made by tools outside this repository from Overture Maps):
 //   links  slip roads (kind 6: one way, 7: both ways) and service roads (8), lots  parking areas,
 //   fuel   petrol stations { s, d, a: angle, n: name, z: size of the canopy }, areas  { x: where you leave, e: where you are back, p: the way through }
-import { G, frame, at, ground, rng, clamp, lerp, smooth } from './geo.js?v=19';
+import { G, frame, at, ground, rng, clamp, lerp, smooth } from './geo.js?v=20';
 import { canvas } from './mats.js?v=9';
 const LIST = [[/aral/i, [0.0, 0.12, 0.5], '#0a4fae', 'ARAL'], [/shell/i, [0.85, 0.5, 0.0], '#e3b400', 'Shell'], [/esso/i, [0.5, 0.02, 0.03], '#c8102e', 'Esso'], [/total/i, [0.65, 0.03, 0.04], '#d0202e', 'Total'], [/agip|eni/i, [0.75, 0.5, 0.0], '#e8b800', 'eni'], [/omv/i, [0.0, 0.14, 0.32], '#0b3b7a', 'OMV'], [/jet/i, [0.75, 0.6, 0.0], '#f0c400', 'JET'], [/star|orlen/i, [0.6, 0.03, 0.05], '#d21f36', 'star'], [/avia/i, [0.6, 0.02, 0.03], '#c81a2c', 'AVIA'], [/\bhem\b/i, [0.0, 0.2, 0.45], '#0a5fae', 'HEM'], [/bft|freie/i, [0.0, 0.16, 0.4], '#13519b', 'bft'], [/westfalen/i, [0.6, 0.2, 0.0], '#e06a10', 'Westfalen'], [/raiffeisen/i, [0.0, 0.2, 0.06], '#0b7a35', 'Raiffeisen'], [/turm/i, [0.6, 0.05, 0.04], '#c9302a', 'Turmöl']];
 export const BRANDS = n => LIST.find(b => b[0].test(n)); const brand = n => BRANDS(n) || [0, [0.1, 0.18, 0.24], '#26506b', 'Tankstelle'];
@@ -16,6 +16,7 @@ export function heights(r, gw) {
 let grid = null, of = null; function paved(s, d, id) { // is there asphalt of another slip road, a parking area or a petrol station here?
   if (of !== G.rib) { of = G.rib; grid = new Map(); for (const r of G.rib) if (r.k > 5) for (let i = 1; i < r.s.length; i++) for (let k = Math.floor((Math.min(r.s[i], r.s[i - 1]) - 6) / 30); k <= (Math.max(r.s[i], r.s[i - 1]) + 6) / 30; k++) { if (!grid.has(k)) grid.set(k, []); grid.get(k).push([r, i]); } }
   for (const [r, i] of grid.get(Math.floor(s / 30)) || []) { if (r.id === id) continue; const ax = r.s[i - 1], ay = r.d[i - 1], bx = r.s[i] - ax, by = r.d[i] - ay, t = clamp(((s - ax) * bx + (d - ay) * by) / (bx * bx + by * by || 1), 0, 1); if (Math.hypot(s - ax - bx * t, d - ay - by * t) < r.w / 2 + 0.2) return true; }
+  if (G.hoch && G.hoch.road2.some(q => Math.hypot(q[0] - s, q[1] - d) < 5)) return true;
   return G.lots.some(P => Math.abs(P[0][0] - s) < 400 && inside(P, s, d)) || G.fuel.some(t => Math.abs(t.s - s) < 16 && Math.abs(t.d - d) < 11);
 }
 export function slip(r, X, B, gw, fit) { // one slip road: X the asphalt with lines, B the grass beside it

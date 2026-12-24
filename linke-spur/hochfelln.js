@@ -3,32 +3,44 @@
 // repository, in metres east and north of o:
 //   A asphalt and P paving, G grass as triangles, K kerbs, L painted lines (these four in 5 cm steps), W the wall beside the A 8,
 //   C parked cars [x, n, direction, 1 = lorry], T plants [x, n, kind, height], M lamps, nord / sud the restaurants,
-//   cN / cS the roofs over the pumps and huts as [x, n, length, width, direction], goN / goS the way through
-import { G, frame, at, clamp, lerp, smooth, rng } from './geo.js?v=19';
+//   cN / cS the roofs over the pumps and huts as [x, n, length, width, direction], goN / goS the way through, U [x, n, height] the road that passes under the A 8 at the exit Bergen
+import { G, frame, at, clamp, lerp, smooth, rng } from './geo.js?v=20';
 import { canvas } from './mats.js?v=9';
-import { BRANDS, price, name, parked } from './rest.js?v=8';
+import { BRANDS, price, name, parked } from './rest.js?v=9';
 const ID = { a8: 1, ae: 1 };
-export const file = id => ID[id] ? 'data/hochfelln.json?v=1' : null;
+export const file = id => ID[id] ? 'data/hochfelln.json?v=2' : null;
 const inside = (P, x, y) => { let k = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) k = !k; return k; };
 const corners = ([x, n, l, w, a], m = 0) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([p, q]) => { const u = p * (l / 2 + m), v = q * (w / 2 + m); return [x + Math.cos(a) * u - Math.sin(a) * v, n + Math.sin(a) * u + Math.cos(a) * v]; });
 // Called by geo.js while the road is unpacked: gives the way through its real course and takes away what this file builds instead.
 export function prepare(R, J, H) {
-  const [ox, on] = H.o; let mid = 0, b = 1e18; for (let i = 0; i < R.n; i += 20) { const e = (R.px[i] - ox - 720) ** 2 + (R.py[i] - on + 480) ** 2; if (e < b) { b = e; mid = i; } } const lo = Math.max(1, mid - 170), hi = Math.min(R.n - 2, mid + 170);
+  const [ox, on] = H.o; let mid = 0, b = 1e18; for (let i = 0; i < R.n; i += 20) { const e = (R.px[i] - ox - 720) ** 2 + (R.py[i] - on + 480) ** 2; if (e < b) { b = e; mid = i; } } const lo = Math.max(1, mid - 170), hi = Math.min(R.n - 2, mid + 190);
   const to = (x, n) => { x += ox; n += on; let e = 1e18, k = lo; for (let i = lo; i < hi; i++) { const q = (R.px[i] - x) ** 2 + (R.py[i] - n) ** 2; if (q < e) { e = q; k = i; } } const tx = R.px[k + 1] - R.px[k - 1], tn = R.py[k + 1] - R.py[k - 1], l = Math.hypot(tx, tn), dx = x - R.px[k], dn = n - R.py[k]; return [k * 5 + (dx * tx + dn * tn) / l, (dx * tn - dn * tx) / l]; };
   R.hoch = { H, to, lo: lo * 5, hi: hi * 5 };
   const nord = R.id === 'a8', e = J.areas.find(q => q.n === (nord ? 'Hochfelln-Nord' : 'Hochfelln-Süd')), go = (nord ? H.goN : H.goS).map(q => to(...q)); if (nord) go.push([39836, 29], [39866, 20], [39897, 13.2]);
   if (e) { const [a, D] = e.p, own = s => { const i = Math.min(R.m - 1, Math.round(s / R.DM)); return R.thw[i] - 1.875; }, s1 = go[go.length - 1][0], end = s1 + 70, out = []; let k = 0; for (let s = a; s <= end; s += 5) { if (s < go[0][0]) { out.push(D[(s - a) / 5]); continue; } if (s > s1) { out.push(lerp(go[go.length - 1][1], own(s), smooth(s1, end, s))); continue; } while (k < go.length - 2 && go[k + 1][0] < s) k++; const [p, q] = [go[k], go[k + 1]]; out.push(lerp(p[1], q[1], clamp((s - p[0]) / (q[0] - p[0] || 1), 0, 1))); } const out0 = R.thw[Math.round(a / R.DM)] + 1.9; for (let i = 0; i < 13; i++) out[i] = lerp(out0, out[i], smooth(0, 60, i * 5)); for (let i = 0; i < 12; i++) out.unshift(out0); e.p = [a - 60, out]; // it begins on the extra lane
     e.e = end - 30; e.own = true; }
   for (const t of J.fuel) if (t.s > lo * 5 && t.s < hi * 5 && Math.abs(t.d) < 100) t.own = true; J.lots = J.lots.filter(P => P[0][0] < lo * 5 || P[0][0] > hi * 5);
-  const rim = H.rim.map(P => P.map(q => to(...q)));
+  const road2 = H.U.map(q => to(...q)).flatMap(([s, d], i, L) => i ? [[(s + L[i - 1][0]) / 2, (d + L[i - 1][1]) / 2], [s, d]] : [[s, d]]), rim = H.rim.map(P => P.map(q => to(...q)));
   const keep = (k, s, d) => { if (k === 6 || k === 7 || s[0] < lo * 5 || s[0] > hi * 5) return true; let n = 0; for (let i = 0; i < s.length; i++) if (rim.some(P => inside(P, s[i], d[i]))) n++; return n < s.length * 0.6; }, sum = a => { let v = 0; return a.map(x => (v += x) / 10); };
   R.rib = R.rib.filter(r => keep(r.k, r.s, r.d)); J.links = J.links.filter(([, k, s, d]) => keep(k, sum(s), sum(d)));
+  R.hoch.road2 = road2; R.rib = R.rib.flatMap(r => { if (r.k > 5 || r.s[0] < lo * 5 - 300 || r.s[0] > hi * 5) return [r]; const out = []; let k = []; const flush = () => { if (k.length > 1) out.push({ ...r, s: Float32Array.from(k, i => r.s[i]), d: Float32Array.from(k, i => r.d[i]) }); k = []; }; for (let i = 0; i < r.s.length; i++) road2.some(([s, d]) => Math.hypot(s - r.s[i], d - r.d[i]) < 4.5) ? flush() : k.push(i); flush(); return out; });
   const foot = [H.nord.p, H.sud.p, corners(H.cN, 2), corners(H.cS, 2), ...H.huts.map(h => corners(h, 1.5))].map(P => P.map(q => to(...q))), B = R.bld; R.hoch.gone = new Set(); for (let i = 0; i < B.s.length; i++) if (B.s[i] > lo * 5 && B.s[i] < hi * 5 && foot.some(P => inside(P, B.s[i], B.d[i] / 10))) R.hoch.gone.add(i);
+}
+// ---- the road under the A 8: how far the land is cut away there, d3 the height of that road and how far off it is
+const line = (U, x, n) => { let b = 1e18, h = 0; for (let i = 1; i < U.length; i++) { const [ax, an, ah] = U[i - 1], ux = U[i][0] - ax, un = U[i][1] - an, t = clamp(((x - ax) * ux + (n - an) * un) / (ux * ux + un * un), 0, 1), e = (ax + ux * t - x) ** 2 + (an + un * t - n) ** 2; if (e < b) { b = e; h = lerp(ah, U[i][2], t); } } return [Math.sqrt(b), h]; };
+export function cut(x, z) { const { H } = G.hoch, u = x - H.o[0], n = -z - H.o[1]; if (u < 1130 || u > 1250 || n < -640 || n > -400) return 1e9; const [e, h] = line(H.U, u, n); return h - 0.14 + Math.max(0, e - 4.6) * 0.55; }
+export const touched = (x, z, r) => { const { H } = G.hoch, u = x - H.o[0], n = -z - H.o[1]; return u > 1100 && u < 1280 && n > -670 && n < -370 && line(H.U, u, n)[0] < r; };
+export function under(ch, Buf, M) { // that road, and the undersides of the bridges above it
+  const q = near(ch); if (!q) return []; const { H, to } = q, U = H.U, X = new Buf(ch.o, ['aD', 2], ['aW', 3]), B = new Buf(ch.o), con = [0.42, 0.41, 0.385], [s0, d0] = to(...U[U.length >> 1].slice(0, 2)); if (s0 < ch.s0 || s0 >= ch.s1) return [];
+  let p = null; U.forEach(([x, n, h], i) => { const a = U[Math.max(0, i - 1)], b = U[Math.min(U.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), ex = (b[1] - a[1]) / l, en = -(b[0] - a[0]) / l, k = [-3.9, 3.9].map(o => X.v(x + ex * o + H.o[0], h + 0.02, -(n + en * o + H.o[1]), 0, 1, 0, null, [o, i * 5], [-3.4, 0, 9])); if (p) X.i.push(p[0], p[1], k[0], p[1], k[1], k[0]); p = k; });
+  let c = [0, 0], m = 1e9; for (const [x, n] of U) { const [s, d] = to(x, n); if (Math.abs(d) < m) { m = Math.abs(d); c = [s, d]; } } const Q = (s, d, y) => { const f = frame(s); return [f.x + f.ty * d, f.h + y, -(f.n - f.tx * d)]; }, ramp = G.id === 'a8' ? 19 : -28;
+  for (const [a, b] of [[-at(G.wL, c[0]) - 0.9, at(G.wR, c[0]) + 0.9], [ramp - 3.3, ramp + 3.3]]) { const sh = d => { const [s1] = [c[0]]; let r = s1, e = 1e9; for (const [x, n] of U) { const v = to(x, n); if (Math.abs(v[1] - d) < e) { e = Math.abs(v[1] - d); r = v[0]; } } return r; }, sa = sh(a), sb = sh(b), W = 19; for (let k = -W; k < W; k += 9.5) { const P = [Q(sa + k, a, -1.1), Q(sa + k + 9.5, a, -1.1), Q(sb + k + 9.5, b, -1.1), Q(sb + k, b, -1.1)]; B.face(P, con.map(v => v * 0.6)); for (const [i, j] of [[0, 1], [3, 2]]) B.face([P[i], P[j], [P[j][0], P[j][1] + 0.9, P[j][2]], [P[i][0], P[i][1] + 0.9, P[i][2]]], con); } }
+  return [X.mesh(M.road, false, true), B.mesh(M.flat, true, true)];
 }
 export const high = (s, d, gw) => { s = clamp(s, 1, G.L - 1); const gap = d > 0 ? d - at(G.wR, s) : -d - at(G.wL, s), g = gw(s, d)[1]; return Math.max(lerp(frame(s).h + 0.02, g + 0.12, smooth(1.5, 24, gap)), gap > 1 ? g + 0.07 : -1e9); };
 const near = ch => { const q = G.hoch; return q && ch.s1 > q.lo && ch.s0 < q.hi ? q : null; };
 export function plants(ch, plant, gw) { const q = near(ch); if (!q) return; const { H, to } = q, R = rng(4); for (const [x, n, k, h] of H.T) { const [s, d] = to(x, n), t = 0.75 + R() * 0.4; if (s < ch.s0 || s >= ch.s1) continue; const v = gw(s, d, -0.12); plant(v[0], v[1], v[2], k, h * (k === 6 ? 1.7 : 1.05), h, t); } }
-export function clear(ch, mark) { const q = near(ch); if (!q) return; const { H, to } = q; for (const [V] of [...H.A, ...H.P]) for (let i = 0; i < V.length; i += 2) { const [s, d] = to(V[i] / 20, V[i + 1] / 20); if (s > ch.s0 - 12 && s < ch.s1 + 12) mark(ch, s, d, 5); } for (const h of [...H.huts, H.cS, H.cN]) for (const c of corners(h)) mark(ch, ...to(...c), 3); }
+export function clear(ch, mark) { const q = near(ch); if (!q) return; const { H, to } = q; for (const [V] of [...H.A, ...H.P]) for (let i = 0; i < V.length; i += 2) { const [s, d] = to(V[i] / 20, V[i + 1] / 20); if (s > ch.s0 - 12 && s < ch.s1 + 12) mark(ch, s, d, 5); } for (const h of [...H.huts, H.cS, H.cN]) for (const c of corners(h)) mark(ch, ...to(...c), 3); for (const u of H.U) mark(ch, ...to(...u), 14); }
 const make = (w, h, f) => ({ w, h, cv: canvas(Math.round(w * 90), Math.round(h * 90), f) }), F = 'Schild, sans-serif';
 const word = (t, w, h, bg, ink) => make(w, h, (c, a, b) => { c.fillStyle = bg; c.fillRect(0, 0, a, b); c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 ${Math.round(b * 0.66)}px ${F}`; c.fillText(t, a / 2, b * 0.53, a * 0.88); });
 const arches = w => make(w, w, (c, a) => { c.fillStyle = '#b3141b'; c.fillRect(0, 0, a, a); c.strokeStyle = '#ffc20e'; c.lineWidth = a * 0.1; c.lineCap = 'butt'; for (const x of [0.36, 0.64]) { c.beginPath(); c.ellipse(a * x, a * 0.82, a * 0.14, a * 0.62, 0, Math.PI, 2 * Math.PI); c.stroke(); } });
