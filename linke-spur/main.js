@@ -1,23 +1,23 @@
 import { T, U, M, init as mats, tex } from './mats.js?v=9';
-import { G, load, use, has, borrow, copy, frame, put, at, bend, lanesAt, limitAt, km, latlon, ground, clamp, lerp, smooth } from './geo.js?v=17';
-import * as Rings from './rings.js?v=15';
-import * as World from './world.js?v=23';
+import { G, load, use, has, borrow, copy, frame, put, at, bend, lanesAt, limitAt, km, latlon, ground, clamp, lerp, smooth } from './geo.js?v=18';
+import * as Rings from './rings.js?v=16';
+import * as World from './world.js?v=24';
 import * as Sky from './sky.js?v=9';
-import * as Cars from './cars.js?v=22';
-import * as C63 from './c63.js?v=19';
-import * as Body from './c63body.js?v=21';
-import * as Hyper from './hyper.js?v=19';
-import * as Jet from './jet.js?v=15';
-import * as Fly from './fly.js?v=17';
-import * as Tr from './traffic.js?v=24';
-import * as RouteMap from './map.js?v=19';
-import * as Line from './line.js?v=10';
-import * as Skid from './skid.js?v=14';
-import * as Rockets from './rockets.js?v=31';
-import { ROADS, FORKS, OTHER, ref } from './roads.js?v=14';
+import * as Cars from './cars.js?v=23';
+import * as C63 from './c63.js?v=20';
+import * as Body from './c63body.js?v=22';
+import * as Hyper from './hyper.js?v=20';
+import * as Jet from './jet.js?v=16';
+import * as Fly from './fly.js?v=18';
+import * as Tr from './traffic.js?v=25';
+import * as RouteMap from './map.js?v=20';
+import * as Line from './line.js?v=11';
+import * as Skid from './skid.js?v=15';
+import * as Rockets from './rockets.js?v=32';
+import { ROADS, FORKS, OTHER, ref } from './roads.js?v=15';
 import * as Siren from './siren.js?v=3';
-import * as Pit from './pit.js?v=6';
-import { board } from './rest.js?v=6';
+import * as Pit from './pit.js?v=7';
+import { board } from './rest.js?v=7';
 import * as Snd from './audio.js?v=12';
 const $ = id => document.getElementById(id), KMH = 3.6, touch = matchMedia('(pointer:coarse)').matches, TEST = new URLSearchParams(location.search);
 export const MODELS = [ // from the weakest to the strongest
@@ -161,10 +161,10 @@ function forkRun() {
   if (model.fly) return; // the jet stays on the autobahn
   if (!fork) { fork = forks().find(f => P.s > f.s - f.show && P.s < f.s - 25) || null; if (!fork) return; fork.pick = 0; if (fork.auto) load(fork.opts[0].go[0]).catch(() => {}); if (!fork.auto) { $('fork-q').textContent = fork.ask; const box = $('fork-o'); box.innerHTML = ''; box.className = 'n' + fork.opts.length; fork.name = fork.ask.replace(/ ahead\b.*|\. (Where|Which).*/, '');
     fork.opts.forEach((o, i) => { const b = document.createElement('button'); const [k, n, i0] = brief(o); b.innerHTML = `<span>${ICON[i0] || ''}${k}</span><b>${n}</b>`; b.setAttribute('aria-label', `${o.t}, ${o.sub}`); b.onclick = () => choose(i); box.append(b); if (o.go) load(o.go[0]).catch(() => {}); }); choose(0, true); $('fork').hidden = false; Snd.tone(620, 0.14, 'sine', 0.1, 930); } }
-  const d = Math.max(0, fork.s - P.s), t = d > 950 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / 50) * 50 + ' m'; forkKey = t; if (P.s < fork.s || (fork.until && P.s < fork.until && !World.ready(fork.opts[0].go[0]))) return; const f = fork, o = f.opts[f.pick]; if (o.stop) { forkEnd(); return finish(null); } if (o.pit) { if (Math.abs(P.d - Pit.line(o.pit, P.s)) < 5) return pull(o.pit); say('You missed the way in.', '', 2200); } o.go ? go(f, o) : forkEnd();
+  const d = Math.max(0, fork.s - P.s), t = d > 950 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / 50) * 50 + ' m'; forkKey = t; if (P.s < fork.s || (fork.until && P.s < fork.until && fork.opts[fork.pick].go && !World.ready(fork.opts[fork.pick].go[0]))) return; const f = fork, o = f.opts[f.pick]; if (o.stop) { forkEnd(); return finish(null); } if (o.pit) { if (Math.abs(P.d - Pit.line(o.pit, P.s)) < 5) return pull(o.pit); say('You missed the way in.', '', 2200); } o.go ? go(f, o) : forkEnd();
 }
 function choose(i, quiet) { if (!fork || !fork.opts[i]) return; fork.pick = i; [...$('fork-o').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); if (!quiet) Snd.tone(760, 0.08, 'sine', 0.1); }
-function go(f, o) { const id = o.go[0]; forkEnd(); hop(id, o.go[1] === undefined ? P.s : o.go[1], o.say, G.rural && ROADS[id].places && (f.auto || ROADS[id].link)); }
+function go(f, o) { const id = o.go[0]; forkEnd(); hop(id, o.go[1] === undefined ? P.s : o.go[1], o.say, G.rural && ROADS[id].places); }
 // Onto another road without a loading screen: its world is built in the background while the card shows (scout). Where the
 // two roads touch, the car simply drives on (slip hides the last few metres between their lines); elsewhere the picture changes over softly.
 let turnoff = null; const chosen = () => fork && fork.opts[fork.pick] && fork.opts[fork.pick].go ? fork.opts[fork.pick] : null;
@@ -191,10 +191,16 @@ function still() { // the last picture stays on top until the new road is there,
   render(); const c = $('snap'), q = renderer.domElement; c.width = Math.min(q.width, 900); c.height = Math.round(c.width * q.height / q.width); c.getContext('2d').drawImage(q, 0, 0, c.width, c.height); c.className = 'on'; void c.offsetWidth;
 }
 const reveal = () => { $('snap').className = ''; };
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+function turnIn(to, dt) { // after a change of road the camera takes up the new curve gradually, from the rate it was turning at
+  if (P.th === undefined || !(dt > 0) || Math.abs(wrap(to - P.th)) > 0.6) { P.th = to; P.rate = P.lag = 0; return to; }
+  if (!(P.ease > 0)) { P.rate = lerp(P.rate, wrap(to - P.th) / dt, Math.min(1, dt * 10)); P.lag = (P.lag || 0) * Math.exp(-dt * 3); return P.th = to + P.lag; }
+  P.ease -= dt; const w = 5 + 7 * (1 - smooth(0, 1.4, P.ease)), e = wrap(to - P.th); P.rate += (w * w * e - 2 * w * P.rate) * Math.min(dt, 0.02); P.th += P.rate * dt; P.lag = wrap(P.th - to); return P.th;
+}
 function slipOn(id, msg, soft) { // the roads touch: change over between two frames. False if the new road isn't ready
   if (!World.ready(id) || !turnoff || turnoff.id !== id || model.fly) return false; const t = turnoff, a = frame(P.s), A = { x: a.x + a.ty * P.d, n: a.n - a.tx * P.d, h: a.h, tx: a.tx, ty: a.ty }; if (!t.on) still(); soft = soft && t.on; const from = P.s; turnoff = null; t.from = G.rural; if (!soft) Rockets.clear(); use(id); World.swap(id); document.body.classList.toggle('rural', !!G.rural);
   const m = t.on ? meet(A, t.s) : t; P.s = m.s; const f = frame(P.s); run.last = P.s; if (soft || t.on && t.from) P.to = undefined; if (!soft) Object.assign(P, { drift: 0, swing: 0, wide: 0, fast: 0, mid: 0, left: 0, pit: null, pass: false, to: undefined, lane: undefined, st: 0 });
-  if (t.on) { const dx = A.x - f.x, dn = A.n - f.n, d = dx * f.ty - dn * f.tx, l = dx * f.tx + dn * f.ty, turn = Math.atan2(f.tx * A.ty - f.ty * A.tx, f.tx * A.tx + f.ty * A.ty) * -1, own = (lanesAt(P.s) - 0.5) * G.LW, far = soft ? 3 : 0.5; const ramp = !G.rural && t.from; P.join = null; P.d = clamp(d, own - far, ramp ? at(G.thw, P.s) + 6 : own + far); if (ramp && P.d > own + 1) joining(); const e = d - P.d, all = P.psi + turn, y = clamp(all, -0.05, 0.05), was = Math.atan2(-A.tx, A.ty) - (P.cy || 0) * 0.8; if (P.cy !== undefined) P.cy += turn; P.psi = y; const rest = was - Math.atan2(-f.tx, f.ty) + (P.cy || 0) * 0.8; P.slip = { cam: Math.atan2(Math.sin(rest), Math.cos(rest)), yaw: all - y, x: f.ty * e + f.tx * l, n: -f.tx * e + f.ty * l, h: Math.max(-0.2, A.h - f.h), t: 0 }; }
+  if (t.on) { const dx = A.x - f.x, dn = A.n - f.n, d = dx * f.ty - dn * f.tx, l = dx * f.tx + dn * f.ty, turn = Math.atan2(f.tx * A.ty - f.ty * A.tx, f.tx * A.tx + f.ty * A.ty) * -1, own = (lanesAt(P.s) - 0.5) * G.LW, far = soft ? 3 : 0.5; const ramp = !G.rural && t.from; P.join = null; P.d = clamp(d, own - far, ramp ? at(G.thw, P.s) + 6 : own + far); if (ramp && P.d > own + 1) joining(); const e = d - P.d, all = P.psi + turn, y = clamp(all, -0.05, 0.05), was = Math.atan2(-A.tx, A.ty) - (P.cy || 0) * 0.8; if (P.cy !== undefined) P.cy += turn; P.psi = y; const rest = was - Math.atan2(-f.tx, f.ty) + (P.cy || 0) * 0.8; P.ease = 2.4; P.slip = { cam: Math.atan2(Math.sin(rest), Math.cos(rest)), yaw: all - y, x: f.ty * e + f.tx * l, n: -f.tx * e + f.ty * l, h: Math.max(-0.2, A.h - f.h), t: 0 }; }
   else { P.d = (lanesAt(P.s) - 0.5) * G.LW; P.psi = 0; P.cy = undefined; P.yaw = 0; if (G.rural) P.v = Math.min(P.v, 60 / KMH); reveal(); }
   if (soft) { Tr.shift(P.s - from, P.s); keepRun(); return true; }
   if (G.rural && P.cruise) { P.cruise = Math.min(P.cruise, (limitAt(P.s).v || 100) / KMH); hurry(); } Tr.reset(P.s, opt.dens); hudCruise(); keepRun(); say(msg || `${road().to || road().goal}, ${Math.round(togo() / 1000)} km`); return true;
@@ -242,7 +248,7 @@ function camera(dt) {
   const dr = P.drift || 0, up = P.pit ? World.rise(P.pit, P.s) : 0, f = glide(place(me.g, P.s, P.d - Math.sin(dr) * me.c.l * 0.28, P.psi + dr, up)), a = innerWidth / innerHeight, inside = opt.cam === 'inside', hood = opt.cam === 'hood'; me.g.rotation.order = 'YXZ'; me.body.rotation.set(P.pitch, 0, P.roll + dr * 0.09); me.body.visible = !inside && !hood; for (const w of me.W) { w.st.visible = !inside && !hood; w.m.rotation.x = -P.spin; if (w.front) w.st.rotation.y = -P.st * 0.12 * (1 + 20 / (P.v + 8)) - P.yaw * 0.05 + dr * 1.3; }  document.body.classList.toggle('amg', inside && pit === amgPit); const seen = me.cabin && !inside && !hood; pit.g.visible = inside || !!seen; if (pit.top) { pit.top.visible = inside && !me.open; pit.rim.visible = inside; pit.g.scale.x = seen ? 0.94 : 1; pit.g.rotation.set(seen ? P.pitch : 0, 0, seen ? P.roll : 0); pit.night(U.uNight.value); } if (me.cabin) me.tint.night = U.uNight.value; me.tint.w = P.brk > 0.05 ? 1 : 0; if (inside && pit.needles) pit.needles(P.v * KMH, P.rev); if (look.id === null && (look.hold -= dt) < 0) { const q = Math.exp(-dt * (inside ? 5 : 2.4)); look.x = Math.abs(look.x) < 0.002 ? 0 : look.x * q; look.y = Math.abs(look.y) < 0.002 ? 0 : look.y * q; } pit.wheel.rotation.z = -clamp(P.st * 0.9 + P.yaw * 2.2 - dr * 6, -2.4, 2.4);
   shake = Math.max(0, shake - dt * 1.7); const j = shake * 0.05, r = () => (Math.random() - 0.5) * j; me.g.updateMatrixWorld(); lookYaw = lerp(lookYaw, bend(P.s + P.v * 1.1) * P.v * 0.75, Math.min(1, dt * 2)); const hum = P.v * 0.00004;
   if (inside || hood) { if (inside && pit.eye) eye.set(...pit.eye); else eye.set(inside ? -0.37 : 0, inside ? me.c.h * 0.83 : me.c.belt + 0.3, inside ? 0.12 : -0.6); eye.applyMatrix4(me.g.matrixWorld); cam.position.set(eye.x + r(), eye.y + r() + (Math.random() - 0.5) * hum, eye.z + r()); cam.rotation.order = 'YXZ'; cam.rotation.set(Math.atan(f.grade) - (inside ? pit.down ? pit.down(a) : 0.035 : 0.05) + P.pitch * 0.5 + (inside ? look.y : 0), me.g.rotation.y + dr * 0.55 - lookYaw * (inside && pit.eye ? 0.5 : 1) - (inside ? look.x : 0), P.roll * 0.35); cam.fov = a < 1 ? 78 : inside ? 58 : 60; }
-  else { P.cy = P.cy === undefined ? P.psi : lerp(P.cy, P.psi, Math.min(1, dt * 3.5)); const tall = Math.max(0, me.c.h - 1.7), back = 6.9 + tall * 2.5 + P.v * 0.012 - clamp(P.acc || 0, -6, 6) * 0.05, th = Math.atan2(-f.tx, f.ty) - P.cy * 0.8 + (P.slip ? P.slip.cam * (1 - smooth(0, 0.8, P.slip.t)) : 0); const g = me.g.position; cam.position.set(g.x + Math.sin(th) * back + r(), g.y + 2.35 + tall * 1.5 - f.grade * back * 0.9 + r(), g.z + Math.cos(th) * back + r()); aim.set(g.x - Math.sin(th - lookYaw) * 14, g.y + (a < 1 ? -0.8 : 1.3) + f.grade * 14, g.z - Math.cos(th - lookYaw) * 14); const o = smooth(0, 0.5, Math.abs(look.x) + Math.abs(look.y)); if (o) { const t2 = th - look.x, far = lerp(back, (a < 1 ? 6.6 : 5.6) + tall * 2, o), up = Math.max(0.45, lerp(2.35 + tall * 1.5, 1.5 + look.y * 3, o)); eye.set(g.x + Math.sin(t2) * far, g.y + up - f.grade * far * Math.cos(look.x) * 0.9, g.z + Math.cos(t2) * far); const ox = eye.x - g.x, oz = eye.z - g.z, al = ox * f.tx - oz * f.ty, la = ox * f.ty + oz * f.tx, room = sideRoom(P.s + al, la), sh = Math.min(1, room / Math.max(0.1, Math.abs(la))); eye.x = g.x + ox * sh; eye.z = g.z + oz * sh; eye.y = Math.max(eye.y, ground(P.s + al * sh, P.d + la * sh) + 0.6); cam.position.lerp(eye, o); aim.lerp(v3.set(g.x, g.y + me.c.h * 0.5, g.z), o); } cam.up.set(0, 1, 0); cam.lookAt(aim); cam.fov = (a < 1 ? 74 : 54) + P.v * 0.09; }
+  else { P.cy = P.cy === undefined ? P.psi : lerp(P.cy, P.psi, Math.min(1, dt * 3.5)); const tall = Math.max(0, me.c.h - 1.7), back = 6.9 + tall * 2.5 + P.v * 0.012 - (P.push = lerp(P.push || 0, clamp(P.acc || 0, -6, 6), Math.min(1, dt * 4))) * 0.05, th0 = Math.atan2(-f.tx, f.ty) - P.cy * 0.8 + (P.slip ? P.slip.cam * (1 - smooth(0, 0.8, P.slip.t)) : 0), th = turnIn(th0, dt); const g = me.g.position; cam.position.set(g.x + Math.sin(th) * back + r(), g.y + 2.35 + tall * 1.5 - f.grade * back * 0.9 + r(), g.z + Math.cos(th) * back + r()); aim.set(g.x - Math.sin(th - lookYaw) * 14, g.y + (a < 1 ? -0.8 : 1.3) + f.grade * 14, g.z - Math.cos(th - lookYaw) * 14); const o = smooth(0, 0.5, Math.abs(look.x) + Math.abs(look.y)); if (o) { const t2 = th - look.x, far = lerp(back, (a < 1 ? 6.6 : 5.6) + tall * 2, o), up = Math.max(0.45, lerp(2.35 + tall * 1.5, 1.5 + look.y * 3, o)); eye.set(g.x + Math.sin(t2) * far, g.y + up - f.grade * far * Math.cos(look.x) * 0.9, g.z + Math.cos(t2) * far); const ox = eye.x - g.x, oz = eye.z - g.z, al = ox * f.tx - oz * f.ty, la = ox * f.ty + oz * f.tx, room = sideRoom(P.s + al, la), sh = Math.min(1, room / Math.max(0.1, Math.abs(la))); eye.x = g.x + ox * sh; eye.z = g.z + oz * sh; eye.y = Math.max(eye.y, ground(P.s + al * sh, P.d + la * sh) + 0.6); cam.position.lerp(eye, o); aim.lerp(v3.set(g.x, g.y + me.c.h * 0.5, g.z), o); } cam.up.set(0, 1, 0); cam.lookAt(aim); cam.fov = (a < 1 ? 74 : 54) + P.v * 0.09; }
   cam.aspect = a; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   const h = v3.set(0, 0.7, -me.c.l / 2).applyMatrix4(me.g.matrixWorld).applyMatrix4(cam.matrixWorldInverse); U.uHeadP.value.copy(h); v3.set(0.015, -0.03, -1).transformDirection(me.g.matrixWorld).transformDirection(cam.matrixWorldInverse); U.uHeadD.value.copy(v3); Sky.frame(cam, me.g.position.x, me.g.position.y, me.g.position.z - 0, clock); return f;
 }

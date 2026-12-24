@@ -1,11 +1,11 @@
 // Builds the landscape in 500 m pieces around the car, from the real route, terrain, forests and buildings.
-import { ROADS } from './roads.js?v=14';
+import { ROADS } from './roads.js?v=15';
 import { M, U, T, tex } from './mats.js?v=9';
-import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend, below, borrow, copy, has, load } from './geo.js?v=17';
-import * as Rings from './rings.js?v=15';
-import * as Rest from './rest.js?v=6';
-import * as Pit from './pit.js?v=6';
-import * as S from './signs.js?v=22';
+import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend, below, borrow, copy, has, load } from './geo.js?v=18';
+import * as Rings from './rings.js?v=16';
+import * as Rest from './rest.js?v=7';
+import * as Pit from './pit.js?v=7';
+import * as S from './signs.js?v=23';
 export const CH = 500; const V = { x: 0, y: 0, z: 0 };
 let scene, root, bank = 0, chunks = new Map(), queue = [], strips = {}, signs, farGroup; export const origin = { x: 0, z: 0 };
 const C = (r, g, b) => [r, g, b];
@@ -182,9 +182,11 @@ function buildings(ch) {
     if (t === 1) { h = Math.max(4.5, h); const col = R() < 0.5 ? C(0.5, 0.5, 0.49) : R() < 0.5 ? C(0.58, 0.55, 0.5) : C(0.36, 0.39, 0.42), kd = h > 7 || R() < 0.4 ? 2 : 3; H4(B, P, L, W, h + 1.2, col, kd); B.face([P(-L, W, h + 1.2), P(-L, -W, h + 1.2), P(L, -W, h + 1.2), P(L, W, h + 1.2)], C(0.24, 0.24, 0.235)); if (h > 40) { B.face([P(-L, W, h + 1), P(L, W, h + 1), P(L, W, h + 3), P(-L, W, h + 3)], col); } continue; }
     if (t === 2 && l * q < 50) { H4(B, P, L, W, 3.6, R() < 0.5 ? wood : walls[i % 5], 0); gable(B, P, L, W, 3.6, 0.8, roofs[(i * 7) % 5], wood, 0.25); continue; }
     const church = t === 3, wc = church ? C(0.74, 0.72, 0.66) : t === 2 ? wood : walls[Math.floor(R() * 5)], eav = church ? 7.5 : t === 2 ? clamp(h * 0.62, 3, 7) : clamp(h * 0.68, 3.2, 14), rh = W * (church ? 1.1 : 0.42 + R() * 0.12), rc = roofs[Math.floor(R() * 5)];
-    H4(B, P, L, W, eav + 1.2, wc, church ? 0 : t === 2 ? 3 : 1); if (t === 0 && R() < 0.4 && !far) { const e = eav * 0.55 + 1.2; for (const sg of [1, -1]) B.face(sg > 0 ? [P(-L, W + 0.06, e), P(L, W + 0.06, e), P(L, W + 0.06, eav + 1.2), P(-L, W + 0.06, eav + 1.2)] : [P(L, -W - 0.06, e), P(-L, -W - 0.06, e), P(-L, -W - 0.06, eav + 1.2), P(L, -W - 0.06, eav + 1.2)], wood, [[0, 0], [l, 0], [l, 2], [0, 2]], 3); }
-    gable(B, P, L, W, eav + 1.2, rh, rc, wc, church ? 0.3 : 0.9);
-    if (church) { const tw = clamp(W * 0.55, 1.6, 3.2), th = 17 + tw * 2, tx = L + tw * 0.8, Q = (a, e, u) => P(a + tx, e, u); H4(B, Q, tw, tw, th, wc, 0); const pr = [[tw * 1.05, 0], [tw * 0.8, tw * 0.5], [tw * 1.15, tw * 1.3], [tw * 0.95, tw * 2], [tw * 0.35, tw * 2.7], [tw * 0.1, tw * 3.4], [0.03, tw * 4.4]], cu = R() < 0.5 ? C(0.17, 0.3, 0.24) : C(0.1, 0.09, 0.09); for (let k = 1; k < pr.length; k++) for (let a = 0; a < 8; a++) { const u = a / 8 * 6.283 + 0.39, v = u + 0.785, [r0, h0] = pr[k - 1], [r1, h1] = pr[k]; B.face([Q(Math.cos(u) * r0, Math.sin(u) * r0, th + h0), Q(Math.cos(u) * r1, Math.sin(u) * r1, th + h1), Q(Math.cos(v) * r1, Math.sin(v) * r1, th + h1), Q(Math.cos(v) * r0, Math.sin(v) * r0, th + h0)].reverse(), cu); } }
+    if (church) { // the footprint on the map includes the tower: it takes one end of it, the one away from the road
+      const tw = clamp(W * 0.55, 1.6, 3.2), sg = (c * f.ty - n * f.tx) * d < 0 ? -1 : 1, K = (a, e, u) => P(a * sg - sg * tw, e * sg, u), Lh = L - tw, th = 17 + tw * 2, tx = L, Q = (a, e, u) => K(a + tx, e, u); H4(B, K, Lh, W, eav + 1.2, wc, 0); gable(B, K, Lh, W, eav + 1.2, rh, rc, wc, 0.3); H4(B, Q, tw, tw, th, wc, 0); const pr = [[tw * 1.05, 0], [tw * 0.8, tw * 0.5], [tw * 1.15, tw * 1.3], [tw * 0.95, tw * 2], [tw * 0.35, tw * 2.7], [tw * 0.1, tw * 3.4], [0.03, tw * 4.4]], cu = R() < 0.5 ? C(0.17, 0.3, 0.24) : C(0.1, 0.09, 0.09); for (let k = 1; k < pr.length; k++) for (let a = 0; a < 8; a++) { const u = a / 8 * 6.283 + 0.39, v = u + 0.785, [r0, h0] = pr[k - 1], [r1, h1] = pr[k]; B.face([Q(Math.cos(u) * r0, Math.sin(u) * r0, th + h0), Q(Math.cos(u) * r1, Math.sin(u) * r1, th + h1), Q(Math.cos(v) * r1, Math.sin(v) * r1, th + h1), Q(Math.cos(v) * r0, Math.sin(v) * r0, th + h0)].reverse(), cu); } continue;
+    }
+    H4(B, P, L, W, eav + 1.2, wc, t === 2 ? 3 : 1); if (t === 0 && R() < 0.4 && !far) { const e = eav * 0.55 + 1.2; for (const sg of [1, -1]) B.face(sg > 0 ? [P(-L, W + 0.06, e), P(L, W + 0.06, e), P(L, W + 0.06, eav + 1.2), P(-L, W + 0.06, eav + 1.2)] : [P(L, -W - 0.06, e), P(-L, -W - 0.06, e), P(-L, -W - 0.06, eav + 1.2), P(L, -W - 0.06, eav + 1.2)], wood, [[0, 0], [l, 0], [l, 2], [0, 2]], 3); }
+    gable(B, P, L, W, eav + 1.2, rh, rc, wc, 0.9);
   }
   const m = B.mesh(M.house, false, true); return m;
 }
