@@ -2,7 +2,7 @@
 import { T, patch, U, canvas, tex } from './mats.js?v=1';
 import { lerp, clamp } from './geo.js?v=2';
 const KIND = { matte: 0, paint: 1, glass: 2, tail: 3, head: 4, metal: 5, tyre: 6, white: 7, ind: 8 };
-class Shape { constructor() { this.p = []; this.k = []; this.i = []; this.n = 0; }
+export class Shape { constructor() { this.p = []; this.k = []; this.i = []; this.n = 0; }
   v(x, y, z, k) { this.p.push(x, y, z); this.k.push(k); return this.n++; }
   grid(rows, kind) { // rows of points sharing vertices, so the normals come out smooth
     const id = rows.map((r, a) => r.map((q, b) => this.v(q[0], q[1], q[2], typeof kind === 'function' ? kind(a, b) : kind))); for (let a = 1; a < id.length; a++) for (let b = 1; b < id[a].length; b++) this.i.push(id[a - 1][b - 1], id[a][b - 1], id[a][b], id[a - 1][b - 1], id[a][b], id[a - 1][b]); }
@@ -25,6 +25,7 @@ const CARS = {
   c63: { l: 4.76, w: 1.84, h: 1.44, belt: 0.94, hood: 0.97, deck: 1.05, a0: 0.3, a1: 0.455, c1: 0.71, c0: 0.87, r: 0.34, wb: [0.175, 0.772], wing: 0.012, amg: true },
   gt: { l: 4.75, w: 1.97, h: 1.28, belt: 0.88, hood: 0.88, deck: 0.94, a0: 0.38, a1: 0.52, c1: 0.7, c0: 0.95, r: 0.36, wb: [0.2, 0.79] },
   super: { l: 4.5, w: 1.95, h: 1.17, belt: 0.81, hood: 0.76, deck: 0.91, a0: 0.22, a1: 0.42, c1: 0.56, c0: 0.9, r: 0.35, wb: [0.2, 0.79] },
+  c63c: { l: 4.75, w: 1.88, h: 1.40, belt: 0.93, hood: 0.96, deck: 1.02, a0: 0.31, a1: 0.47, c1: 0.66, c0: 0.89, r: 0.345, wb: [0.175, 0.773], wing: 0.012, amg: true },
   chiron: { l: 4.54, w: 2.04, h: 1.15, belt: 0.83, hood: 0.8, deck: 0.93, a0: 0.24, a1: 0.42, c1: 0.55, c0: 0.93, r: 0.36, wb: [0.205, 0.802], wing: 0.05, two: [0.57, 0.6, 0.665, 0.7, 0.703, 0.695, 0.685, 0.66, 0.62, 0.6] },
   hyper: { l: 4.65, w: 2.02, h: 1.13, belt: 0.8, hood: 0.74, deck: 0.9, a0: 0.21, a1: 0.41, c1: 0.55, c0: 0.92, r: 0.36, wb: [0.2, 0.8], wing: 0.3 },
 };
