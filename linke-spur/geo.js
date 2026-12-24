@@ -4,7 +4,7 @@
 // World axes are three.js style: x east, y up, z south, in metres around 47.95 N 12.3 E.
 // On a country road d counts from the centre line, so oncoming traffic is at negative d.
 export const G = {}; const roads = {}, wait = {}, fars = {};
-export const use = id => { for (const k in G) delete G[k]; return Object.assign(G, roads[id]); }, has = id => !!roads[id];
+export const use = id => { for (const k in G) delete G[k]; return Object.assign(G, roads[id]); }, has = id => !!roads[id], copy = id => ({ ...roads[id] });
 export const load = (id, tick) => wait[id] || (wait[id] = open(id, tick).catch(e => { delete wait[id]; throw e; }));
 // The A 8 below the bridge of a country road, G.ab = { s, a, drop }: lowered near the bridge to pass under it. The same curve is in the land.
 export const below = () => { const q = G.ab, A = roads.a8; if (!q || !A) return null; const pz = A.pz.slice(); for (let i = Math.floor((q.a - 900) / 5); i < (q.a + 900) / 5; i++) pz[i] -= q.drop * (1 - smooth(50, 520, Math.abs(i * 5 - q.a))); return { ...A, pz, walls: [], over: [], power: [] }; };

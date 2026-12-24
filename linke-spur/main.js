@@ -1,19 +1,19 @@
-import { T, U, M, init as mats, tex } from './mats.js?v=5';
-import { G, load, use, has, frame, put, at, bend, lanesAt, limitAt, km, latlon, ground, clamp, lerp, smooth } from './geo.js?v=10';
-import * as Rings from './rings.js?v=7';
-import * as World from './world.js?v=14';
-import * as Sky from './sky.js?v=5';
-import * as Cars from './cars.js?v=14';
-import * as C63 from './c63.js?v=11';
-import * as Body from './c63body.js?v=12';
-import * as Hyper from './hyper.js?v=9';
-import * as Jet from './jet.js?v=7';
-import * as Fly from './fly.js?v=8';
-import * as Tr from './traffic.js?v=15';
-import * as RouteMap from './map.js?v=12';
-import * as Line from './line.js?v=1';
-import * as Skid from './skid.js?v=3';
-import * as Rockets from './rockets.js?v=20';
+import { T, U, M, init as mats, tex } from './mats.js?v=6';
+import { G, load, use, has, borrow, copy, frame, put, at, bend, lanesAt, limitAt, km, latlon, ground, clamp, lerp, smooth } from './geo.js?v=11';
+import * as Rings from './rings.js?v=8';
+import * as World from './world.js?v=15';
+import * as Sky from './sky.js?v=6';
+import * as Cars from './cars.js?v=15';
+import * as C63 from './c63.js?v=12';
+import * as Body from './c63body.js?v=13';
+import * as Hyper from './hyper.js?v=10';
+import * as Jet from './jet.js?v=8';
+import * as Fly from './fly.js?v=9';
+import * as Tr from './traffic.js?v=16';
+import * as RouteMap from './map.js?v=13';
+import * as Line from './line.js?v=2';
+import * as Skid from './skid.js?v=4';
+import * as Rockets from './rockets.js?v=21';
 import { ROADS, FORKS, OTHER, ref } from './roads.js?v=9';
 import * as Snd from './audio.js?v=10';
 const $ = id => document.getElementById(id), KMH = 3.6, touch = matchMedia('(pointer:coarse)').matches, TEST = new URLSearchParams(location.search);
@@ -61,9 +61,10 @@ const hurry = () => { if (rush() && P.cruise) P.cruise = Math.max(P.cruise, Math
 const hold = () => model.fly ? 7.2 : model.grip || 8.2;
 // The racing line, for cruise with lane assist: where to be on the road and how fast. P.wide: 0 own lane, 1 the whole width.
 let way = null, pace = null; const racing = () => opt.assist && P.cruise > 0 && !model.fly && !P.air;
+const grips = rural => { const wet = U.uWet.value > 0, h = hold(), quick = rural && P.siren; return [wet ? h * 0.6 : h + (quick ? 1.6 : 0), (model.df || 0) * (wet ? 0.6 : 1), wet ? 6.6 : Math.max(9.6, h), wet ? 0.77 : quick ? 0.93 : armed || P.siren ? 0.94 : 0.86, rural ? Math.max(5, h * 0.62) : 20]; };
 function plan(dt) {
-  way = Line.way(); const wet = U.uWet.value > 0, h = hold(); pace = Line.speeds(way, wet ? h * 0.6 : h + (rush() ? 1.6 : 0), (model.df || 0) * (wet ? 0.6 : 1), wet ? 6.6 : Math.max(9.6, h), wet ? 0.77 : rush() ? 0.93 : armed || P.siren ? 0.94 : 0.86, G.rural ? Math.max(5, h * 0.62) : 20);
-  const run = (k, on, up, down) => { P[k] = clamp((P[k] || 0) + (on ? dt * up : -dt * down), 0, 1); }; const u = P.siren ? 1 : 1.3; run('wide', clearRoad(5.5 * u, 7 * u), 0.4, P.siren ? 0.42 : 0.32); run('fast', P.wide === 1 && clearRoad(9 * u, 11 * u), 0.8, 2);
+  way = Line.way(); pace = Line.speeds(way, ...grips(G.rural));
+  const run = (k, on, up, down) => { P[k] = clamp((P[k] || 0) + (on ? dt * up : -dt * down), 0, 1); }; const u = P.siren ? 1 : 1.3; run('wide', !leaving() && clearRoad(5.5 * u, 7 * u), 0.4, P.siren ? 0.42 : 0.32); run('fast', P.wide === 1 && clearRoad(9 * u, 11 * u), 0.8, 2);
   if (!G.rural) return pickLane(); P.lane = undefined; const ring = Rings.ringAt(P.s, 40); run('mid', P.siren && !ring && P.wide < 1, 0.45, 0.4); P.pass = !P.siren && !ring && overtake(); P.stuck = !P.pass && P.left > 0.4 && Tr.cars.some(c => c.dir > 0 && c.d > 0 && c.s - P.s > -(c.l + P.l) / 2 - 4 - Math.max(0, c.v - P.v) * 2 && c.s - P.s < (c.l + P.l) / 2 + 5 + Math.max(0, P.v - c.v) * 1.6); if (!P.stuck || P.left < 0.55) run('left', P.pass || P.stuck, 0.5, 0.5);
 }
 function clearRoad(T, U) { // nobody near enough to mind that we use all lanes: T seconds to oncoming cars, U to the slower ones ahead
@@ -74,18 +75,20 @@ let slowest = 0; function overtake() { // country road without the siren: pass a
   const v = Math.max(P.v, Math.min(P.cruise, slow.v + 16, Line.look(pace.own, way, P.s + 40))), dv = v - slow.v; slowest = slow.v; const past = P.pass && m < 12; if (dv < 3 && !past) return false; const T = Math.max(0.6, (m + 14 + slow.l) / Math.max(3, dv)) + (past ? 1.4 : 2.6); if (T > 11 && !past) return false;
   for (const c of Tr.cars) { const x = c.s - P.s; if (c.dir < 0 && x > -6 && x < 20 + (v + Math.max(c.v, 12)) * T) return past && m < 3; if (c.dir > 0 && c !== slow && !past && x > m && x < m + 45) return false; } return true;
 }
+const leaving = () => !G.rural && !!fork && !!fork.exit && !!chosen(); // the driver has picked the exit ahead
 const laneMid = l => (l + 0.5) * G.LW, inLane = (c, l) => Math.abs(c.d - laneMid(l)) < G.LW * 0.62;
 function pickLane() { // autobahn: move to the next lane if someone slower is in the way and there is room
   const n = lanesAt(P.s);
   const room = k => { if (k < 0 || k >= n) return 0; let free = 600; for (const c of Tr.cars) { if (c.dir < 0 || !inLane(c, k)) continue; const x = c.s - P.s, L = (c.l + P.l) / 2; if (x > -L - 6 - Math.max(0, c.v - P.v) * 3.5 && x < L + 6 + Math.max(0, P.v - c.v) * 1.8) return 0; if (x > 0) free = Math.min(free, x + Math.max(0, c.v - 20) * 5); } return free; };
-  const l = clamp(P.lane === undefined ? Math.floor(P.d / G.LW) : P.lane, 0, n - 1); if (inp.st || P.lane >= n) { P.lane = undefined; return; } if (P.lane !== undefined && Math.abs(P.d - laneMid(P.lane)) > 0.5) return;   if (P.wide > 0.3) { let best = -1e9; for (let k = 0; k < n; k++) { const q = room(k), v = (q || -900) - Math.abs(P.d - laneMid(k)) * 25; if (v > best) { best = v; P.lane = k; } } return; }
+  const l = clamp(P.lane === undefined ? Math.floor(P.d / G.LW) : P.lane, 0, n - 1); if (inp.st || P.lane >= n) { P.lane = undefined; return; } if (P.lane !== undefined && Math.abs(P.d - laneMid(P.lane)) > 0.5) return;   if (P.wide > 0.3 && !leaving()) { let best = -1e9; for (let k = 0; k < n; k++) { const q = room(k), v = (q || -900) - Math.abs(P.d - laneMid(k)) * 25; if (v > best) { best = v; P.lane = k; } } return; }
+  if (leaving()) { P.lane = l; if (l < n - 1 && (fork.s - P.s < 1100) && room(l + 1)) P.lane = l + 1; return; }
   P.lane = l; let gap = 1e9, v = 0; for (const c of Tr.cars) if (c.dir > 0 && c.s > P.s && inLane(c, l) && c.s - P.s < gap) { gap = c.s - P.s; v = c.v; } const want = Math.min(P.cruise, 200); if (gap > 40 + Math.max(0, want - v) * 5 || v > want - 1.5) return;
   const a = room(l - 1), b = P.siren || armed ? room(l + 1) : 0; if (Math.max(a, b) > gap + 25) P.lane = a >= b ? l - 1 : l + 1;
 }
 const soft = k => smooth(0, 1, P[k] || 0);
-const lineAt = s => { const o = G.rural ? Line.look(way.own.d, way, s) : laneMid(P.lane === undefined ? clamp(Math.floor(P.d / G.LW), 0, lanesAt(s) - 1) : P.lane), d = lerp(o, Line.look(way.all.d, way, s), soft('wide')); return !G.rural || Rings.ringAt(s, 5) ? d : lerp(lerp(d, Line.look(way.mid.d, way, s), soft('mid')), -G.LW / 2, soft('left')); };
+const lineAt = s => { const o = G.rural ? Line.look(way.own.d, way, s) : leaving() && P.lane === lanesAt(P.s) - 1 && at(G.aux, s) > 0.5 ? laneMid(P.lane) + (at(G.thw, s) + at(G.aux, s) / 2 - laneMid(lanesAt(s) - 1)) * smooth(0.5, 3, at(G.aux, s)) : laneMid(P.lane === undefined ? clamp(Math.floor(P.d / G.LW), 0, lanesAt(s) - 1) : P.lane), d = lerp(o, Line.look(way.all.d, way, s), soft('wide')); return !G.rural || Rings.ringAt(s, 5) ? d : lerp(lerp(d, Line.look(way.mid.d, way, s), soft('mid')), -G.LW / 2, soft('left')); };
 const paceAt = s => { // how fast the car may go at s
-  let top = P.cruise || 999; if (P.left > 0) { top = Math.min(top, P.stuck ? Math.max(2, slowest - 6) : slowest + 16); for (const c of Tr.cars) if (c.dir < 0 && c.d > -G.LW && c.s > P.s - 3 && P.d < 0.4) top = Math.min(top, Math.sqrt(Math.max(0, c.s - P.s - 12 - c.v * 1.5) * 9)); }
+  let top = P.cruise || 999; if (leaving()) { const v = turnoff && turnoff.v || 22; top = Math.min(top, Math.sqrt(v * v + 2 * (P.siren ? 6.5 : 4.5) * Math.max(0, fork.s - 10 - s))); } if (P.left > 0) { top = Math.min(top, P.stuck ? Math.max(2, slowest - 6) : slowest + 16); for (const c of Tr.cars) if (c.dir < 0 && c.d > -G.LW && c.s > P.s - 3 && P.d < 0.4) top = Math.min(top, Math.sqrt(Math.max(0, c.s - P.s - 12 - c.v * 1.5) * 9)); }
   const v = lerp(Line.look(pace.own, way, s), Line.look(pace.all, way, s), soft('fast') * soft('wide')), c = Math.max(P.mid || 0, P.left || 0); return Math.min(top, c > 0 ? Math.min(v, Line.look(pace.mid, way, s)) : v) * (1 - 0.42 * ['wide', 'mid', 'left'].reduce((q, k) => Math.max(q, P[k] * (1 - P[k])), 0)); };
 function drive(dt) {
   const wet = U.uWet.value, g = bend(P.s), v = Math.max(P.v, 0.1), stop = Math.max(9.6, hold()), aMax = ((wet ? hold() * 0.6 : hold() + (rush() ? 1.6 : 0)) + (model.df || 0) * v * v * (wet ? 0.6 : 1)) * (P.rough ? 0.55 : 1), f = frame(P.s);
@@ -119,7 +122,7 @@ const townFine = o => o <= 10 ? 30 : o <= 15 ? 50 : o <= 20 ? 70 : o <= 25 ? 115
 function rules(ev) {
   const l = limitAt(P.s); for (const t of G.traps) if (run.last < t.s && P.s >= t.s) { const e = Math.floor(P.v * KMH - Math.max(3, P.v * KMH * 0.03)) - t.v; if (e > 0 && !rush() && !model.fly) { run.fines += fine(e); $('flash').className = 'on'; setTimeout(() => { $('flash').className = ''; }, 90); Snd.tone(2000, 0.05, 'square', 0.1); say(`Speed camera: ${e} km/h too fast, ${fine(e)} € fine`, 'bad', 4500); } } run.last = P.s;
   for (const e of ev) { if (e.t === 'flash') say('Someone wants to pass. Move to the right.', '', 2600); if (e.t === 'right' && run.t - run.right > 25 && P.v > 60 / KMH && Math.floor(P.d / G.LW) > 0) { run.right = run.t; run.fines += 100; say('You overtook on the right: 100 € fine', 'bad'); } }
-  if (!G.rural && !model.fly && P.d > at(G.thw, P.s) + 0.3 && at(G.aux, P.s) > 2.6 && at(G.aux, P.s + 8 + P.v * 0.25) < 2.4) { const x = G.nose.find(n => n[1] === 'x' && Math.abs(n[0] - P.s) < 420), j = x && G.junc.find(q => Math.abs(q.s - x[0]) < 5); const f = j && forks().find(k => k.exit && Math.abs(k.s - j.s) < 900); if (f) return go(f, f.opts.find(o => o.go)); if (j) return finish(j); } forkRun(); if (state === 'drive' && !P.air && !fork && P.s > G.L - (G.rural ? 60 : 130)) finish(null);
+  if (!G.rural && !model.fly && P.d > at(G.thw, P.s) + 0.3 && at(G.aux, P.s) > 2.6 && at(G.aux, P.s + 8 + P.v * 0.25) < 2.4) { const x = G.nose.find(n => n[1] === 'x' && Math.abs(n[0] - P.s) < 420), j = x && G.junc.find(q => Math.abs(q.s - x[0]) < 5); const f = j && forks().find(k => k.exit && Math.abs(k.s - j.s) < 900); if (f && turnoff && turnoff.on && fork && P.s < fork.s) { forkRun(); return; } if (f) return go(f, f.opts.find(o => o.go)); if (j) return finish(j); } forkRun(); if (state === 'drive' && !P.air && !fork && P.s > G.L - (G.rural ? 60 : 130)) finish(null);
 }
 // ---- the question at a fork: it never stops the game, and the first answer counts if nobody taps
 let fork = null, forkKey = ''; const forks = () => (FORKS[G.id] || []).map(f => ({ ...f, s: f.at < 0 ? G.L + f.at : f.at }));
@@ -132,9 +135,35 @@ function forkRun() {
 }
 function choose(i, quiet) { if (!fork || !fork.opts[i]) return; fork.pick = i; [...$('fork-o').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); if (!quiet) Snd.tone(760, 0.08, 'sine', 0.1); }
 function go(f, o) { forkEnd(); hop(o.go[0], o.go[1] === undefined ? P.s : o.go[1], o.say); }
-async function hop(id, s, msg) { // on to another road, behind a short fade
-  state = 'hop'; $('fade').className = 'on'; Rockets.clear(); try { await Promise.all([ride(id), new Promise(r => setTimeout(r, 260))]); } catch { $('fade').className = ''; show('drive'); say('The road could not be downloaded. You stay on this one.', 'bad'); return; }
-  const lim = limitAt(s).v; P.s = s; await settle(s, true); Object.assign(P, { d: (lanesAt(s) - 0.5) * G.LW, psi: 0, drift: 0, swing: 0, wide: 0, fast: 0, mid: 0, left: 0, pass: false, to: undefined, lane: undefined, st: 0, yaw: 0, cy: undefined }); if (G.rural) { P.v = Math.min(P.v, 60 / KMH); if (P.cruise) P.cruise = Math.min(P.cruise, (lim || 100) / KMH); hurry(); } run.last = s; P.air = null; if (model.fly) roll(s); Tr.reset(s, opt.dens); hudCruise(); keepRun(); $('fade').className = ''; last = performance.now(); if (state === 'hop') show('drive'); if (document.hidden) pause(); say(msg || `${road().name}. ${Math.round((G.L - s) / 1000)} km to ${road().to || road().goal}.`);
+// Onto another road without a loading screen: its world is built in the background while the card shows (scout). Where the
+// two roads touch, the car simply drives on (slip hides the last few metres between their lines); elsewhere the picture changes over softly.
+let turnoff = null; const chosen = () => fork && fork.opts[fork.pick] && fork.opts[fork.pick].go ? fork.opts[fork.pick] : null;
+function scout() { // once per frame
+  if (!fork) { if (turnoff) { turnoff = null; World.cancel(); } return; } const o = chosen() || fork.opts.find(q => q.go); if (!o || !has(o.go[0]) || o.go[0] === G.id || P.air || model.fly) return; const id = o.go[0]; if (World.stats().queue) return;
+  if (!turnoff || turnoff.id !== id) { const f = frame(fork.s), at0 = { x: f.x, n: f.n, tx: f.tx, ty: f.ty }, s = o.go[1] === undefined ? fork.s : o.go[1]; turnoff = { id, ...borrow(copy(id), () => { const m = meet(at0, s), g = frame(m.s); return { ...m, x: g.x, n: g.n }; }) }; if (turnoff.on) { let b = 1e9, q = fork.s; for (let u = fork.s - 20; u < fork.s + 70; u += 1) { const g = frame(u), e = Math.hypot(g.x - turnoff.x, g.n - turnoff.n); if (e < b) { b = e; q = u; } } fork.s = q; } } // change over exactly where the new road begins
+  if (World.prepare(id, turnoff.s, 3, prime) && !turnoff.v) { turnoff.v = borrow(copy(id), () => { const w = Line.way(), h = hold(), q = Line.speeds(w, ...grips(G.rural)); let v = 99; for (let u = 0; u < 90; u += 10) v = Math.min(v, Math.sqrt(Line.look(q.own, w, turnoff.s + u) ** 2 + 2 * 4 * u)); return Math.max(9, P.siren || !G.rural ? v : Math.min(v, (limitAt(turnoff.s).v || 100) / KMH * 1.1)); }); }
+}
+function meet(c, s0) { // where on this road, near s0, a car at c joins it. on: the roads touch there and run the same way
+  let b = 1e9, s = s0; for (let q = Math.max(2, s0 - 260); q < Math.min(G.L - 60, s0 + 420); q += 2) { const f = frame(q), e = Math.hypot(f.x - c.x, f.n - c.n); if (e < b) { b = e; s = q; } } const f = frame(s), on = b < 34 && f.tx * c.tx + f.ty * c.ty > 0.6; return { s: on ? s : s0, on };
+}
+let dot = null; function prime(root, list) { // draw new pieces once, invisibly, so the graphics chip has them before they are needed
+  if (!dot) { dot = new T.PerspectiveCamera(60, 1, 1, 10); dot.layers.set(6); scene.traverse(q => { if (q.isLight) q.layers.enable(6); }); }
+  const was = list.map(q => [q, q.layers.mask, q.frustumCulled]), sh = renderer.shadowMap.needsUpdate; for (const q of list) { q.layers.set(6); q.frustumCulled = false; } root.visible = true; renderer.shadowMap.needsUpdate = false; renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.setViewport(0, 0, 1, 1); try { renderer.render(scene, dot); } finally { renderer.setScissorTest(false); root.visible = false; renderer.shadowMap.needsUpdate = sh; for (const [q, m, f] of was) { q.layers.mask = m; q.frustumCulled = f; } }
+}
+function still() { // the last picture stays on top until the new road is there, then fades
+  render(); const c = $('snap'), q = renderer.domElement; c.width = Math.min(q.width, 900); c.height = Math.round(c.width * q.height / q.width); c.getContext('2d').drawImage(q, 0, 0, c.width, c.height); c.className = 'on'; void c.offsetWidth;
+}
+const reveal = () => { $('snap').className = ''; };
+function slipOn(id, msg) { // the roads touch: change over between two frames. False if the new road isn't ready
+  if (!World.ready(id) || !turnoff || turnoff.id !== id || model.fly) return false; const t = turnoff, a = frame(P.s), A = { x: a.x + a.ty * P.d, n: a.n - a.tx * P.d, h: a.h, tx: a.tx, ty: a.ty }; if (!t.on) still(); turnoff = null; Rockets.clear(); use(id); World.swap(id); document.body.classList.toggle('rural', !!G.rural);
+  const m = t.on ? meet(A, t.s) : t; P.s = m.s; const f = frame(P.s); run.last = P.s; Object.assign(P, { drift: 0, swing: 0, wide: 0, fast: 0, mid: 0, left: 0, pass: false, to: undefined, lane: undefined, st: 0 });
+  if (t.on) { const dx = A.x - f.x, dn = A.n - f.n, d = dx * f.ty - dn * f.tx, l = dx * f.tx + dn * f.ty, turn = Math.atan2(f.tx * A.ty - f.ty * A.tx, f.tx * A.tx + f.ty * A.ty) * -1, own = (lanesAt(P.s) - 0.5) * G.LW; P.d = clamp(d, own - 0.5, own + 0.5); const e = d - P.d, all = P.psi + turn, y = clamp(all, -0.05, 0.05); if (P.cy !== undefined) P.cy += turn; P.psi = y; P.slip = { yaw: all - y, x: f.ty * e + f.tx * l, n: -f.tx * e + f.ty * l, h: A.h - f.h, t: 0 }; }
+  else { P.d = (lanesAt(P.s) - 0.5) * G.LW; P.psi = 0; P.cy = undefined; P.yaw = 0; if (G.rural) P.v = Math.min(P.v, 60 / KMH); reveal(); }
+  if (G.rural && P.cruise) { P.cruise = Math.min(P.cruise, (limitAt(P.s).v || 100) / KMH); hurry(); } Tr.reset(P.s, opt.dens); hudCruise(); keepRun(); say(msg || `${road().name}. ${Math.round((G.L - P.s) / 1000)} km to ${road().to || road().goal}.`); return true;
+}
+async function hop(id, s, msg) { // the same when it isn't ready yet
+  if (slipOn(id, msg)) return; still(); state = 'hop'; turnoff = null; Rockets.clear(); try { await ride(id); } catch { reveal(); show('drive'); say('The road could not be downloaded. You stay on this one.', 'bad'); return; }
+  const lim = limitAt(s).v; P.s = s; await settle(s, true); Object.assign(P, { d: (lanesAt(s) - 0.5) * G.LW, psi: 0, drift: 0, swing: 0, wide: 0, fast: 0, mid: 0, left: 0, pass: false, to: undefined, lane: undefined, st: 0, yaw: 0, cy: undefined }); if (G.rural) { P.v = Math.min(P.v, 60 / KMH); if (P.cruise) P.cruise = Math.min(P.cruise, (lim || 100) / KMH); hurry(); } run.last = s; P.air = null; if (model.fly) roll(s); Tr.reset(s, opt.dens); hudCruise(); keepRun(); reveal(); last = performance.now(); if (state === 'hop') show('drive'); if (document.hidden) pause(); say(msg || `${road().name}. ${Math.round((G.L - s) / 1000)} km to ${road().to || road().goal}.`);
 }
 let ahead = ''; // the section that is being fetched while the one before it is still being driven
 function onward() { // where one section of an autobahn ends the next begins. The jet may also come from the other side.
@@ -142,8 +171,8 @@ function onward() { // where one section of an autobahn ends the next begins. Th
   if (R.next && P.s > R.cut[1] + 20) cross(R.next[0], R.next[1] + P.s - R.cut[1]); else if (P.air && R.prev && P.s < R.cut[0] - 20) cross(R.prev[0], R.prev[1] + P.s - R.cut[0]);
 }
 async function cross(id, s) {
-  const was = { d: P.d, v: P.v, psi: P.psi, cruise: P.cruise, air: P.air }, here = G.id, f = frame(P.s); state = 'hop'; $('fade').className = 'on'; Rockets.clear(); try { await Promise.all([ride(id), new Promise(r => setTimeout(r, 200))]); } catch { $('fade').className = ''; ahead = ''; show('drive'); if (!P.air) finish(null); return; }
-  const g = frame(s), A = was.air; await settle(s, true); Object.assign(P, was, { s, cy: undefined }); if (A) { A.x += g.x - f.x; A.n += g.n - f.n; A.h += g.h - f.h; } run.last = s; Tr.reset(s, opt.dens); hudCruise(); keepRun(); $('fade').className = ''; last = performance.now(); if (state === 'hop') show('drive'); if (document.hidden) pause(); say(`${ref(id, s)}, ${road().from} to ${road().goal}`, '', 2600);
+  const was = { d: P.d, v: P.v, psi: P.psi, cruise: P.cruise, air: P.air }, here = G.id, f = frame(P.s); state = 'hop'; still(); Rockets.clear(); try { await ride(id); } catch { reveal(); ahead = ''; show('drive'); if (!P.air) finish(null); return; }
+  const g = frame(s), A = was.air; await settle(s, true); Object.assign(P, was, { s, cy: undefined }); if (A) { A.x += g.x - f.x; A.n += g.n - f.n; A.h += g.h - f.h; } run.last = s; Tr.reset(s, opt.dens); hudCruise(); keepRun(); reveal(); last = performance.now(); if (state === 'hop') show('drive'); if (document.hidden) pause(); say(`${ref(id, s)}, ${road().from} to ${road().goal}`, '', 2600);
 }
 async function ride(id) { if (G.id === id) return; await load(id); use(id); World.reload(); document.body.classList.toggle('rural', !!G.rural); }
 function twin(id) { const f = frame(P.s), x = f.x, n = f.n; use(id); let b = 1e18, s = 60; for (let q = 60; q < G.L - 400; q += 20) { const g = frame(q), e = (g.x - x) ** 2 + (g.n - n) ** 2; if (e < b) { b = e; s = q; } } return s; } // the same place on the road back
@@ -164,7 +193,7 @@ function drawTraffic() { const n = {}; for (const k in fleet) n[k] = 0; const F 
   glow.m.visible = U.uNight.value > 0; if (glow.m.visible) { let i = 0; const q = U.uNight.value, pa = glow.p.array, ca = glow.c.array, add = (s, d, h, r, g, b, z) => { if (i >= 160) return; put(s, d, undefined, v3); pa.set([v3.x - World.origin.x, v3.y + h, v3.z - World.origin.z], i * 3); ca.set([r * q, g * q, b * q, z], i * 4); i++; }; for (const c of Tr.cars) { if (c.dir < 0 && Rings.ringAt(c.s)) continue; const front = (c.dir > 0) === (c.s < P.s), e = (c.l / 2 + 0.05) * (c.s < P.s ? 1 : -1), h = c.big ? 0.9 : 0.68, x = c.w * 0.36, on = c.flash > 0 && Math.sin(c.flash * 26) > 0 ? 3 : 1, br = c.a < -1.1 ? 2.4 : 0.8; for (const k of [-x, x]) front ? add(c.s + e, c.d + k, h, 1.0 * on, 0.95 * on, 0.82 * on, 3.4) : add(c.s + e, c.d + k, h + 0.12, 0.9 * br, 0.05 * br, 0.03 * br, 1.5); } glow.h.value = renderer.domElement.height * 0.9; glow.m.geometry.setDrawRange(0, i); glow.p.needsUpdate = glow.c.needsUpdate = true; } for (const k in fleet) { fleet[k].count = Math.min(n[k], k === 'shadow' ? 102 : 34); fleet[k].instanceMatrix.needsUpdate = true; if (k !== 'shadow') fleet[k].geometry.attributes.aI.needsUpdate = true; } }
 const under = (x, z) => { const X = x + World.origin.x, N = -(z + World.origin.z); return P.air ? Math.max(Fly.floor(P, X, N) - (P.air.strip ? 3 : 0), -1e4) : frame(P.s).h - 0.4; };
 function wing(dt) { // the jet: place it, move its parts, and look at it
-  const A = P.air, f = frame(P.s); if (A) { if (me.g.visible) { me.g.position.set(A.x - World.origin.x, A.h, -A.n - World.origin.z); me.g.quaternion.copy(A.q); } } else { me.g.rotation.order = 'YXZ'; place(me.g, P.s, P.d, P.psi); }
+  const A = P.air, f = frame(P.s); if (A) { if (me.g.visible) { me.g.position.set(A.x - World.origin.x, A.h, -A.n - World.origin.z); me.g.quaternion.copy(A.q); } } else { me.g.rotation.order = 'YXZ'; place(me.g, P.s, P.d, P.psi + (P.slip ? P.slip.yaw * (1 - smooth(0, 0.5, P.slip.t)) : 0)); if (P.slip) { const q = P.slip, k = 1 - smooth(0, 1, q.t); me.g.position.x += q.x * k; me.g.position.y += q.h * k; me.g.position.z -= q.n * k; if (k <= 0) P.slip = null; } }
   const inside = opt.cam === 'inside', hood = opt.cam === 'hood', aoa = A ? clamp(0.02 + (A.load - 1) * 0.018 + smooth(120, 62, P.v) * 0.1, -0.05, 0.2) * smooth(0, 1.2, A.t) + 0.06 * (1 - smooth(0, 1.2, A.t)) : P.pitch; me.body.rotation.set(aoa, 0, A ? 0 : P.roll * 0.5); me.body.visible = !hood; me.set({ gear: A ? A.gear : 1, burn: P.burn || 0, thrust: P.gas, pitch: A ? A.stick || 0 : 0, roll: A ? A.bank || 0 : 0, spin: P.spin, inside });
   const agl = A ? A.agl : 0; me.shadow.visible = agl < 220 && agl > -1 && me.g.visible; if (me.shadow.visible) { v3.set(0, -agl + 0.05, 0).applyQuaternion(D.quaternion.copy(me.g.quaternion).invert()); if (A) { me.shadow.position.copy(v3); const th = me.g.rotation.setFromQuaternion(me.g.quaternion, 'YXZ').y; me.shadow.quaternion.copy(me.g.quaternion).invert().multiply(D.quaternion.setFromEuler(D.rotation.set(Math.atan(f.grade), th, 0, 'YXZ'))).multiply(LAY); } else { me.shadow.position.set(0, 0.04, 0); me.shadow.quaternion.copy(LAY); } me.dusk.opacity = smooth(220, 10, agl) * (U.uNight.value > 0.9 ? 0.3 : 1); me.shadow.scale.setScalar(1 + agl * 0.002); }
   me.g.updateMatrixWorld(); if (look.id === null && (look.hold -= dt) < 0) { const q = Math.exp(-dt * (inside ? 5 : 2.4)); look.x = Math.abs(look.x) < 0.002 ? 0 : look.x * q; look.y = Math.abs(look.y) < 0.002 ? 0 : look.y * q; } shake = Math.max(0, shake - dt * 1.7); Fly.view(cam, me, P, dt, opt.cam, look, under, shake * (inside || hood ? 0.03 : 0.12)); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); Fly.vapour(scene, me, P, !inside && !hood && state === 'drive');
@@ -207,7 +236,7 @@ function hud() {
 function readInput(dt) { const k = key, L = k.ArrowLeft || k.a, R = k.ArrowRight || k.d; let st = (R ? 1 : 0) - (L ? 1 : 0); if (inp.pad) st = inp.pad; else if (opt.tilt && window.Tilt && Tilt.on) st = Tilt.value * 1.2; inp.st = clamp(st, -1, 1); const air = !!P.air, g = (!air && k.ArrowUp) || k.w || inp.gasB ? 1 : 0, b = (!air && k.ArrowDown) || k.s || k[' '] || inp.brkB ? 1 : 0, u = inp.padY || (k.ArrowUp ? 1 : 0) - (air && k.ArrowDown ? 1 : 0); inp.up = (inp.up || 0) + clamp(u - (inp.up || 0), -dt * 6, dt * 6); inp.gas += clamp(g - inp.gas, -dt * 6, dt * 3.5); inp.brk += clamp(b - inp.brk, -dt * 8, dt * 4); }
 function step(dt) { readInput(dt); if (!P.air) { if (racing()) plan(dt); else { P.wide = P.fast = P.mid = P.left = 0; P.pass = false; P.lane = undefined; } for (let i = 0; i < 2; i++) drive(dt / 2); hits(); } if (model.fly && state === 'drive') fly(dt); if (state !== 'drive') return; P.want = Math.max(P.v, P.cruise); const ev = Tr.update(dt, P); P.top = me.c.h; run.rockets = (run.rockets || 0) + Rockets.update(dt, P, armed, Math.max(P.v, P.cruise), q => { shake = Math.max(shake, q); }); run.t += dt; run.dist = (run.dist || 0) + P.v * dt; run.top = Math.max(run.top, P.v * KMH); if (!P.air) rules(ev); onward(); if (run.t - (run.saved || 0) > 5) { run.saved = run.t; keepRun(); } }
 function loop(t) { requestAnimationFrame(loop); if (state === 'load' || state === 'hop' || TEST.has('still')) return; const raw = (t - last) / 1000; last = t; tick(clamp(raw, 0.001, 0.05)); if (raw < 0.2) { fps = lerp(fps, 1 / Math.max(raw, 0.004), 0.03); if (state === 'drive' && (slowF += raw) > 4) { slowF = 0; const m = Math.min(devicePixelRatio || 1, 2); if (fps < 42 && dpr > 0.85) setDpr(dpr * 0.86); else if (fps > 57 && dpr < m) setDpr(Math.min(m, dpr * 1.08)); } } }
-function tick(dt) { clock += dt; U.uTime.value = clock; if (state === 'drive') step(dt); else if (state === 'crash' && P.air) { Tr.update(dt, P); Rockets.update(dt, P, false, 0); } else if (state === 'crash') { P.v = Math.max(0, P.v - 18 * dt); P.s += P.v * dt; P.psi += dt * 0.25 * (P.v > 3 ? 1 : 0); Tr.update(dt, P); Rockets.update(dt, P, false, 0); } else if (state === 'menu') { P.v = 0; P.air = null; if (me.jet) { P.burn = 0; P.gas = 0; P.pitch = 0; P.d = G.rural ? P.d : middle(); } Tr.update(dt, { ...P, s: P.s, d: 99 }); } if (state === 'pause' || state === 'result' || state === 'map') dt = 0.0001; const x = me.g.position; if (Math.hypot(x.x, x.z) > 1500) World.rebase(World.origin.x + x.x, World.origin.z + x.z); const A = P.air; if (A) World.update(P.s, 6, 4, { x: A.x, n: A.n, near: P.v > 220 || A.off > 2500 ? 3 : 4, view: 16, back: 8 }); else World.update(P.s, 4, 4); const f = camera(dt); drawTraffic(); if (!me.jet) siren(state === 'drive'); else beacon.visible = false; if (!me.jet) Skid.trail(P, me.c, clock, dt, state === 'drive'); Line.draw(!!opt.line && state === 'drive' && !!way && way.id === G.id && racing() && opt.cam !== 'hood', P, lineAt, paceAt); Rockets.draw(renderer.domElement.height, U.uNight.value > 0 ? 0.35 : 1); rainRun(dt); if ((hudT += dt) > 0.07) { hudT = 0; hud(); } let near = 0; for (const c of Tr.cars) { const q = Math.hypot(c.s - P.s, c.d - P.d); if (q < 30) near = Math.max(near, (1 - q / 30) ** 2 * (c.dir < 0 ? 0.8 : Math.abs(c.v - P.v) / 40 + 0.1)); } Snd.run(P, state === 'drive', opt.cam === 'inside' && !me.open, near, U.uWet.value); render(); }
+function tick(dt) { clock += dt; U.uTime.value = clock; if (state === 'drive') step(dt); else if (state === 'crash' && P.air) { Tr.update(dt, P); Rockets.update(dt, P, false, 0); } else if (state === 'crash') { P.v = Math.max(0, P.v - 18 * dt); P.s += P.v * dt; P.psi += dt * 0.25 * (P.v > 3 ? 1 : 0); Tr.update(dt, P); Rockets.update(dt, P, false, 0); } else if (state === 'menu') { P.v = 0; P.air = null; if (me.jet) { P.burn = 0; P.gas = 0; P.pitch = 0; P.d = G.rural ? P.d : middle(); } Tr.update(dt, { ...P, s: P.s, d: 99 }); } if (state === 'pause' || state === 'result' || state === 'map') dt = 0.0001; const x = me.g.position; if (Math.hypot(x.x, x.z) > 1500) World.rebase(World.origin.x + x.x, World.origin.z + x.z); const A = P.air; if (A) World.update(P.s, 6, 4, { x: A.x, n: A.n, near: P.v > 220 || A.off > 2500 ? 3 : 4, view: 16, back: 8 }); else World.update(P.s, 4, 4); if (P.slip) P.slip.t += dt / 2.6; if (state === 'drive') scout(); const f = camera(dt); drawTraffic(); if (!me.jet) siren(state === 'drive'); else beacon.visible = false; if (!me.jet) Skid.trail(P, me.c, clock, dt, state === 'drive'); Line.draw(!!opt.line && state === 'drive' && !!way && way.id === G.id && racing() && opt.cam !== 'hood', P, lineAt, paceAt); Rockets.draw(renderer.domElement.height, U.uNight.value > 0 ? 0.35 : 1); rainRun(dt); if ((hudT += dt) > 0.07) { hudT = 0; hud(); } let near = 0; for (const c of Tr.cars) { const q = Math.hypot(c.s - P.s, c.d - P.d); if (q < 30) near = Math.max(near, (1 - q / 30) ** 2 * (c.dir < 0 ? 0.8 : Math.abs(c.v - P.v) / 40 + 0.1)); } Snd.run(P, state === 'drive', opt.cam === 'inside' && !me.open, near, U.uWet.value); render(); }
 function setDpr(v) { dpr = v; renderer.setPixelRatio(v); renderer.setSize(innerWidth, innerHeight); }
 // ---- setting up
 function roll(s) { // the jet starts on the autobahn, or in the air over a road that is too narrow for it

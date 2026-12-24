@@ -1,5 +1,5 @@
 // Sky, sun, clouds and the four kinds of light.
-import { T, U, N } from './mats.js?v=5';
+import { T, U, N } from './mats.js?v=6';
 const RAD = Math.PI / 180;
 export const LOOKS = { // az is measured from north; the drive heads west and north-west
   morning: { name: 'Morning', az: 118, el: 31, sun: [1, 0.93, 0.8], sunI: 3.1, sky: [0.5, 0.64, 0.92], land: [0.24, 0.25, 0.17], amb: 1.25, zen: [0.07, 0.2, 0.56], hor: [0.52, 0.68, 0.88], haze: [0.5, 0.62, 0.78], hz: 1 / 30000, cloud: 0.2, exp: 1.0 },
