@@ -1,12 +1,13 @@
 // Builds the landscape in 500 m pieces around the car, from the real route, terrain, forests and buildings.
 import { ROADS } from './roads.js?v=15';
 import { M, U, T, tex } from './mats.js?v=9';
-import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend, below, borrow, copy, has, load } from './geo.js?v=18';
-import * as Cross from './cross.js?v=1';
-import * as Rings from './rings.js?v=16';
-import * as Rest from './rest.js?v=7';
-import * as Pit from './pit.js?v=7';
-import * as S from './signs.js?v=24';
+import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend, below, borrow, copy, has, load } from './geo.js?v=19';
+import * as Hoch from './hochfelln.js?v=1';
+import * as Cross from './cross.js?v=2';
+import * as Rings from './rings.js?v=17';
+import * as Rest from './rest.js?v=8';
+import * as Pit from './pit.js?v=8';
+import * as S from './signs.js?v=25';
 export const CH = 500; const V = { x: 0, y: 0, z: 0 };
 let scene, root, bank = 0, chunks = new Map(), queue = [], strips = {}, signs, farGroup; export const origin = { x: 0, z: 0 };
 const C = (r, g, b) => [r, g, b];
@@ -139,12 +140,12 @@ function rails(ch) {
 function post(B, v, r, h, ang, col) { const c = Math.cos(ang) * r, s = Math.sin(ang) * r, P = [[c, s], [-s, c], [-c, -s], [s, -c]]; for (let i = 0; i < 4; i++) { const a = P[i], b = P[(i + 1) % 4]; B.face([[v[0] + a[0], v[1], v[2] + a[1]], [v[0] + a[0], v[1] + h, v[2] + a[1]], [v[0] + b[0], v[1] + h, v[2] + b[1]], [v[0] + b[0], v[1], v[2] + b[1]]], col); } }
 function sideRoads(ch) {
   const { s0, s1, o } = ch, B = new Buf(o), X = new Buf(o, ['aD', 2], ['aW', 3]), cols = [C(0.115, 0.115, 0.12), C(0.13, 0.13, 0.13), C(0.15, 0.148, 0.14), C(0.25, 0.22, 0.17), C(0.2, 0.18, 0.16)];
-  const V = new Buf(o); for (const r of G.rib) { if (r.s[0] < s0 || r.s[0] >= s1) continue; if (r.k > 5) { const fit = zone && ch.am ? meet : null; Rest.slip(r, X, V, gw, fit); Rest.gore(r, V, fit); continue; } let p = null, run = 0; const n = r.s.length; let mid = r.mid || Array.from(r.s, (v, i) => gw(clamp(v, 1, G.L - 1), r.d[i], 0.08 + Math.min(0.35, Math.abs(r.d[i]) * 0.0016))); if (zone && ch.am && r.k === 5) mid = mid.map(meet); for (let i = 0; i < n; i++) { if (!ch.am && Cross.covers(mid[i])) { p = null; continue; } if (zone) { const c = mid[i], o8 = own8(c[0], c[2]).e; if (ch.am ? r.k !== 5 && o8 < NEAR + 10 : o8 > NEAR + 10 && its(c[0], c[2])) { p = null; continue; } } const a = mid[Math.max(0, i - 1)], b = mid[Math.min(n - 1, i + 1)], c = mid[i], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, ex = -(b[2] - a[2]) / l * r.w / 2, ez = (b[0] - a[0]) / l * r.w / 2, f = frame(r.s[i]), dd = ex * f.ty + ez * f.tx, ds = ex * f.tx - ez * f.ty, side = k => ground(clamp(r.s[i] + ds * k, 1, G.L - 1), r.d[i] + dd * k) - ground(clamp(r.s[i], 1, G.L - 1), r.d[i]), h = [-1, 1].map(k => clamp(side(k), -0.12 * r.w, 0.12 * r.w)), y = Math.max(h[0], h[1], 0), q = [-1, 1].map((k, j) => [c[0] + ex * k, c[1] + lerp(h[j], y, 0.6), c[2] + ez * k]); if (r.mid) q[0][1] = q[1][1] = c[1]; if (p) { if (zone && ch.am && r.k === 5) { q[0] = meet(q[0]); q[1] = meet(q[1]); } const F = [p[0], q[0], q[1], p[1]], nrm = (F[1][2] - F[0][2]) * (F[2][0] - F[0][0]) - (F[1][0] - F[0][0]) * (F[2][2] - F[0][2]); if (r.k === 5) { const e = r.w - 0.5, W = [-e, 3, e], u = r.s[0] + run, k = [[p[0], -0.4, u - l], [q[0], -0.4, u], [q[1], r.w - 0.1, u], [p[1], r.w - 0.1, u - l]].map(([v, x, y]) => X.v(v[0], v[1], v[2], 0, 1, 0, null, [x, y], W)); nrm < 0 ? X.i.push(k[0], k[2], k[1], k[0], k[3], k[2]) : X.i.push(k[0], k[1], k[2], k[0], k[2], k[3]); } else B.face(nrm < 0 ? F.reverse() : F, cols[r.k]); } p = q; run += l; } }
+  const V = new Buf(o); for (const r of G.rib) { if (r.s[0] < s0 || r.s[0] >= s1) continue; if (r.own) continue; if (r.k > 5) { const fit = zone && ch.am ? meet : null; Rest.slip(r, X, V, gw, fit); Rest.gore(r, V, fit); continue; } let p = null, run = 0; const n = r.s.length; let mid = r.mid || Array.from(r.s, (v, i) => gw(clamp(v, 1, G.L - 1), r.d[i], 0.08 + Math.min(0.35, Math.abs(r.d[i]) * 0.0016))); if (zone && ch.am && r.k === 5) mid = mid.map(meet); for (let i = 0; i < n; i++) { if (!ch.am && Cross.covers(mid[i])) { p = null; continue; } if (zone) { const c = mid[i], o8 = own8(c[0], c[2]).e; if (ch.am ? r.k !== 5 && o8 < NEAR + 10 : o8 > NEAR + 10 && its(c[0], c[2])) { p = null; continue; } } const a = mid[Math.max(0, i - 1)], b = mid[Math.min(n - 1, i + 1)], c = mid[i], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, ex = -(b[2] - a[2]) / l * r.w / 2, ez = (b[0] - a[0]) / l * r.w / 2, f = frame(r.s[i]), dd = ex * f.ty + ez * f.tx, ds = ex * f.tx - ez * f.ty, side = k => ground(clamp(r.s[i] + ds * k, 1, G.L - 1), r.d[i] + dd * k) - ground(clamp(r.s[i], 1, G.L - 1), r.d[i]), h = [-1, 1].map(k => clamp(side(k), -0.12 * r.w, 0.12 * r.w)), y = Math.max(h[0], h[1], 0), q = [-1, 1].map((k, j) => [c[0] + ex * k, c[1] + lerp(h[j], y, 0.6), c[2] + ez * k]); if (r.mid) q[0][1] = q[1][1] = c[1]; if (p) { if (zone && ch.am && r.k === 5) { q[0] = meet(q[0]); q[1] = meet(q[1]); } const F = [p[0], q[0], q[1], p[1]], nrm = (F[1][2] - F[0][2]) * (F[2][0] - F[0][0]) - (F[1][0] - F[0][0]) * (F[2][2] - F[0][2]); if (r.k === 5) { const e = r.w - 0.5, W = [-e, 3, e], u = r.s[0] + run, k = [[p[0], -0.4, u - l], [q[0], -0.4, u], [q[1], r.w - 0.1, u], [p[1], r.w - 0.1, u - l]].map(([v, x, y]) => X.v(v[0], v[1], v[2], 0, 1, 0, null, [x, y], W)); nrm < 0 ? X.i.push(k[0], k[2], k[1], k[0], k[3], k[2]) : X.i.push(k[0], k[1], k[2], k[0], k[2], k[3]); } else B.face(nrm < 0 ? F.reverse() : F, cols[r.k]); } p = q; run += l; } }
   return [B.mesh(M.side, false, true), X.mesh(M.road, false, true), V.mesh(M.flat, false, true), ...(mouth.length && !ch.am ? [paved(ch)] : [])];
 }
 function services(ch) { // parking areas and petrol stations
   if (!G.fuel) return null; const { s0, s1, o, g } = ch, B = new Buf(o), sign = (b, x, y, z, turn) => { const q = S.mesh(b); q.position.set(x - o.x, y + b.h / 2, z - o.z); q.rotation.y = turn; g.add(q); ch.free.push(q); };
-  G.lots.forEach((P, i) => { if (P[0][0] >= s0 && P[0][0] < s1) Rest.parking(P, i, B, gw); }); for (const t of G.fuel) if (t.s >= s0 && t.s < s1) Rest.station(t, B, gw, sign); return B.mesh(M.flat, true, true);
+  G.lots.forEach((P, i) => { if (P[0][0] >= s0 && P[0][0] < s1) Rest.parking(P, i, B, gw); }); for (const t of G.fuel) if (t.s >= s0 && t.s < s1) Rest.station(t, B, gw, sign); return [B.mesh(M.flat, true, true), ...Hoch.build(ch, Buf, M, gw, sign)];
 }
 // Where a country road crosses the A 8: the real autobahn below the bridge, built like the one you drive on.
 function motorway(ch) {
@@ -201,6 +202,7 @@ function trees(ch) {
   for (const P of G.lots || []) if (P[0][0] > s0 - 400 && P[0][0] < s1 + 400) { const S = P.map(q => q[0]), D = P.map(q => q[1]), a = Math.min(...S), b = Math.max(...S), c = Math.min(...D), e = Math.max(...D); for (let s = a; s <= b; s += 10) for (let d = c; d <= e; d += 10) mark(ch, s, d, 6); }
   for (const t of G.fuel || []) if (t.s > s0 - 60 && t.s < s1 + 60) mark(ch, t.s, t.d, 24);
   for (const b of G.over) if (Math.abs(b.s - (s0 + 250)) < 420) b.p.forEach(p => mark(ch, p[0], p[1], b.w / 2 + 9)); for (const s of ch.am ? zone.signs : signs) if (s.s > s0 - 5 && s.s < s1 + 45 && !s.tiny) for (let q = 0; q < 45; q += 5) for (let e = 0; e < 9; e += 4) mark(ch, s.s - q, (s.side || 1) > 0 ? at(G.wR, s.s) + e + 1 : -at(G.wL, s.s) - e - 1, 2);
+  Hoch.clear(ch, mark);
   // plants turn towards the camera, so each one needs its half width free on every side: SIDE is how far the leaves below 3 m reach
   const near = []; for (let s = Math.max(2, s0 - (G.rural ? 700 : 0)); G.rural && s < Math.min(G.L - 2, s1 + 700); s += 5) { const f = frame(s); near.push(f.x, f.n, Math.max(at(G.wR, s), at(G.wL, s))); }
   const free = (s, d) => { if (!G.rural) return Math.max(d - at(G.wR, s), -d - at(G.wL, s)); const f = frame(s), x = f.x + f.ty * d, n = f.n - f.tx * d; let b = 99; for (let i = 0; i < near.length; i += 3) { const u = x - near[i], v = n - near[i + 1]; if (u > 60 || u < -60 || v > 60 || v < -60) continue; const q = Math.sqrt(u * u + v * v) - near[i + 2]; if (q < b) b = q; } return b; };
@@ -212,6 +214,7 @@ function trees(ch) {
     if (c === 4) { add(s, d, 6, 5 + R() * 4, 3 + R() * 2.5, 0.8 + R() * 0.3); continue; } const con = c === 1 ? 0.95 : c === 2 ? 0.06 : c === 9 ? 0.15 : 0.62; tree(s, d, con, c === 9 ? 0.75 : e > 180 ? 1.12 : 1); if (e < 24 && R() < 0.7) add(s + 3, d > 0 ? d - 4 : d + 4, 6, 5 + R() * 3, 2.6 + R() * 2, 0.75 + R() * 0.3); }
   for (let i = 0; i < G.ts.length; i++) if (G.ts[i] >= s0 && G.ts[i] < s1) { const d = G.td[i] / 10; if (d > 0 ? d > wR + (G.rural ? 1.5 : 5) : d < -wL - (G.rural ? 1.5 : 5)) { const h = 8 + R() * 8; add(G.ts[i], d, 3 + Math.floor(R() * 2), h * 1.05, h, 0.8 + R() * 0.4); } }
   for (const q of G.rings) if (q.a >= s0 && q.a < s1) for (let i = 0; i < 9; i++) { const a = i * 2.4, r = Math.sqrt(i) * 1.5; plant(q.c[0] + Math.cos(a) * r, q.z + 0.5, -(q.c[1] + Math.sin(a) * r), 6, 2.6 + R(), 1.3 + R() * 0.7, 0.8 + R() * 0.4); }
+  Hoch.plants(ch, plant, gw);
   // hedges, bushes and long grass by the road
   for (const sd of [1, -1]) { let run = 0; for (let s = s0; s < s1; s += 3.5) { if (onBridge(s) || inTunnel(s, 12)) continue; if (G.rural && (inTown(s) || cover(s, sd * 9) === 8)) { run = 0; continue; } const e0 = sd > 0 ? at(G.wR, s) : at(G.wL, s); for (let q = 0; q < 3; q++) add(s + R() * 3.5, sd * (e0 + 1.5 + R() * R() * 9), 7, 1.7 + R() * 1.3, 0.45 + R() * 0.55, 0.55 + R() * 0.35); if (run > 0) { run--; add(s, sd * (e0 + 9 + R() * 3.5), 6, 4 + R() * 3, 2.2 + R() * 2.2, 0.75 + R() * 0.4); if (R() < 0.16) tree(s, sd * (e0 + 12 + R() * 4), 0.12, 0.7); } else if (R() < (G.rural ? 0.012 : 0.025)) run = 8 + R() * 40; } }
   if (!G.rural) for (let s = s0; s < s1; s += 2.6) { const m = at(G.med, s); if (m > 4.2 && !onBridge(s) && !inTunnel(s, 8)) add(s, -m / 2 + (R() - 0.5) * (m - 3.4), R() < 0.16 && m > 6 ? 6 : 7, 2.2 + R() * 1.4, 0.6 + R() * 0.7, 0.7 + R() * 0.4, true); }

@@ -1,24 +1,24 @@
 import { T, U, M, init as mats, tex } from './mats.js?v=9';
-import { G, load, use, has, borrow, copy, frame, put, at, bend, lanesAt, limitAt, km, latlon, ground, clamp, lerp, smooth } from './geo.js?v=18';
-import * as Rings from './rings.js?v=16';
-import * as World from './world.js?v=25';
+import { G, load, use, has, borrow, copy, frame, put, at, bend, lanesAt, limitAt, km, latlon, ground, clamp, lerp, smooth } from './geo.js?v=19';
+import * as Rings from './rings.js?v=17';
+import * as World from './world.js?v=26';
 import * as Sky from './sky.js?v=9';
-import * as Cars from './cars.js?v=23';
-import * as C63 from './c63.js?v=20';
-import * as Body from './c63body.js?v=22';
-import * as Hyper from './hyper.js?v=20';
-import * as Jet from './jet.js?v=16';
-import * as Fly from './fly.js?v=19';
-import * as Tr from './traffic.js?v=25';
-import * as RouteMap from './map.js?v=20';
-import * as Line from './line.js?v=12';
-import * as Skid from './skid.js?v=16';
-import * as Rockets from './rockets.js?v=33';
+import * as Cars from './cars.js?v=24';
+import * as C63 from './c63.js?v=21';
+import * as Body from './c63body.js?v=23';
+import * as Hyper from './hyper.js?v=21';
+import * as Jet from './jet.js?v=17';
+import * as Fly from './fly.js?v=20';
+import * as Tr from './traffic.js?v=26';
+import * as RouteMap from './map.js?v=21';
+import * as Line from './line.js?v=13';
+import * as Skid from './skid.js?v=17';
+import * as Rockets from './rockets.js?v=34';
 import { street as onStreet } from './streets.js?v=1';
 import { ROADS, FORKS, OTHER, ref } from './roads.js?v=15';
 import * as Siren from './siren.js?v=3';
-import * as Pit from './pit.js?v=7';
-import { board } from './rest.js?v=7';
+import * as Pit from './pit.js?v=8';
+import { board } from './rest.js?v=8';
 import * as Snd from './audio.js?v=12';
 const $ = id => document.getElementById(id), KMH = 3.6, touch = matchMedia('(pointer:coarse)').matches, TEST = new URLSearchParams(location.search);
 export const MODELS = [ // from the weakest to the strongest
@@ -147,7 +147,7 @@ function rules(ev) {
   if (P.join && (P.s > P.join.b || G.rural || P.air || P.s < P.join.s - 5)) P.join = null; if (!G.rural && !P.join && !model.fly && P.d > at(G.thw, P.s) + 0.3 && at(G.aux, P.s) > 2.6 && at(G.aux, P.s + 8 + P.v * 0.25) < 2.4) { const x = G.nose.find(n => n[1] === 'x' && Math.abs(n[0] - P.s) < 420), j = x && G.junc.find(q => Math.abs(q.s - x[0]) < 5); const f = j && forks().find(k => k.exit && Math.abs(k.s - j.s) < 900); if (f && turnoff && turnoff.on && fork && P.s < fork.s) { forkRun(); return; } if (f) return go(f, f.opts.find(o => o.go)); if (j) return finish(j); } forkRun(); if (state === 'drive' && !P.air && !fork && P.s > G.L - (G.rural ? 60 : 130)) finish(null);
 }
 // ---- the question at a fork: it never stops the game, and the first answer counts if nobody taps
-let fork = null, forkKey = ''; const forks = () => { const F = (FORKS[G.id] || []).map(f => ({ ...f, s: f.at < 0 ? G.L + f.at : f.at })); for (const e of G.areas || []) for (const f of F) if (e.d && e.g !== undefined && f.exit && Math.abs(f.s - e.s) < 200) f.opts = [...f.opts, { t: 'Pull in', sub: e.n || 'Petrol station', pit: e }]; for (const e of G.areas || []) if (e.d && e.g !== undefined && !F.some(f => Math.abs(f.s - e.s) < 1900)) F.push(e.fork || (e.fork = { s: e.s + 4, exit: true, show: G.rural ? 600 : 1300, ask: `${/rast|tank|hof|petrol/i.test(e.n) ? '' : 'Services '}${e.n || 'Petrol station'} ahead`, opts: [{ t: `Stay on the ${ref(G.id, e.s)}`, sub: road().to || road().goal }, { t: 'Pull in', sub: 'Petrol station', pit: e }] })); return F; };
+let fork = null, forkKey = ''; const forks = () => { const F = (FORKS[G.id] || []).map(f => ({ ...f, s: f.at < 0 ? G.L + f.at : f.at })); for (const e of G.areas || []) for (const f of F) if (e.d && e.g !== undefined && f.exit && Math.abs(f.s - e.s) < 200) f.opts = [...f.opts, { t: 'Pull in', sub: e.n || 'Petrol station', pit: e }]; for (const e of G.areas || []) if (e.d && e.g !== undefined && !F.some(f => f.s - e.s < 700 && e.s - f.s < 1900)) F.push(e.fork || (e.fork = { s: e.s + 4, exit: true, show: G.rural ? 600 : 1300, ask: `${/rast|tank|hof|petrol/i.test(e.n) ? '' : 'Services '}${e.n || 'Petrol station'} ahead`, opts: [{ t: `Stay on the ${ref(G.id, e.s)}`, sub: road().to || road().goal }, { t: 'Pull in', sub: 'Petrol station', pit: e }] })); return F.sort((p, q) => p.s - q.s); };
 function pull(e) { forkEnd(); P.pit = e; const t = G.fuel.find(q => q.d * (e.left ? -1 : 1) > 0 && q.s > e.s && q.s < e.end); say(`${e.n || 'Petrol station'}${t && !(e.n || '').includes(board(t)) ? ', ' + board(t) : ''}`, '', 2600); }
 // A choice in two short lines, like a road sign: what it is, then where it leads.
 const ICON = Object.fromEntries(Object.entries({ on: 'M12 21V4M5 11l7-7 7 7', off: 'M5 20L19 5M9 5h10v10', in: 'M8 21V4h5a5 5 0 0 1 0 10H8', end: 'M6 6h12v12H6z' }).map(([k, d]) => [k, `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`]));

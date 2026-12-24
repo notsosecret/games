@@ -3,6 +3,7 @@
 //   s  metres driven from Salzburg, d  metres to the right of its inner (left) lane edge.
 // World axes are three.js style: x east, y up, z south, in metres around 47.95 N 12.3 E.
 // On a country road d counts from the centre line, so oncoming traffic is at negative d.
+import * as Hoch from './hochfelln.js?v=1';
 import { ROADS } from './roads.js?v=15';
 export const G = {}; const roads = {}, wait = {}, fars = {};
 export const use = id => { for (const k in G) delete G[k]; return Object.assign(G, roads[id]); }, has = id => !!roads[id], copy = id => ({ ...roads[id] });
@@ -45,7 +46,7 @@ async function open(id, tick) {
   G.ts = sum(A.ts, 10); G.td = A.td;
   G.bld = { s: sum(A.bs, 10), d: A.bd, l: A.bl, w: A.bw, a: A.ba, h: A.bh, t: A.bt };
   G.rings = G.rings || []; G.rib = []; for (let i = 0, p = 0; i < A.rn.length; i++) { const c = A.rn[i]; G.rib.push({ w: A.rw[i] / 10, k: A.rk[i], s: Float32Array.from(A.rs.subarray(p, p + c), v => v / 10), d: Float32Array.from(A.rd.subarray(p, p + c), v => v / 10) }); p += c; }
-  if (more0) beside(G, more0); if (ROADS[id] && ROADS[id].fuel) forecourt(G, ROADS[id].fuel);
+  if (more0) { const f = Hoch.file(id); if (f) await fetched(f).then(b => new Response(b).json()).then(H => Hoch.prepare(G, more0, H)).catch(() => {}); beside(G, more0); } if (ROADS[id] && ROADS[id].fuel) forecourt(G, ROADS[id].fuel);
   if (hills) G.far = hills; else if (G.farWin) { // the hills far away are shared, except for a window around this road
     const [a, b, w, q] = G.farWin, B = roads.a8.far, h = B.z.slice(); for (let j = 0, i = 0; j < q; j++) { let v = 0; for (let k = 0; k < w; k++, i++) h[(b + j) * B.w + a + k] = (v += A.far[i]) / 4; } G.far = { ...B, z: h };
   } else { const F = G.far, h = new Float32Array(F.w * F.h); for (let j = 0, i = 0; j < F.h; j++) { let v = 0; for (let k = 0; k < F.w; k++, i++) h[i] = (v += A.far[i]) / 4; } F.z = h; Object.assign(F, { id: 'a8', url: 'data/far.jpg?v=1', sky: 'data/sky/', pw: 3001, ph: 2001, po: 0.5 }); }
@@ -84,13 +85,13 @@ function beside(G, J) {
   for (const [w, k, s, d] of J.links) add(w / 10, k, ...round(run(s), run(d))); G.lots = J.lots; G.fuel = J.fuel; G.areas = J.areas;
   const B = G.bld; const solid = (t, i) => { const l = B.l[i] / 20, w = B.w[i] / 20, c = Math.hypot(B.s[i] - t.s, B.d[i] / 10 - t.d); return B.l[i] > 160 && c < (l + w) / 2 + 8; };
   for (const t of J.fuel) if (!t.z) { let a = 0, hit = []; for (let i = 0; i < B.s.length && B.s[i] < t.s + 70; i++) if (B.s[i] > t.s - 70 && Math.abs(B.d[i] / 10 - t.d) < 110) hit.push(i); while (a++ < 14 && Math.abs(t.d) > 45 && hit.some(i => solid(t, i))) t.d -= Math.sign(t.d) * 4; } // out of the big building it stands in
-  for (const e of J.areas) if (e.p) { const [a, D] = e.p; detour(G, e, J.fuel[e.g], a, D); e.s = a; for (let k = 0; k < 4 || (k < 90 && D.some((v, i) => i && Math.abs(v - D[i - 1]) > 2.6)); k++) { const q = D.slice(); for (let i = 1; i < q.length - 1; i++) D[i] = (q[i - 1] + 2 * q[i] + q[i + 1]) / 4; } e.d = Float32Array.from(D); e.end = a + (D.length - 1) * 5; add(5.8, 8, Float32Array.from(D, (v, i) => a + i * 5), e.d); e.rib = G.rib[G.rib.length - 1]; }
-  for (const r of G.rib) if (r.k === 6 || r.k === 8) for (const out of [1, 0]) merge(G, r, out);
-  for (const e of J.areas) if (e.d) for (const t of G.fuel) { // the way through runs beside the pumps, not over them
+  for (const e of J.areas) if (e.p) { const [a, D] = e.p; if (!e.own) detour(G, e, J.fuel[e.g], a, D); e.s = a; for (let k = 0; k < 4 || (k < 90 && D.some((v, i) => i && Math.abs(v - D[i - 1]) > 2.6)); k++) { const q = D.slice(); for (let i = 1; i < q.length - 1; i++) D[i] = (q[i - 1] + 2 * q[i] + q[i + 1]) / 4; } e.d = Float32Array.from(D); e.end = a + (D.length - 1) * 5; add(5.8, 8, Float32Array.from(D, (v, i) => a + i * 5), e.d); e.rib = G.rib[G.rib.length - 1]; if (e.own) e.rib.own = Hoch.high; }
+  for (const r of G.rib) if ((r.k === 6 || r.k === 8) && !r.own) for (const out of [1, 0]) merge(G, r, out);
+  for (const e of J.areas) if (e.d && !e.own) for (const t of G.fuel) { // the way through runs beside the pumps, not over them
     const u = (t.s - e.s) / 5, i = Math.floor(u); if (i < 2 || i > e.d.length - 3) continue; const q = lerp(e.d[i], e.d[i + 1], u - i), w = (t.z ? t.z[1] : 11) / 2; if (Math.abs(q - t.d) < w + 3) { t.a = Math.atan2(-(e.d[i + 2] - e.d[i - 1]), 15); t.d = q + (t.d >= q ? 1 : -1) * 2.6; t.z = [t.z ? t.z[0] : 22, Math.min(15, w * 2)]; } }
   G.open = new Set(); for (const r of G.rib) if (r.k > 5) for (let i = 0; i < r.s.length; i++) { const sd = r.d[i] > 0 ? 1 : -1, W = sd > 0 ? G.wR : G.wL, u = Math.min(G.m - 1, Math.round(r.s[i] / G.DM)), gap = sd * r.d[i] - W[u] - r.w / 2; if (gap > -r.w - 1 && gap < 1.4) for (const q of [-1, 0, 1]) G.open.add(sd * (Math.round(r.s[i] / 10) + q)); } // no crash barrier here
   G.bare = new Set(); for (const e of J.areas) if (e.d) for (let i = 0; i < B.s.length && B.s[i] < e.end; i++) { const u = (B.s[i] - e.s) / 5, k = Math.floor(u); if (k >= 0 && k < e.d.length && Math.abs(B.d[i] / 10 - e.d[k]) < Math.min(B.l[i], B.w[i]) / 20 + 3.2) G.bare.add(i); } // nothing stands on it
-  for (const t of G.fuel) { const [l] = t.z || [22];  for (let i = 0; i < B.s.length; i++) { if (B.s[i] < t.s - 45) continue; if (B.s[i] > t.s + 45) break; const e = Math.hypot(B.s[i] - t.s, B.d[i] / 10 - t.d); if (e < (t.z ? 5 : 9) + (B.l[i] < l * 13 ? 4 : 0)) G.bare.add(i); else if (e < 42 && B.l[i] / 10 < 60) t.shop = true; } } // our canopy instead of a house, and the real shop where the map has one
+  if (G.hoch) for (const i of G.hoch.gone) G.bare.add(i); for (const t of G.fuel) if (!t.own) { const [l] = t.z || [22];  for (let i = 0; i < B.s.length; i++) { if (B.s[i] < t.s - 45) continue; if (B.s[i] > t.s + 45) break; const e = Math.hypot(B.s[i] - t.s, B.d[i] / 10 - t.d); if (e < (t.z ? 5 : 9) + (B.l[i] < l * 13 ? 4 : 0)) G.bare.add(i); else if (e < 42 && B.l[i] / 10 < 60) t.shop = true; } } // our canopy instead of a house, and the real shop where the map has one
 }
 // Petrol stations on a country road: the way in leaves our lane 30 m before the pumps and is back 30 m after them. On the left it crosses the other lane.
 function forecourt(G, list) {
