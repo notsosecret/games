@@ -1,18 +1,18 @@
 import { T, U, M, init as mats, tex } from './mats.js?v=5';
 import { G, load, use, has, frame, put, at, bend, lanesAt, limitAt, km, latlon, ground, clamp, lerp, smooth } from './geo.js?v=6';
 import * as Rings from './rings.js?v=3';
-import * as World from './world.js?v=9';
+import * as World from './world.js?v=10';
 import * as Sky from './sky.js?v=5';
 import * as Cars from './cars.js?v=10';
 import * as C63 from './c63.js?v=7';
 import * as Body from './c63body.js?v=8';
 import * as Hyper from './hyper.js?v=5';
 import * as Jet from './jet.js?v=3';
-import * as Fly from './fly.js?v=3';
+import * as Fly from './fly.js?v=4';
 import * as Tr from './traffic.js?v=11';
-import * as RouteMap from './map.js?v=7';
-import * as Rockets from './rockets.js?v=13';
-import { ROADS, FORKS, OTHER, ref } from './roads.js?v=5';
+import * as RouteMap from './map.js?v=8';
+import * as Rockets from './rockets.js?v=14';
+import { ROADS, FORKS, OTHER, ref } from './roads.js?v=6';
 import * as Snd from './audio.js?v=7';
 const $ = id => document.getElementById(id), KMH = 3.6, touch = matchMedia('(pointer:coarse)').matches, TEST = new URLSearchParams(location.search);
 export const MODELS = [ // from the weakest to the strongest
@@ -193,8 +193,8 @@ let fillFrom;
 function ui() {
   group('g-car', MODELS.map(m => [m.id, m.name, m.info]), 'car', pickCar); group('g-look', Object.entries(Sky.LOOKS).map(([k, l]) => [k, l.name]), 'look', () => Sky.set(opt.look)); group('g-dens', [[0.4, 'Light'], [0.8, 'Normal'], [1.5, 'Holiday']], 'dens', () => Tr.reset(P.s, opt.dens));
   const f = $('from'), rs = $('road'), fill = () => { f.innerHTML = ''; const add = (v, n) => f.append(new Option(n, v)), far = v => `${Math.round((G.L - v) / 1000)} km`; add(60, `${road().from}, the full ${far(60)}`); if (G.rural) road().places.forEach(([v, n, k]) => { if (k && v < G.L - 2500) add(v + 300, `${n}, ${far(v)}`); }); else G.junc.forEach(j => { if (j.s > 8000 && j.s < G.L - 3000) add(Math.round(j.s + 350), `${j.name}, ${far(j.s)}`); }); f.value = opt.from; if (f.selectedIndex < 0) { f.selectedIndex = 0; opt.from = 60; } $('m-sub').textContent = `${road().from} to ${road().to || road().goal} on the real ${G.rural ? 'road' : ref(G.id, 1e5)}`; };
-  const stand = async () => { await settle(opt.from); P.d = (lanesAt(P.s) - 0.5) * G.LW; Tr.reset(P.s, opt.dens); }; const groups = {}, put = (g, id) => (groups[g] = groups[g] || []).push(id); for (let i = 1; i < 10; i++) groups[`A ${i}`] = []; for (const id in ROADS) put(ROADS[id].places ? 'Country roads' : ROADS[id].num || 'A 8', id); for (const g in groups) if (groups[g].length) { const o = document.createElement('optgroup'); o.label = g; for (const id of groups[g]) o.append(new Option(`${ROADS[id].short || `${ROADS[id].from} to ${ROADS[id].goal}`}${ROADS[id].places ? '' : ', ' + g}`, id)); rs.append(o); } fillFrom = () => { rs.value = G.id; fill(); }; fillFrom(); f.onchange = () => { opt.from = +f.value; save(); return stand(); };
-  rs.onchange = async () => { const was = G.id; document.body.classList.add('busy'); $('load-t').textContent = 'Loading the road'; try { await ride(rs.value); opt.road = G.id; opt.from = 60; save(); fillFrom(); await stand(); } catch { document.body.classList.remove('busy'); rs.value = was; $('tilt-msg').textContent = 'This road could not be downloaded. Check your connection.'; } };
+  const stand = async () => { await settle(opt.from); P.d = (lanesAt(P.s) - 0.5) * G.LW; Tr.reset(P.s, opt.dens); }; const groups = {}, put = (g, id) => (groups[g] = groups[g] || []).push(id); for (let i = 1; i < 10; i++) groups[`A ${i}`] = []; for (const id in ROADS) put(ROADS[id].places ? 'Country roads' : ROADS[id].num || 'A 8', id); const num = $('num'), home = {}; for (const g in groups) if (groups[g].length) { num.append(new Option(g, g)); for (const id of groups[g]) home[id] = g; } const list = g => { rs.innerHTML = ''; for (const id of groups[g]) rs.append(new Option(ROADS[id].short || `${ROADS[id].from} to ${ROADS[id].goal}`, id)); }; fillFrom = () => { num.value = home[G.id]; list(num.value); rs.value = G.id; fill(); }; num.onchange = () => { list(num.value); rs.onchange(); }; fillFrom(); f.onchange = () => { opt.from = +f.value; save(); return stand(); };
+  rs.onchange = async () => { const was = G.id; document.body.classList.add('busy'); $('load-t').textContent = 'Loading the road'; try { await ride(rs.value); opt.road = G.id; opt.from = 60; save(); fillFrom(); await stand(); } catch { document.body.classList.remove('busy'); num.value = home[was]; list(num.value); rs.value = was; $('tilt-msg').textContent = 'This road could not be downloaded. Check your connection.'; } };
   const e = $('engine'); const o0 = new Option('Matches the car', 'auto'); e.append(o0); e.append(new Option('C 63 S twin-turbo V8', 'c63-v8')); e.append(new Option('Electric motors', 'electric')); e.append(new Option('Jet engines', 'jet')); if (window.EngineSound) EngineSound.ENGINES.forEach(q => e.append(new Option(q.name, q.id))); e.value = opt.engine; if (e.selectedIndex < 0) e.selectedIndex = 0; e.onchange = () => { opt.engine = e.value; save(); };
   const chk = (id, k, fn) => { $(id).checked = !!opt[k]; $(id).onchange = async () => { opt[k] = $(id).checked; if (fn) await fn(); save(); }; }; chk('o-assist', 'assist'); const sound = () => { Snd.setOn(opt.sound); $('o-sound').checked = opt.sound; $('b-sound').classList.toggle('mute', !opt.sound); $('b-sound').setAttribute('aria-label', opt.sound ? 'Turn sound off' : 'Turn sound on'); }, mute = () => { opt.sound = !opt.sound; Snd.wake(); sound(); save(); say(opt.sound ? 'Sound on' : 'Sound off', '', 1300); }; $('b-sound').onclick = mute; chk('o-sound', 'sound', sound); $('b-sound').classList.toggle('mute', !opt.sound); const roof = () => { pickCar(); $('b-roof').textContent = opt.roof ? 'Close the roof' : 'Open the roof'; }; chk('o-roof', 'roof', roof); $('b-roof').onclick = () => { opt.roof = !opt.roof; save(); roof(); }; chk('o-mirror', 'mirror', () => document.body.classList.toggle('nomirror', !opt.mirror)); Snd.setOn(opt.sound); document.body.classList.toggle('nomirror', !opt.mirror);
   const tilt = async () => { $('tilt-msg').textContent = ''; if (opt.tilt) { const r = await Tilt.enable(); if (r !== 'ok') { opt.tilt = false; $('o-tilt').checked = false; $('tilt-msg').textContent = Tilt.why[r]; } } else Tilt.disable(); document.body.classList.toggle('tilt', opt.tilt); }; chk('o-tilt', 'tilt', tilt);

@@ -1,6 +1,12 @@
 // The autobahn sections, written by the data build: id, number, from, to, where the section proper begins and ends (each overlaps its
 // neighbours a little) and the length, for the way there and the way back, the section before and the one after.
 export const SECTIONS = [
+  ["a3-1", "A 3", "Emmerich", "Köln", [0, 132598], 133180, [600, 135146], 135140, "", "a3-2"],
+  ["a3-2", "A 3", "Köln", "Wiesbaden", [600, 158384], 158980, [600, 158384], 158980, "a3-1", "a3-3"],
+  ["a3-3", "A 3", "Wiesbaden", "Würzburg", [600, 145346], 145940, [600, 145323], 145920, "a3-2", "a3-4"],
+  ["a3-4", "A 3", "Würzburg", "Nürnberg", [600, 103580], 104180, [600, 103585], 104180, "a3-3", "a3-5"],
+  ["a3-5", "A 3", "Nürnberg", "Regensburg", [600, 89714], 90300, [600, 89686], 90280, "a3-4", "a3-6"],
+  ["a3-6", "A 3", "Regensburg", "Passau", [600, 121419], 121400, [0, 121130], 121720, "a3-5", ""],
   ["a7-1", "A 7", "Flensburg", "Hamburg", [0, 144145], 144740, [600, 145036], 145020, "", "a7-2"],
   ["a7-2", "A 7", "Hamburg", "Hannover", [600, 157261], 157860, [600, 157281], 157880, "a7-1", "a7-3"],
   ["a7-3", "A 7", "Hannover", "Göttingen", [600, 126104], 126700, [600, 126103], 126700, "a7-2", "a7-4"],
@@ -19,8 +25,16 @@ export const SECTIONS = [
 ];
 // Where two autobahns meet: for each road [place, name, 1 if the road ends there, [[other road, place on it], ...]].
 export const CROSS = {
+  "a3-3": [[145196, "Kreuz Biebelried", 0, [["a7-5r", 700], ["a7-6", 2550]]]],
+  "a3-4": [[103430, "Kreuz Nürnberg", 0, [["a9-3r", 700], ["a9-4", 2100]]]],
+  "a3-4r": [[100500, "Kreuz Biebelried", 0, [["a7-6", 2450], ["a7-5r", 700]]]],
+  "a3-5r": [[87603, "Kreuz Nürnberg", 0, [["a9-3r", 700], ["a9-4", 1975]]]],
+  "a7-5": [[98077, "Kreuz Biebelried", 0, [["a3-3r", 700], ["a3-4", 3800]]]],
+  "a7-6r": [[99394, "Kreuz Biebelried", 0, [["a3-3r", 700], ["a3-4", 3900]]]],
   "a7-7": [[66731, "Kreuz Ulm/Elchingen", 0, [["a8-2r", 700], ["a8-3", 1925]]]],
   "a7-7r": [[15481, "Kreuz Ulm/Elchingen", 0, [["a8-3", 1925], ["a8-2r", 700]]]],
   "a8-2": [[147550, "Kreuz Ulm/Elchingen", 0, [["a7-7", 67950], ["a7-7r", 17050]]]],
   "a8-3r": [[111767, "Kreuz Ulm/Elchingen", 0, [["a7-7", 67975], ["a7-7r", 17025]]]],
+  "a9-3": [[118291, "Kreuz Nürnberg", 0, [["a3-4r", 700], ["a3-5", 2800]]]],
+  "a9-4r": [[153551, "Kreuz Nürnberg", 0, [["a3-4r", 700], ["a3-5", 2800]]]],
 };
