@@ -3,9 +3,9 @@
 // t runs from the nose (0) to the tail (1); x right, y up, z back, in metres. The body is lofted from cross-sections:
 // sill to shoulder is drawn from the side picture, shoulder to middle from the top picture, the cabin is a second loft on top.
 import { T, U, patch, canvas, tex } from './mats.js?v=5';
-import { Shape } from './cars.js?v=9';
-import { rims } from './c63body.js?v=7';
-import { clamp, lerp, smooth } from './geo.js?v=5';
+import { Shape } from './cars.js?v=10';
+import { rims } from './c63body.js?v=8';
+import { clamp, lerp, smooth } from './geo.js?v=6';
 const TAU = Math.PI * 2;
 // A smooth line through points that never overshoots.
 const line = P => { const n = P.length, d = [], m = []; for (let i = 0; i < n - 1; i++) d.push((P[i + 1][1] - P[i][1]) / (P[i + 1][0] - P[i][0])); m[0] = d[0]; m[n - 1] = d[n - 2]; for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : 2 / (1 / d[i - 1] + 1 / d[i]); return x => { let i = 0; while (i < n - 2 && P[i + 1][0] < x) i++; const h = P[i + 1][0] - P[i][0], u = clamp((x - P[i][0]) / h, 0, 1), a = u * u * (3 - 2 * u), b = u * (1 - u) * (1 - u), c = u * u * (u - 1); return P[i][1] * (1 - a) + P[i + 1][1] * a + h * (b * m[i] + c * m[i + 1]); }; };

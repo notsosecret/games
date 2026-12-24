@@ -3,7 +3,7 @@
 //   places  [s, name, kind]: 1 = town signs where the limit drops to 50 near s, 0 = only a name on the way
 //   refs    [s, number]: the road number from s on.   border: where Germany and Austria meet
 //   ways    [s, rows, options]: yellow direction signs, s < 0 counts from the end.   kreis: the district on town signs
-import { SECTIONS } from './autobahn.js?v=1';
+import { SECTIONS, CROSS } from './autobahn.js?v=2';
 const PLACES = {
   low: [[4850, 'Stegen', 0], [7950, 'Staudach-Egerndach', 1], [9900, 'Marquartstein', 1]],
 };
@@ -39,4 +39,11 @@ for (const [id, num, from, to, cut, L, cutR, LR, prev, next] of SECTIONS) {
   const way = (me, from, to, on, back, c, k) => { const a = english(from), b = english(to), join = (q, end) => { const n = q && SECTIONS.find(v => v[0] === q); return n ? [q + (k === 6 ? 'r' : ''), n[k][end]] : null; }; ROADS[me] = { ab: true, num, name: `${a} to ${b}, ${num}`, short: `${a} to ${b}`, from: a, goal: b, sign: to, big: [], end: [`Welcome to ${b}`, `This is the end of the drive from ${a} on the ${num}.`], cut: c, next: join(on, 0), prev: join(back, 1) }; };
   way(id, from, to, next, prev, cut, 4); way(id + 'r', to, from, prev, next, cutR, 6); OTHER[id] = id + 'r'; OTHER[id + 'r'] = id;
 }
-export const ref = (id, s) => { if (ROADS[id].num) return ROADS[id].num; if (!ROADS[id].refs) return ROADS[id].austria(s, id === 'a8' ? 135360 : 135240) ? 'A 1' : 'A 8'; let r = ROADS[id].refs[0][1]; for (const [a, n] of ROADS[id].refs) if (s >= a) r = n; return r; }; // the number of the road at s
+// Where two of them meet: [place, name of the junction, 1 if this road ends there, [[road, s], ...]]. Leaving by the exit lane counts as the first choice.
+for (const id in CROSS) for (const [at, name, ends, go] of CROSS[id]) {
+  const dest = (to, s) => { const R = ROADS[to], n = R.next, left = lengthOf(to) - s; return n && left < 40000 ? [ROADS[n[0]].goal, left + lengthOf(n[0])] : [R.goal, left]; }; // close to the end of a section, name the next one
+  const opts = go.map(([to, s]) => { const [name, m] = dest(to, s); return { t: `${ref(to, s)} to ${name}`, sub: `${Math.round(m / 1000)} km`, go: [to, s] }; }), stay = { t: `Stay on the ${ref(id, at)}`, sub: dest(id, at)[0] };
+  (FORKS[id] = FORKS[id] || []).push({ at, exit: !ends, show: ends ? 1800 : 2000, ask: `${name || 'Junction'} ahead`, sign: go.map(g => ROADS[g[0]].goal).join(', '), opts: ends && !ROADS[id].next ? opts : [stay, ...opts] }); FORKS[id].sort((a, b) => (a.at < 0 ? 1e9 : a.at) - (b.at < 0 ? 1e9 : b.at));
+}
+function lengthOf(id) { const q = SECTIONS.find(v => v[0] === id.replace(/r$/, '')); return q ? q[id.endsWith('r') ? 7 : 5] : id === 'a8' ? 135360 : 135240; }
+export function ref(id, s) { if (ROADS[id].num) return ROADS[id].num; if (!ROADS[id].refs) return ROADS[id].austria(s, id === 'a8' ? 135360 : 135240) ? 'A 1' : 'A 8'; let r = ROADS[id].refs[0][1]; for (const [a, n] of ROADS[id].refs) if (s >= a) r = n; return r; } // the number of the road at s

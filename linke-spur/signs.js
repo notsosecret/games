@@ -1,8 +1,8 @@
 // Autobahn signs, drawn to look like the German ones. Every name, exit number and distance comes from the route data.
 import { canvas, tex, signMat, T } from './mats.js?v=5';
-import { G, frame, lanesAt, km, at, bend, clamp } from './geo.js?v=5';
-import { ringAt } from './rings.js?v=2';
-import { ROADS, FORKS, ref } from './roads.js?v=4';
+import { G, frame, lanesAt, km, at, bend, clamp } from './geo.js?v=6';
+import { ringAt } from './rings.js?v=3';
+import { ROADS, FORKS, ref } from './roads.js?v=5';
 const BLUE = '#0b4a98', W = '#f6f7f5', B = '700 ', R = '400 ', F = 'px Schild, sans-serif';
 function board(c, w, h, col, edge = W, r = 16) { c.fillStyle = edge; c.beginPath(); c.roundRect(0, 0, w, h, r + 6); c.fill(); c.fillStyle = col; c.beginPath(); c.roundRect(6, 6, w - 12, h - 12, r); c.fill(); }
 function fit(c, t, x, y, size, max, font = B) { c.font = font + size + F; while (c.measureText(t).width > max && size > 12) c.font = font + (size -= 2) + F; c.fillText(t, x, y); return size; }
@@ -58,7 +58,7 @@ const RESTS_E = [[26300, 'Holzkirchen-Süd', 'T'], [63050, 'Samerberg-Süd', 'T'
 const BROWN = [[13900, 'Berchtesgadener Land', 'alps'], [41800, 'Chiemgauer Alpen', 'alps'], [49300, 'Chiemsee', 'lake'], [90400, 'Irschenberg', 'church'], [127900, 'München', 'city']];
 export function plan() { if (G.rural) return country(); const road = ROADS[G.id], east = G.id === 'ae', ab = !!road.ab; // [s, side, sign, height of the lower edge, extra metres from the road, kind]
   const L = [], add = (s, sg, o = {}) => { if (s > 90 && s < G.L - 60) L.push({ s, sg, h: 1.9, e: 1.6, side: 1, ...o }); }, noses = G.nose.filter(n => n[1] === 'x').map(n => n[0]);
-  G.junc = []; G.exits.forEach(([s, ref, name], i) => { if (ab && !ref && !/Dreieck|Kreuz/.test(name)) return; const nose = noses.filter(n => n > s - 260 && n < s + 700)[0] || s + 180; if (i && G.exits[i - 1][2] === name) return; G.junc.push({ s: nose, ref, name }); });
+  G.junc = []; G.exits.forEach(([s, ref, name], i) => { if (ab && !ref && !/Dreieck|Kreuz/.test(name)) return; const nose = noses.filter(n => n > s - 260 && n < s + 700)[0] || s + 180; if (i && G.exits[i - 1][2] === name) return; G.junc.push({ s: nose, ref: ref.split(';')[0], name }); });
   G.junc.forEach((j, i) => {
     const prev = i ? G.junc[i - 1].s : -1e9, room = j.s - prev;
     if (room > 1500) add(j.s - 1000, () => announce(j.ref, j.name, 1000)); if (room > 900) add(j.s - 500, () => announce(j.ref, j.name, 500));
