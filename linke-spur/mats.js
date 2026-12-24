@@ -73,11 +73,11 @@ vW=position.xz/9000.;vP=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;float
     head: 'uniform sampler2D uN;varying vec3 vP;varying vec2 vW;',
     color: `diffuseColor.rgb*=1.5;{float q=length(vP);float a=1.-smoothstep(400.,2600.,q),b=1.-smoothstep(2500.,9000.,q);if(b>0.)diffuseColor.rgb*=1.+(texture2D(uN,vW*310.).r-.5)*1.1*a+(texture2D(uN,vW*47.).g-.5)*.55*a+(texture2D(uN,vW*13.).g-.5)*.3*b;}{float g=clamp((diffuseColor.g-max(diffuseColor.r,diffuseColor.b))*14.+.3,0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.96,1.1,.74),g*.7);}` }); M.far = M.farMade(far);
   M.tree = patch(new T.MeshLambertMaterial({ map: treeTex, alphaTest: 0.42, side: T.DoubleSide }), { key: 'tree',
-    vert: v => v.replace('#include <common>', '#include <common>\nattribute vec4 aC;attribute vec2 aT;varying float vT;varying float vTop;varying vec3 vTint;')
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\nfloat sp=aT.x;vMapUv=vec2((mod(sp,4.)+.004+(aC.x+.5)*.992)*.25,1.-(floor(sp/4.)+.996-aC.y*.992)*.5);vT=aT.y;vTop=aC.y;vTint=sp<2.5?vec3(1.12,1.08,.95):sp>6.5?vec3(.62,.68,.5):vec3(.86,.8,.72);')
+    vert: v => v.replace('#include <common>', '#include <common>\nattribute vec4 aC;attribute vec2 aT;varying float vT;varying float vTop;varying float vK;varying vec3 vTint;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nfloat sp=aT.x;vMapUv=vec2((mod(sp,4.)+.004+(aC.x+.5)*.992)*.25,1.-(floor(sp/4.)+.996-aC.y*.992)*.5);vT=aT.y;vTop=aC.y;vTint=sp<2.5||(sp>4.5&&sp<5.5)?vec3(1.02,1.,.92):sp>6.5?vec3(.9,.95,.8):sp>5.5?vec3(.74,.84,.7):vec3(.95,.92,.88);vK=sp>2.5&&sp<4.5?.38:.08;')
       .replace('#include <beginnormal_vertex>', `vec3 cR=vec3(viewMatrix[0][0],0.,viewMatrix[2][0]);cR=normalize(cR);vec3 cF=vec3(cR.z,0.,-cR.x);if(dot(cF,cameraPosition-(modelMatrix*vec4(position,1.)).xyz)<0.)cF=-cF;vec3 objectNormal=normalize(cR*aC.x*1.5+vec3(0.,.35+.5*aC.y,0.)+cF*.75);`)
       .replace('#include <begin_vertex>', 'vec3 transformed=position+cR*aC.x*aC.z+vec3(0.,aC.y*aC.w,0.);'),
-    head: 'varying float vT;varying float vTop;varying vec3 vTint;', color: 'diffuseColor.rgb*=vT*(.62+.5*vTop)*vTint;' });
+    head: 'varying float vT;varying float vTop;varying float vK;varying vec3 vTint;', color: '{vec2 q=vMapUv*vec2(2048.,1024.);float l=.5*log2(max(1e-6,max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q)))));diffuseColor.a*=1.+vK*clamp(l,0.,6.);}diffuseColor.rgb*=vT*(.62+.5*vTop)*vTint;' }); // thin twigs stay visible far away
   // three flips normals on back faces; the sprites always want the front one.
   const old = M.tree.onBeforeCompile; M.tree.onBeforeCompile = sh => { old(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;'); };
   M.house = patch(new T.MeshLambertMaterial({ vertexColors: true }), { key: 'house', uniforms: un,

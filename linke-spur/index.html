@@ -24,7 +24,7 @@
 <script>
 // Fetches the big data files before the game code asks for them, and shows how far the download is. Update the sizes (in bytes) when a file changes.
 window.Pre = (() => {
-  const files = { 'data/far.jpg?v=1': 1936754, 'data/route.bin?v=2': 1244594, 'data/trees.webp?v=1': 371902 }, got = {}, out = {}, bar = document.getElementById('load-bar'), num = document.getElementById('load-n');
+  const files = { 'data/far.jpg?v=1': 1936754, 'data/route.bin?v=2': 1244594, 'data/trees.webp?v=2': 467676 }, got = {}, out = {}, bar = document.getElementById('load-bar'), num = document.getElementById('load-n');
   const total = Object.values(files).reduce((a, b) => a + b), mb = n => (n / 1e6).toFixed(1);
   const show = () => { let n = 0; for (const k in got) n += Math.min(got[k], files[k]); bar.firstChild.style.transform = `scaleX(${n / total})`; bar.setAttribute('aria-valuenow', Math.round(n / total * 100)); num.textContent = `${mb(n)} of ${mb(total)} MB`; };
   const get = async (url, again) => {
@@ -82,6 +82,6 @@ window.Pre = (() => {
 <section id="fail" class="screen"><div class="sheet small"><h2>3D is off</h2><p>This game needs WebGL 2. Try an up-to-date Safari or Chrome.</p><a href="../">All games</a></div></section>
 <script src="../tilt.js"></script>
 <script src="../engine/engine.js?v=2"></script>
-<script type="module" src="main.js?v=37"></script>
+<script type="module" src="main.js?v=38"></script>
 </body>
 </html>

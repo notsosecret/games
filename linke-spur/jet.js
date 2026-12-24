@@ -1,8 +1,8 @@
 // The fighter jet, modelled in code on the published size and plan of the F-22: 18.9 m long, 13.56 m span, 42 degree swept leading edges,
 // diamond nose with a sharp edge along the side, twin canted fins, flat nozzles. Markings are invented.
 // Measured like the drawings: Z back from the nose tip, x to the right, y up from the waterline, which stands LIFT metres above the ground.
-import { T, U, patch, canvas, tex } from './mats.js?v=8';
-import { clamp, lerp, smooth } from './geo.js?v=12';
+import { T, U, patch, canvas, tex } from './mats.js?v=9';
+import { clamp, lerp, smooth } from './geo.js?v=13';
 export const LEN = 18.92, SPAN = 13.56, LIFT = 1.95, HIGH = 4.95; const MID = 9.46, RAD = Math.PI / 180;
 const line = P => z => { let i = 0; while (i < P.length - 2 && P[i + 1][0] < z) i++; const a = P[i], b = P[i + 1], u = clamp((z - a[0]) / (b[0] - a[0]), 0, 1), h = b[0] - a[0], m = k => { const p = P[Math.max(0, k - 1)], q = P[Math.min(P.length - 1, k + 1)], c = P[k]; const l = (c[1] - p[1]) / (c[0] - p[0] || 1), r = (q[1] - c[1]) / (q[0] - c[0] || 1); return k === 0 ? r : k === P.length - 1 ? l : l * r <= 0 ? 0 : 2 * l * r / (l + r); }, u2 = u * u, u3 = u2 * u; return a[1] * (2 * u3 - 3 * u2 + 1) + h * m(i) * (u3 - 2 * u2 + u) + b[1] * (3 * u2 - 2 * u3) + h * m(i + 1) * (u3 - u2); };
 class Net { // grids of points that share vertices only where the surface is smooth

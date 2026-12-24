@@ -1,23 +1,23 @@
-import { T, U, M, init as mats, tex } from './mats.js?v=8';
-import { G, load, use, has, borrow, copy, frame, put, at, bend, lanesAt, limitAt, km, latlon, ground, clamp, lerp, smooth } from './geo.js?v=12';
-import * as Rings from './rings.js?v=10';
-import * as World from './world.js?v=18';
-import * as Sky from './sky.js?v=8';
-import * as Cars from './cars.js?v=17';
-import * as C63 from './c63.js?v=14';
-import * as Body from './c63body.js?v=16';
-import * as Hyper from './hyper.js?v=14';
-import * as Jet from './jet.js?v=10';
-import * as Fly from './fly.js?v=12';
-import * as Tr from './traffic.js?v=19';
-import * as RouteMap from './map.js?v=14';
-import * as Line from './line.js?v=5';
-import * as Skid from './skid.js?v=7';
-import * as Rockets from './rockets.js?v=24';
-import { ROADS, FORKS, OTHER, ref } from './roads.js?v=9';
-import * as Siren from './siren.js?v=2';
-import * as Pit from './pit.js?v=1';
-import { board } from './rest.js?v=1';
+import { T, U, M, init as mats, tex } from './mats.js?v=9';
+import { G, load, use, has, borrow, copy, frame, put, at, bend, lanesAt, limitAt, km, latlon, ground, clamp, lerp, smooth } from './geo.js?v=13';
+import * as Rings from './rings.js?v=11';
+import * as World from './world.js?v=19';
+import * as Sky from './sky.js?v=9';
+import * as Cars from './cars.js?v=18';
+import * as C63 from './c63.js?v=15';
+import * as Body from './c63body.js?v=17';
+import * as Hyper from './hyper.js?v=15';
+import * as Jet from './jet.js?v=11';
+import * as Fly from './fly.js?v=13';
+import * as Tr from './traffic.js?v=20';
+import * as RouteMap from './map.js?v=15';
+import * as Line from './line.js?v=6';
+import * as Skid from './skid.js?v=8';
+import * as Rockets from './rockets.js?v=25';
+import { ROADS, FORKS, OTHER, ref } from './roads.js?v=10';
+import * as Siren from './siren.js?v=3';
+import * as Pit from './pit.js?v=2';
+import { board } from './rest.js?v=2';
 import * as Snd from './audio.js?v=10';
 const $ = id => document.getElementById(id), KMH = 3.6, touch = matchMedia('(pointer:coarse)').matches, TEST = new URLSearchParams(location.search);
 export const MODELS = [ // from the weakest to the strongest
@@ -129,14 +129,15 @@ function fly(dt) { // one step in the air, or the check for lift-off on the road
 }
 const townFine = o => o <= 10 ? 30 : o <= 15 ? 50 : o <= 20 ? 70 : o <= 25 ? 115 : o <= 30 ? 180 : o <= 40 ? 260 : o <= 50 ? 400 : o <= 60 ? 560 : o <= 70 ? 700 : 800, fineBE = o => 58 + Math.max(0, o - 10) * (limitAt(P.s).v <= 50 ? 12 : 7), fine = o => road().land === 'be' ? fineBE(o) : G.rural && limitAt(P.s).v <= 50 ? townFine(o) : o <= 10 ? 20 : o <= 15 ? 40 : o <= 20 ? 60 : o <= 25 ? 100 : o <= 30 ? 150 : o <= 40 ? 200 : o <= 50 ? 320 : o <= 60 ? 480 : o <= 70 ? 600 : 700; // German fines, and the Belgian ones of July 2026
 function rules(ev) {
-  if (P.pit) { run.last = P.s; if (fork) forkEnd(); return; } if (!G.rural && !P.air && !model.fly && G.areas) { const e = Pit.near(P.s, 0); if (e && P.d > at(G.thw, P.s) + 0.4 && Math.abs(P.d - Pit.line(e, P.s)) < 3.4) return pull(e); }
+  const over = P.pit || stopover(); P.turn = over && over.left ? P.s > over.s - 70 && P.s < over.s + 24 ? over.s + 22 : P.pit && P.s > over.end - 52 ? over.end - 4 : 0 : 0; // oncoming cars let us turn left
+  if (P.pit) { run.last = P.s; if (fork) forkEnd(); return; } if (!G.rural && !P.air && !model.fly && G.areas && !chosen()) { const e = Pit.near(P.s, 0); if (e && P.d > at(G.thw, P.s) + 0.4 && Math.abs(P.d - Pit.line(e, P.s)) < 3.4) return pull(e); }
   const l = limitAt(P.s); for (const t of G.traps) if (run.last < t.s && P.s >= t.s) { const e = Math.floor(P.v * KMH - Math.max(3, P.v * KMH * 0.03)) - t.v; if (e > 0 && !rush() && !model.fly) { run.fines += fine(e); $('flash').className = 'on'; setTimeout(() => { $('flash').className = ''; }, 90); Snd.tone(2000, 0.05, 'square', 0.1); say(`Speed camera: ${e} km/h too fast, ${fine(e)} € fine`, 'bad', 4500); } } run.last = P.s;
   for (const e of ev) { if (e.t === 'flash') say('Someone wants to pass. Move to the right.', '', 2600); if (e.t === 'right' && run.t - run.right > 25 && P.v > 60 / KMH && Math.floor(P.d / G.LW) > 0) { run.right = run.t; run.fines += 100; say('You overtook on the right: 100 € fine', 'bad'); } }
   if (!G.rural && !model.fly && P.d > at(G.thw, P.s) + 0.3 && at(G.aux, P.s) > 2.6 && at(G.aux, P.s + 8 + P.v * 0.25) < 2.4) { const x = G.nose.find(n => n[1] === 'x' && Math.abs(n[0] - P.s) < 420), j = x && G.junc.find(q => Math.abs(q.s - x[0]) < 5); const f = j && forks().find(k => k.exit && Math.abs(k.s - j.s) < 900); if (f && turnoff && turnoff.on && fork && P.s < fork.s) { forkRun(); return; } if (f) return go(f, f.opts.find(o => o.go)); if (j) return finish(j); } forkRun(); if (state === 'drive' && !P.air && !fork && P.s > G.L - (G.rural ? 60 : 130)) finish(null);
 }
 // ---- the question at a fork: it never stops the game, and the first answer counts if nobody taps
-let fork = null, forkKey = ''; const forks = () => { const F = (FORKS[G.id] || []).map(f => ({ ...f, s: f.at < 0 ? G.L + f.at : f.at })); for (const e of G.areas || []) if (e.d && e.g !== undefined && !F.some(f => Math.abs(f.s - e.s) < 1900)) F.push(e.fork || (e.fork = { s: e.s + 4, exit: true, show: 1300, ask: `${/rast|tank|hof/i.test(e.n) ? '' : 'Services '}${e.n || 'Petrol station'} ahead`, opts: [{ t: `Stay on the ${ref(G.id, e.s)}`, sub: road().to || road().goal }, { t: 'Pull in', sub: 'Petrol station', pit: e }] })); return F; };
-function pull(e) { forkEnd(); P.pit = e; const t = G.fuel.find(q => q.d > 0 && q.s > e.s && q.s < e.end); say(`${e.n || 'Petrol station'}${t ? ', ' + board(t) : ''}`, '', 2600); }
+let fork = null, forkKey = ''; const forks = () => { const F = (FORKS[G.id] || []).map(f => ({ ...f, s: f.at < 0 ? G.L + f.at : f.at })); for (const e of G.areas || []) for (const f of F) if (e.d && e.g !== undefined && f.exit && Math.abs(f.s - e.s) < 200) f.opts = [...f.opts, { t: 'Pull in', sub: e.n || 'Petrol station', pit: e }]; for (const e of G.areas || []) if (e.d && e.g !== undefined && !F.some(f => Math.abs(f.s - e.s) < 1900)) F.push(e.fork || (e.fork = { s: e.s + 4, exit: true, show: G.rural ? 600 : 1300, ask: `${/rast|tank|hof|petrol/i.test(e.n) ? '' : 'Services '}${e.n || 'Petrol station'} ahead`, opts: [{ t: `Stay on the ${ref(G.id, e.s)}`, sub: road().to || road().goal }, { t: 'Pull in', sub: 'Petrol station', pit: e }] })); return F; };
+function pull(e) { forkEnd(); P.pit = e; const t = G.fuel.find(q => q.d * (e.left ? -1 : 1) > 0 && q.s > e.s && q.s < e.end); say(`${e.n || 'Petrol station'}${t && !(e.n || '').includes(board(t)) ? ', ' + board(t) : ''}`, '', 2600); }
 function forkEnd() { fork = null; forkKey = ''; $('fork').hidden = true; }
 function forkRun() {
   if (model.fly) return; // the jet stays on the autobahn
@@ -285,7 +286,7 @@ function ui() {
 async function boot() {
   document.body.classList.toggle('touch', touch); const cv = $('view'); try { renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch { show('fail'); return; }
   const gl = renderer.getContext(); ff = gl.frontFace.bind(gl); curFace = gl.CCW; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.shadowMap.autoUpdate = false; scene = new T.Scene(); cam = new T.PerspectiveCamera(60, 1, 0.3, 3000);
-  const img = u => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; Pre[u].then(b => { i.src = URL.createObjectURL(b); }, j); }); const [, far, tr] = await Promise.all([load('a8').then(() => use('a8')), img('data/far.jpg?v=1'), img('data/trees.webp?v=1'), document.fonts.load('700 20px Schild'), document.fonts.load('400 20px Schild')]);
+  const img = u => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; Pre[u].then(b => { i.src = URL.createObjectURL(b); }, j); }); const [, far, tr] = await Promise.all([load('a8').then(() => use('a8')), img('data/far.jpg?v=1'), img('data/trees.webp?v=2'), document.fonts.load('700 20px Schild'), document.fonts.load('400 20px Schild')]);
   World.onPhoto(RouteMap.picture); const ft = tex(far, { an: 4 }), tt = tex(tr, { an: 4 }); mats(ft, tt); Sky.init(scene, renderer); World.init(scene); if (opt.road !== 'a8') { try { await ride(opt.road); } catch { opt.road = 'a8'; opt.from = 60; } } const f0 = frame(opt.from || 60); World.rebase(f0.x, -f0.n); fleet = Cars.fleet(scene); glow = Cars.glows(scene); plainPit = Cars.cockpit(); pickCar(); rainInit(); Rockets.init(scene); Skid.init(scene); Line.init(scene); Sky.set(opt.look); for (const l of [Sky.sunLight()]) l.layers.enable(1); scene.traverse(o => { if (o.isLight) { o.layers.enable(1); o.layers.enable(2); } });
   setDpr(Math.min(devicePixelRatio || 1, touch ? 1.6 : 1.75)); ui(); menuFill(); P.s = opt.from || 60; await settle(P.s); P.d = (lanesAt(P.s) - 0.5) * G.LW; Tr.reset(P.s, opt.dens); show('menu'); requestAnimationFrame(t => { last = t; loop(t); });
   if (TEST.has('still')) { P.v = 30; window.__g = { look, blue: Siren.lit, Rockets, arm: v => { armed = v; }, P, run, G, opt, Tr, World, Sky, Fly, pickCar, tick, settle, begin, hop, ride, choose, fork: () => fork, state: () => state, cam, scene, renderer, inp, key, show, step, say, me: () => me, frame, limitAt }; }

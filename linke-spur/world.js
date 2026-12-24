@@ -1,11 +1,11 @@
 // Builds the landscape in 500 m pieces around the car, from the real route, terrain, forests and buildings.
-import { ROADS } from './roads.js?v=9';
-import { M, U, T, tex } from './mats.js?v=8';
-import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend, below, borrow, copy } from './geo.js?v=12';
-import * as Rings from './rings.js?v=10';
-import * as Rest from './rest.js?v=1';
-import * as Pit from './pit.js?v=1';
-import * as S from './signs.js?v=17';
+import { ROADS } from './roads.js?v=10';
+import { M, U, T, tex } from './mats.js?v=9';
+import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend, below, borrow, copy } from './geo.js?v=13';
+import * as Rings from './rings.js?v=11';
+import * as Rest from './rest.js?v=2';
+import * as Pit from './pit.js?v=2';
+import * as S from './signs.js?v=18';
 export const CH = 500; const V = { x: 0, y: 0, z: 0 };
 let scene, root, bank = 0, chunks = new Map(), queue = [], strips = {}, signs, farGroup; export const origin = { x: 0, z: 0 };
 const C = (r, g, b) => [r, g, b];
@@ -168,13 +168,13 @@ function trees(ch) {
   // plants turn towards the camera, so each one needs its half width free on every side: SIDE is how far the leaves below 3 m reach
   const near = []; for (let s = Math.max(2, s0 - (G.rural ? 700 : 0)); G.rural && s < Math.min(G.L - 2, s1 + 700); s += 5) { const f = frame(s); near.push(f.x, f.n, Math.max(at(G.wR, s), at(G.wL, s))); }
   const free = (s, d) => { if (!G.rural) return Math.max(d - at(G.wR, s), -d - at(G.wL, s)); const f = frame(s), x = f.x + f.ty * d, n = f.n - f.tx * d; let b = 99; for (let i = 0; i < near.length; i += 3) { const u = x - near[i], v = n - near[i + 1]; if (u > 60 || u < -60 || v > 60 || v < -60) continue; const q = Math.sqrt(u * u + v * v) - near[i + 2]; if (q < b) b = q; } return b; };
-  const SIDE = [0.25, 0.22, 0.31, 0.36, 0.26, 0.22, 0.47, 0.5];
+  const SIDE = [0.28, 0.24, 0.36, 0.12, 0.1, 0.45, 0.5, 0.5];
   const add = (s, d, sp, wd, ht, tone, med) => { if (!med) { const need = SIDE[sp] * wd + 0.3; let have = free(s, d); if (have < need) { d += Math.sign(d) * (need - have + 0.05); have = free(s, d); if (have < need) return; } } if (s < 1 || s > G.L - 1 || (G.rural && Math.abs(d) < 60 && bend(clamp(s, 6, G.L - 6)) * d > 0.7) || ch.busy.has(Math.floor(s / 5) * 1000 + Math.floor(d / 5))) return; const [x, y, z] = gw(s, d, -0.15); if (G.rings.length && Rings.inner(x, -z, sp === 7 ? 13 : 17)) return; plant(x, y, z, sp, wd, ht, tone); }; const plant = (x, y, z, sp, wd, ht, tone) => { for (const [a, b] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) { P.push(x - o.x, y, z - o.z); CC.push(a, b, wd, ht); TT.push(sp, tone); } I.push(k, k + 1, k + 2, k, k + 2, k + 3); k += 4; };
   const tree = (s, d, con, big = 1) => { const t = 0.72 + R() * 0.5; if (R() < con) { const h = (17 + R() * 13) * big; add(s, d, Math.floor(R() * 3), h * (0.95 + R() * 0.15), h, t); } else { const h = (11 + R() * 9) * big; add(s, d, 3 + Math.floor(R() * 3), h * (0.95 + R() * 0.25), h, t); } };
   const wR = at(G.wR, s0 + 250), wL = at(G.wL, s0 + 250), far = ch.q < 1 ? 0.6 : 1;
   for (let i = s0 / 10; i < s1 / 10; i++) for (let j = -46; j < 46; j++) { const c = cover(i * 10, j * 10 + 5); if (!c || c === 5 || (c > 4 && c < 9)) continue; const s = i * 10 + R() * 10, d = j * 10 + R() * 10, e = d > 0 ? d - wR : -d - wL; if (e < (G.rural ? 4 : 8)) { if (e > (G.rural ? 2.5 : 5.5) && c !== 4) add(s, d, 6, 5 + R() * 3, 2.5 + R() * 2, 0.8 + R() * 0.3); continue; } const p = c === 4 ? 0.35 : c === 9 ? 0.75 : e < 60 ? 1.15 : e < 180 ? 0.62 : 0.34; if (R() > p * far) continue;
     if (c === 4) { add(s, d, 6, 5 + R() * 4, 3 + R() * 2.5, 0.8 + R() * 0.3); continue; } const con = c === 1 ? 0.95 : c === 2 ? 0.06 : c === 9 ? 0.15 : 0.62; tree(s, d, con, c === 9 ? 0.75 : e > 180 ? 1.12 : 1); if (e < 24 && R() < 0.7) add(s + 3, d > 0 ? d - 4 : d + 4, 6, 5 + R() * 3, 2.6 + R() * 2, 0.75 + R() * 0.3); }
-  for (let i = 0; i < G.ts.length; i++) if (G.ts[i] >= s0 && G.ts[i] < s1) { const d = G.td[i] / 10; if (d > 0 ? d > wR + (G.rural ? 1.5 : 5) : d < -wL - (G.rural ? 1.5 : 5)) { const h = 8 + R() * 8; add(G.ts[i], d, 3 + Math.floor(R() * 3), h * 1.05, h, 0.8 + R() * 0.4); } }
+  for (let i = 0; i < G.ts.length; i++) if (G.ts[i] >= s0 && G.ts[i] < s1) { const d = G.td[i] / 10; if (d > 0 ? d > wR + (G.rural ? 1.5 : 5) : d < -wL - (G.rural ? 1.5 : 5)) { const h = 8 + R() * 8; add(G.ts[i], d, 3 + Math.floor(R() * 2), h * 1.05, h, 0.8 + R() * 0.4); } }
   for (const q of G.rings) if (q.a >= s0 && q.a < s1) for (let i = 0; i < 9; i++) { const a = i * 2.4, r = Math.sqrt(i) * 1.5; plant(q.c[0] + Math.cos(a) * r, q.z + 0.5, -(q.c[1] + Math.sin(a) * r), 6, 2.6 + R(), 1.3 + R() * 0.7, 0.8 + R() * 0.4); }
   // hedges, bushes and long grass by the road
   for (const sd of [1, -1]) { let run = 0; for (let s = s0; s < s1; s += 3.5) { if (onBridge(s) || inTunnel(s, 12)) continue; if (G.rural && (inTown(s) || cover(s, sd * 9) === 8)) { run = 0; continue; } const e0 = sd > 0 ? at(G.wR, s) : at(G.wL, s); for (let q = 0; q < 3; q++) add(s + R() * 3.5, sd * (e0 + 1.5 + R() * R() * 9), 7, 1.7 + R() * 1.3, 0.45 + R() * 0.55, 0.55 + R() * 0.35); if (run > 0) { run--; add(s, sd * (e0 + 9 + R() * 3.5), 6, 4 + R() * 3, 2.2 + R() * 2.2, 0.75 + R() * 0.4); if (R() < 0.16) tree(s, sd * (e0 + 12 + R() * 4), 0.12, 0.7); } else if (R() < (G.rural ? 0.012 : 0.025)) run = 8 + R() * 40; } }

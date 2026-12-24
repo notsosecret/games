@@ -3,6 +3,7 @@
 //   s  metres driven from Salzburg, d  metres to the right of its inner (left) lane edge.
 // World axes are three.js style: x east, y up, z south, in metres around 47.95 N 12.3 E.
 // On a country road d counts from the centre line, so oncoming traffic is at negative d.
+import { ROADS } from './roads.js?v=10';
 export const G = {}; const roads = {}, wait = {}, fars = {};
 export const use = id => { for (const k in G) delete G[k]; return Object.assign(G, roads[id]); }, has = id => !!roads[id], copy = id => ({ ...roads[id] });
 export const load = (id, tick) => wait[id] || (wait[id] = open(id, tick).catch(e => { delete wait[id]; throw e; }));
@@ -37,7 +38,7 @@ async function open(id, tick) {
   G.ts = sum(A.ts, 10); G.td = A.td;
   G.bld = { s: sum(A.bs, 10), d: A.bd, l: A.bl, w: A.bw, a: A.ba, h: A.bh, t: A.bt };
   G.rings = G.rings || []; G.rib = []; for (let i = 0, p = 0; i < A.rn.length; i++) { const c = A.rn[i]; G.rib.push({ w: A.rw[i] / 10, k: A.rk[i], s: Float32Array.from(A.rs.subarray(p, p + c), v => v / 10), d: Float32Array.from(A.rd.subarray(p, p + c), v => v / 10) }); p += c; }
-  if (more0) beside(G, more0);
+  if (more0) beside(G, more0); if (ROADS[id] && ROADS[id].fuel) forecourt(G, ROADS[id].fuel);
   if (hills) G.far = hills; else if (G.farWin) { // the hills far away are shared, except for a window around this road
     const [a, b, w, q] = G.farWin, B = roads.a8.far, h = B.z.slice(); for (let j = 0, i = 0; j < q; j++) { let v = 0; for (let k = 0; k < w; k++, i++) h[(b + j) * B.w + a + k] = (v += A.far[i]) / 4; } G.far = { ...B, z: h };
   } else { const F = G.far, h = new Float32Array(F.w * F.h); for (let j = 0, i = 0; j < F.h; j++) { let v = 0; for (let k = 0; k < F.w; k++, i++) h[i] = (v += A.far[i]) / 4; } F.z = h; Object.assign(F, { id: 'a8', url: 'data/far.jpg?v=1', sky: 'data/sky/', pw: 3001, ph: 2001, po: 0.5 }); }
@@ -82,6 +83,16 @@ function beside(G, J) {
   G.open = new Set(); for (const r of G.rib) if (r.k > 5) for (let i = 0; i < r.s.length; i++) { const sd = r.d[i] > 0 ? 1 : -1, W = sd > 0 ? G.wR : G.wL, u = Math.min(G.m - 1, Math.round(r.s[i] / G.DM)), gap = sd * r.d[i] - W[u] - r.w / 2; if (gap > -r.w - 1 && gap < 1.4) for (const q of [-1, 0, 1]) G.open.add(sd * (Math.round(r.s[i] / 10) + q)); } // no crash barrier here
   G.bare = new Set(); for (const e of J.areas) if (e.d) for (let i = 0; i < B.s.length && B.s[i] < e.end; i++) { const u = (B.s[i] - e.s) / 5, k = Math.floor(u); if (k >= 0 && k < e.d.length && Math.abs(B.d[i] / 10 - e.d[k]) < Math.min(B.l[i], B.w[i]) / 20 + 3.2) G.bare.add(i); } // nothing stands on it
   for (const t of G.fuel) { const [l] = t.z || [22];  for (let i = 0; i < B.s.length; i++) { if (B.s[i] < t.s - 45) continue; if (B.s[i] > t.s + 45) break; const e = Math.hypot(B.s[i] - t.s, B.d[i] / 10 - t.d); if (e < (t.z ? 5 : 9) + (B.l[i] < l * 13 ? 4 : 0)) G.bare.add(i); else if (e < 42 && B.l[i] / 10 < 60) t.shop = true; } } // our canopy instead of a house, and the real shop where the map has one
+}
+// Petrol stations on a country road: the way in leaves our lane 30 m before the pumps and is back 30 m after them. On the left it crosses the other lane.
+function forecourt(G, list) {
+  G.fuel = []; G.lots = []; G.areas = []; G.bare = new Set(); G.open = new Set(); const B = G.bld;
+  for (const [x, n, name] of list) {
+    let i = 0, b = 1e9; for (let k = 1; k < G.n - 1; k++) { const e = Math.hypot(G.px[k] - x, G.py[k] - n); if (e < b) { b = e; i = k; } } const tx = G.px[i + 1] - G.px[i - 1], ty = G.py[i + 1] - G.py[i - 1], l = Math.hypot(tx, ty), dx = x - G.px[i], dn = n - G.py[i], s = i * 5 + (dx * tx + dn * ty) / l, d = (dx * ty - dn * tx) / l, sd = Math.sign(d), in0 = d - sd * 2.6, own = 1.6, a = s - 38, D = [];
+    for (let u = 0; u <= 76; u += 5) D.push(lerp(own, in0, smooth(0, 33, Math.min(u, 76 - u)))); const e = { x: a, e: s + 38, n: name, g: G.fuel.length, s: a, end: a + (D.length - 1) * 5, d: Float32Array.from(D), left: sd < 0 }; G.areas.push(e); G.fuel.push({ s, d, a: 0, n: name, z: [14, 11], shop: true });
+    const r = { w: 5.6, k: 8, s: Float32Array.from(D, (v, k) => a + k * 5), d: e.d, id: G.rib.length }; G.rib.push(r); e.rib = r; for (let q = -5; q <= 5; q++) G.open.add(sd * (Math.round(s / 10) + q));
+    for (let k = 0; k < B.s.length; k++) { const ds = B.s[k] - s, dd = B.d[k] / 10; if (Math.abs(ds) > 45) continue; const u = clamp((B.s[k] - a) / 5, 0, D.length - 1), way = lerp(D[Math.floor(u)], D[Math.min(D.length - 1, Math.floor(u) + 1)], u % 1); if (Math.hypot(ds, dd - d) < 7.5 || (Math.sign(dd) === sd && Math.abs(dd - way) < Math.min(B.l[k], B.w[k]) / 20 + 3)) G.bare.add(k); }
+  }
 }
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const lerp = (a, b, t) => a + (b - a) * t;
