@@ -66,3 +66,8 @@ dl div{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1p
 body:has(#fork:not([hidden])) #note{top:calc(290px + var(--t))}body:has(#fork-o.n3):has(#fork:not([hidden])) #note{top:calc(368px + var(--t))}
 @media (max-height:460px) and (min-aspect-ratio:1/1){body:has(#fork:not([hidden])) #note{visibility:hidden}}
 #b-sound .off,#b-sound.mute .on{display:none}#b-sound.mute .off{display:block}@media (max-width:359px) and (max-aspect-ratio:1/1){#mirror{display:none}}
+.alt-m{display:none;line-height:1.05}.alt-m b{display:block;font-size:22px;white-space:nowrap}.alt-m span{font-size:14px}#b-land{display:none}
+.jet #b-land{display:grid}.jet #b-siren,.jet #b-rocket,.jet #mirror,.jet #h-limit{display:none}.jet .alt-m{display:block}.jet .dash{padding-left:14px;gap:16px}.jet .spd b{min-width:2.3em}
+.jet #pad{height:150px}.jet.tilt #pad{visibility:visible}.jet #pad:before,.jet #pad:after{content:"";position:absolute;left:50%;margin-left:-10px;border:10px solid transparent;opacity:.75}.jet #pad:before{top:0;border-bottom-color:currentColor}.jet #pad:after{bottom:0;border-top-color:currentColor}
+.jet #note{left:54%}@media (max-aspect-ratio:1/1){.jet #note{left:50%}}
+@media (max-aspect-ratio:1/1){.jet .cr{bottom:calc(192px + var(--b))}}

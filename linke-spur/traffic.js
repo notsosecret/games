@@ -1,9 +1,10 @@
 // Everyone else on the road. They follow the car in front (intelligent driver model), overtake on the left and move back right.
 import { G, frame, at, put, bend, lanesAt, limitAt, clamp, lerp, rng } from './geo.js?v=4';
 import { ringAt } from './rings.js?v=1';
-import { SIZE } from './cars.js?v=7';
+import { SIZE } from './cars.js?v=8';
 const KINDS = ['sedan', 'estate', 'hatch', 'suv', 'coupe', 'van', 'truck', 'coach'], COL = [[0.55, 0.56, 0.57], [0.5, 0.51, 0.53], [0.016, 0.017, 0.02], [0.02, 0.02, 0.024], [0.62, 0.62, 0.6], [0.1, 0.105, 0.115], [0.12, 0.13, 0.14], [0.02, 0.05, 0.14], [0.03, 0.09, 0.24], [0.28, 0.014, 0.018], [0.05, 0.085, 0.07], [0.2, 0.17, 0.13]], TARP = [[0.55, 0.55, 0.53], [0.03, 0.1, 0.3], [0.4, 0.03, 0.03], [0.05, 0.2, 0.1], [0.5, 0.3, 0.03], [0.1, 0.11, 0.13]];
-export const cars = []; let R = Math.random, density = 1, id = 0;
+export const cars = [], rule = { clear: false }; // clear: nobody else on our carriageway, for the jet
+ let R = Math.random, density = 1, id = 0;
 const pickKind = slow => { const r = R(); return slow ? (r < 0.86 ? 'truck' : r < 0.93 ? 'coach' : 'van') : r < 0.24 ? 'sedan' : r < 0.52 ? 'estate' : r < 0.71 ? 'hatch' : r < 0.9 ? 'suv' : r < 0.94 ? 'coupe' : 'van'; };
 function make(s, dir, lane, n) {
   const slow = G.rural ? R() < 0.12 : lane === n - 1 && R() < 0.5, k = pickKind(slow), z = SIZE[k], big = k === 'truck' || k === 'coach', v0 = (k === 'truck' ? 83 + R() * 6 : k === 'coach' ? 98 + R() * 4 : 112 + R() * 34 + (R() < 0.18 ? 30 + R() * 45 : 0)) / 3.6 * (G.rural ? 0.82 : 1);
@@ -12,7 +13,7 @@ function make(s, dir, lane, n) {
 const centre = (dir, lane, s) => dir > 0 ? (lane + 0.5) * G.LW : -at(G.med, s) - (lane + 0.5) * G.LW;
 const oppLanes = s => G.rural ? at(G.olw, s) > 2.6 || ringAt(s, 12) ? 1 : 0 : Math.max(2, Math.round(at(G.olw, s) / G.LW));
 export function reset(s, dens, seed) { cars.length = 0; density = dens; R = seed ? rng(seed) : Math.random; const n = (G.rural ? 7 : 26) * dens; for (let i = 0; i < n; i++) spawn(s, s - 700 + R() * 2100, 1, 130); for (let i = 0; i < n; i++) spawn(s, s - 500 + R() * 2100, -1, G.rural ? 90 : 0); }
-function spawn(ps, s, dir, clear) { if (s < 80 || s > G.L - 80 || Math.abs(s - ps) < clear) return; const n = dir > 0 ? lanesAt(s) : oppLanes(s); if (!n) return; const lane = Math.min(n - 1, R() < 0.55 ? n - 1 : Math.floor(R() * n)); for (const c of cars) if (c.dir === dir && c.lane === lane && Math.abs(c.s - s) < 45 + c.l) return; const c = make(s, dir, lane, n); if (dir > 0 || G.rural) { const l = limitAt(s).v; if (l) c.v = Math.min(c.v, l / 3.6); } c.d = centre(dir, lane, s); cars.push(c); }
+function spawn(ps, s, dir, clear) { if (s < 80 || s > G.L - 80 || Math.abs(s - ps) < clear || (rule.clear && dir > 0)) return; const n = dir > 0 ? lanesAt(s) : oppLanes(s); if (!n) return; const lane = Math.min(n - 1, R() < 0.55 ? n - 1 : Math.floor(R() * n)); for (const c of cars) if (c.dir === dir && c.lane === lane && Math.abs(c.s - s) < 45 + c.l) return; const c = make(s, dir, lane, n); if (dir > 0 || G.rural) { const l = limitAt(s).v; if (l) c.v = Math.min(c.v, l / 3.6); } c.d = centre(dir, lane, s); cars.push(c); }
 // P: the player, {s, d, v, l, w}. With P.siren on, everyone ahead clears the player's lane and stays out of it; P.want is the speed to clear it for.
 export function update(dt, P) {
   const ev = [], own = { s: P.s, v: P.v, l: P.l, me: true }, a0 = clamp(Math.floor((P.d - P.w * 0.42) / G.LW), 0, 9), a1 = clamp(Math.floor((P.d + P.w * 0.42) / G.LW), 0, 9), right = cars.filter(c => c.dir > 0).sort((a, b) => a.s - b.s), lanes = [];

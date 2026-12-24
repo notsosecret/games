@@ -66,11 +66,11 @@ vec3 verge=mix(vec3(.075,.105,.028),vec3(.15,.15,.062),b.b*.9+a.g*.25-.15);
 vec3 c=mix(verge,sat,smoothstep(7.,26.,e));c*=det;c=mix(c,vec3(.17,.16,.14)*(.7+.6*a.r),(1.-smoothstep(.15,.9,e+(a.g-.5)*.9))*.85);
 diffuseColor.rgb=mix(c,vec3(.012,.05,.06)+.02*a.g,wt);diffuseColor.rgb*=1.-.2*uWet;`,
     glow: 'if(wt>.0){vec3 V=normalize(vViewPosition);float fr=pow(1.-max(0.,abs(dot(V,normal))),4.);outgoingLight+=wt*fr*uHazeC*.75;}' }); m.uL = u; return m; });
-  M.far = patch(new T.MeshLambertMaterial({ map: far }), { key: 'far', uniforms: un,
-    vert: v => v.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', `#include <begin_vertex>
-vP=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;float dd=dot(vP.xz,vP.xz);transformed.y-=dd/14600000.;`).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n'),
-    head: 'uniform sampler2D uN;varying vec3 vP;',
-    color: `diffuseColor.rgb*=1.5;{float g=clamp((diffuseColor.g-max(diffuseColor.r,diffuseColor.b))*14.+.3,0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.96,1.1,.74),g*.7);}` });
+  M.farMade = map => patch(new T.MeshLambertMaterial({ map }), { key: 'far', uniforms: un,
+    vert: v => v.replace('#include <common>', '#include <common>\nvarying vec3 vP;varying vec2 vW;').replace('#include <begin_vertex>', `#include <begin_vertex>
+vW=position.xz/9000.;vP=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;float dd=dot(vP.xz,vP.xz);transformed.y-=dd/14600000.;`).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n'),
+    head: 'uniform sampler2D uN;varying vec3 vP;varying vec2 vW;',
+    color: `diffuseColor.rgb*=1.5;{float q=length(vP);float a=1.-smoothstep(400.,2600.,q),b=1.-smoothstep(2500.,9000.,q);if(b>0.)diffuseColor.rgb*=1.+(texture2D(uN,vW*310.).r-.5)*1.1*a+(texture2D(uN,vW*47.).g-.5)*.55*a+(texture2D(uN,vW*13.).g-.5)*.3*b;}{float g=clamp((diffuseColor.g-max(diffuseColor.r,diffuseColor.b))*14.+.3,0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.96,1.1,.74),g*.7);}` }); M.far = M.farMade(far);
   M.tree = patch(new T.MeshLambertMaterial({ map: treeTex, alphaTest: 0.42, side: T.DoubleSide }), { key: 'tree',
     vert: v => v.replace('#include <common>', '#include <common>\nattribute vec4 aC;attribute vec2 aT;varying float vT;varying float vTop;varying vec3 vTint;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nfloat sp=aT.x;vMapUv=vec2((mod(sp,4.)+.004+(aC.x+.5)*.992)*.25,1.-(floor(sp/4.)+.996-aC.y*.992)*.5);vT=aT.y;vTop=aC.y;vTint=sp<2.5?vec3(1.12,1.08,.95):sp>6.5?vec3(.62,.68,.5):vec3(.86,.8,.72);')

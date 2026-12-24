@@ -1,8 +1,8 @@
 // Builds the landscape in 500 m pieces around the car, from the real route, terrain, forests and buildings.
-import { M, U, T, tex } from './mats.js?v=3';
+import { M, U, T, tex } from './mats.js?v=4';
 import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend } from './geo.js?v=4';
 import * as Rings from './rings.js?v=1';
-import * as S from './signs.js?v=5';
+import * as S from './signs.js?v=6';
 export const CH = 500; const V = { x: 0, y: 0, z: 0 };
 let scene, chunks = new Map(), queue = [], strips = {}, signs, farGroup; export const origin = { x: 0, z: 0 };
 const C = (r, g, b) => [r, g, b];
@@ -34,7 +34,7 @@ function land(ch) {
     } P.push(row);
   }
   const off = a > 0 ? 1 : 0;
-  for (let i = 0; i <= b - a; i++) { const r = P[i + off], q = P[i + off + 1] || r, p = P[i + off - 1] || r; for (let c = 0; c < cols; c++) { const A = q[c], Z = p[c], R = r[Math.min(cols - 1, c + 1)], Q = r[Math.max(0, c - 1)], x1 = A[0] - Z[0], y1 = A[1] - Z[1], z1 = A[2] - Z[2], x2 = R[0] - Q[0], y2 = c < 2 || c > cols - 3 ? 0 : R[1] - Q[1], z2 = R[2] - Q[2]; let nx = y2 * z1 - z2 * y1, ny = z2 * x1 - x2 * z1, nz = x2 * y1 - y2 * x1; const l = Math.hypot(nx, ny, nz) || 1, sg = ny < 0 ? -1 : 1; const t = r[c]; B.v(t[0], t[1], t[2], nx / l * sg, ny / l * sg, nz / l * sg, null, [t[3], t[4], t[5], t[6]]); } }
+  for (let i = 0; i <= b - a; i++) { const r = P[i + off], q = P[i + off + 1] || r, p = P[i + off - 1] || r; for (let c = 0; c < cols; c++) { const A = q[c], Z = p[c], R = r[Math.min(cols - 1, c + 1)], Q = r[Math.max(0, c - 1)], x1 = A[0] - Z[0], y1 = A[1] - Z[1], z1 = A[2] - Z[2], x2 = R[0] - Q[0], y2 = c < 2 || c > cols - 3 ? 0 : R[1] - Q[1], z2 = R[2] - Q[2]; let nx = y2 * z1 - z2 * y1, ny = z2 * x1 - x2 * z1, nz = x2 * y1 - y2 * x1; const l = Math.hypot(nx, ny, nz) || 1, sg = ny < 0 ? -1 : 1; const t = r[c], sk = c === 0 || c === cols - 1; B.v(t[0], t[1], t[2], sk ? 0 : nx / l * sg, sk ? 1 : ny / l * sg, sk ? 0 : nz / l * sg, null, [t[3], t[4], t[5], t[6]]); } }
   for (let i = 0; i < b - a; i++) for (let c = 0; c < cols - 1; c++) { const q = i * cols + c; B.i.push(q, q + 1, q + cols, q + 1, q + cols + 1, q + cols); }
   const m = B.mesh(M.land[k], false, true); needStrip(k); return m;
 }
@@ -147,7 +147,7 @@ function furniture(ch) { // posts, signs, pylons
 // ---- radar traps (made up; the places are not real)
 export function traps() { const R = [], L = G.lim; if (G.rural) { L.forEach((l, i) => { const e = i + 1 < L.length ? L[i + 1].s : G.L; if (e - l.s > 450 && rng(i + 11)() < 0.45) R.push({ s: Math.round(l.s + (e - l.s) * 0.6), v: l.v }); }); return R; } L.forEach((l, i) => { const e = i + 1 < L.length ? L[i + 1].s : G.L; if (l.v && l.s > 11000 && e - l.s > 900 && rng(i + 3)() < 0.6) R.push({ s: Math.round(l.s + (e - l.s) * 0.62), v: l.v }); }); return R; }
 function trapBox(ch) { const B = new Buf(ch.o); let n = 0; for (const t of G.traps) if (t.s >= ch.s0 && t.s < ch.s1) { const v = w(t.s, at(G.wR, t.s) + 2.2); B.box(v[0], v[1], v[2], 0.6, 2.1, 0.6, 0, C(0.3, 0.32, 0.33)); B.box(v[0], v[1] + 1.3, v[2], 0.62, 0.45, 0.62, 0, C(0.03, 0.03, 0.04)); n++; } return n ? B.mesh(M.flat, true) : null; }
-const STEPS = [ch => land(ch), ch => road(ch), ch => rails(ch), ch => overBridges(ch), ch => buildings(ch), ch => sideRoads(ch), ch => circles(ch), ch => furniture(ch), ch => trees(ch), ch => trapBox(ch)];
+const STEPS = [ch => land(ch), ch => road(ch), ch => overBridges(ch), ch => buildings(ch), ch => sideRoads(ch), ch => circles(ch), ch => rails(ch), ch => furniture(ch), ch => trees(ch), ch => trapBox(ch)], BARE = 6; // pieces seen only from the air, far away, stop after BARE steps
 export function init(sc) { scene = sc; reload(); }
 export function reload() { // after geo.use(): forget the old road and lay out the new one
   clear(); for (const k in strips) { const t = M.land[k].uL.value; if (t && t !== blankT) t.dispose(); M.land[k].uL.value = null; } strips = {}; if (farGroup) { scene.remove(farGroup); farGroup.traverse(m => { if (m.geometry) m.geometry.dispose(); }); } signs = S.plan(); G.traps = traps(); far();
@@ -161,12 +161,18 @@ function far() { // the Alps and everything else beyond the corridor, 200 m grid
 function farUpdate(x, z) { let made = 0; for (const t of G.tiles) { const d = Math.hypot(t.cx - x, t.cz - z), k = d < 14000 ? 0 : d < 32000 ? 1 : d < 85000 ? 2 : 3; t.lod.forEach((m, i) => { if (m) m.visible = i === k; }); if (k < 3 && !t.lod[k]) { if (made++ > 3 && t.lod.some(Boolean)) { t.lod.find(Boolean).visible = true; continue; } t.lod[k] = t.make([1, 3, 9][k]); t.lod[k].visible = true; t.lod[k].position.set(t.lod[k].userData.x - origin.x, 0, t.lod[k].userData.z - origin.z); } if (d > 20000 && t.lod[0]) { farGroup.remove(t.lod[0]); t.lod[0].geometry.dispose(); t.lod[0] = null; } } }
 function open(i, q) { const s0 = i * CH, s1 = Math.min(G.L, s0 + CH), f = frame(s0), g = new T.Group(), ch = { i, s0, s1, q, o: { x: Math.round(f.x), z: Math.round(-f.n) }, g, step: 0, busy: new Set(), free: [] }; g.position.set(ch.o.x - origin.x, 0, ch.o.z - origin.z); scene.add(g); chunks.set(i, ch); queue.push(ch); }
 export const prof = {};
-function work(ch) { const t0 = performance.now(), k = ch.step, r = STEPS[ch.step++](ch); (prof[k] = prof[k] || []).push(performance.now() - t0); for (const m of Array.isArray(r) ? r : [r]) if (m) ch.g.add(m); if (ch.step >= STEPS.length) { queue.splice(queue.indexOf(ch), 1); ch.busy = null; ch.g.traverse(m => { m.matrixAutoUpdate = true; }); } }
+function work(ch) { const t0 = performance.now(), k = ch.step, r = STEPS[ch.step++](ch); (prof[k] = prof[k] || []).push(performance.now() - t0); for (const m of Array.isArray(r) ? r : [r]) if (m) ch.g.add(m); if (ch.step >= STEPS.length) { queue.splice(queue.indexOf(ch), 1); ch.busy = null; ch.g.traverse(m => { m.matrixAutoUpdate = true; }); } else if (ch.bare && ch.step >= BARE) queue.splice(queue.indexOf(ch), 1); }
 function shut(ch) { scene.remove(ch.g); ch.g.traverse(m => { if (m.geometry) m.geometry.dispose(); }); for (const q of ch.free) { q.userData.tex.dispose(); q.material.dispose(); } chunks.delete(ch.i); const k = queue.indexOf(ch); if (k >= 0) queue.splice(k, 1); }
 export function rebase(x, z) { origin.x = Math.round(x); origin.z = Math.round(z); for (const c of chunks.values()) c.g.position.set(c.o.x - origin.x, 0, c.o.z - origin.z); for (const m of farGroup.children) m.position.set(m.userData.x - origin.x, 0, m.userData.z - origin.z); }
-export function update(s, budget = 5, view = 5) { // keep the pieces around s loaded, spending about `budget` ms
-  const c = Math.floor(s / CH), a = Math.max(0, c - 2), b = Math.min(Math.floor((G.L - 1) / CH), c + view); for (let i = a; i <= b; i++) if (!chunks.has(i)) open(i, 1); for (const ch of [...chunks.values()]) if (ch.i < a - 1 || ch.i > b + 1) shut(ch);
-  if (queue.length) { queue.sort((p, q) => Math.abs(p.i - c - 0.3) - Math.abs(q.i - c - 0.3)); const t = performance.now(); do work(queue[0]); while (queue.length && performance.now() - t < budget); } const f = frame(s); farUpdate(f.x, -f.n); return queue.length;
+export function update(s, budget = 5, view = 5, air = null) { // keep the pieces around s loaded, spending about `budget` ms. air: { x, n, view, back }, seen from up there
+  const c = Math.floor(s / CH), a = Math.max(0, c - (air ? air.back : 2)), b = Math.min(Math.floor((G.L - 1) / CH), c + (air ? air.view : view)), close = i => !air || (i >= c - 2 && i <= c + air.near); for (let i = a; i <= b; i++) { const ch = chunks.get(i); if (!ch) { open(i, 1); chunks.get(i).bare = !close(i); } else if (ch.bare && close(i)) { ch.bare = false; if (!queue.includes(ch)) queue.push(ch); } } for (const ch of [...chunks.values()]) if (ch.i < a - 1 || ch.i > b + 1) shut(ch);
+  if (queue.length) { queue.sort((p, q) => (Math.abs(p.i - c - 0.3) + (p.step >= BARE ? 3 : 0)) - (Math.abs(q.i - c - 0.3) + (q.step >= BARE ? 3 : 0))); const t = performance.now(); do work(queue[0]); while (queue.length && performance.now() - t < budget); } const f = frame(s); if (air) { farUpdate(air.x, -air.n); sharpen(air.x, -air.n); } else farUpdate(f.x, -f.n); return queue.length;
+}
+// From the air the shared 60 m satellite picture is too coarse, so nearby tiles get their own at 12 m, a few at a time.
+let pics = {}, busyPics = 0; const missing = new Set();
+function sharpen(x, z) { const F = G.far, W = 45 * F.step; let n = 0; const near = G.tiles.filter(t => Math.abs(t.cx - x) < 19000 && Math.abs(t.cz - z) < 19000).sort((a, b) => Math.hypot(a.cx - x, a.cz - z) - Math.hypot(b.cx - x, b.cz - z));
+  for (const t of near) { const k = `${t.i / 45}_${t.j / 45}`; if (n++ > 11) break; if (pics[k]) { pics[k].t = performance.now(); if (pics[k].m) for (const m of t.lod) if (m && m.material !== pics[k].m) m.material = pics[k].m; continue; } if (missing.has(k) || busyPics > 1) continue; busyPics++; const p = pics[k] = { t: performance.now() }, im = new Image(); im.onload = () => { busyPics--; if (pics[k] !== p) return; const q = tex(im, { an: 8 }); const ex = W / F.img / 3001, ey = W / F.img / 2001; q.repeat.set(1 / ex, 1 / ey); q.offset.set(-(t.i * F.step / F.img + 0.5) / 3001 / ex, -(1 - ((t.j + 45) * F.step / F.img + 0.5) / 2001) / ey); q.updateMatrix(); p.m = M.farMade(q); }; im.onerror = () => { busyPics--; delete pics[k]; missing.add(k); }; im.src = `data/sky/${k}.jpg?v=1`; }
+  const all = Object.entries(pics); if (all.length > 16) { all.sort((a, b) => a[1].t - b[1].t); const [k, p] = all[0]; if (p.m) { for (const t of G.tiles) for (const m of t.lod) if (m && m.material === p.m) m.material = M.far; p.m.map.dispose(); p.m.dispose(); delete pics[k]; } }
 }
 export function clear() { for (const c of [...chunks.values()]) shut(c); }
 export const stats = () => ({ chunks: chunks.size, queue: queue.length });
