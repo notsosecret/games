@@ -1,11 +1,15 @@
-// The real road, unpacked from data/route.bin. Everything is measured along the westbound carriageway:
+// The real roads, unpacked from data/route.bin (the autobahn) and data/<id>/route.bin (country roads).
+// G is the road being driven; use(id) swaps it. On the autobahn everything is measured along the westbound carriageway:
 //   s  metres driven from Salzburg, d  metres to the right of its inner (left) lane edge.
 // World axes are three.js style: x east, y up, z south, in metres around 47.95 N 12.3 E.
-export const G = {};
+// On a country road d counts from the centre line, so oncoming traffic is at negative d.
+export const G = {}; const roads = {}, wait = {};
+export const use = id => { for (const k in G) delete G[k]; return Object.assign(G, roads[id]); }, has = id => !!roads[id];
+export const load = (id, tick) => wait[id] || (wait[id] = open(id, tick).catch(e => { delete wait[id]; throw e; }));
 const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 const crd = (a, b, c, d, t) => 0.5 * (c - a + 2 * (2 * a - 5 * b + 4 * c - d) * t + 3 * (3 * b - a - 3 * c + d) * t * t);
-export async function load(tick) {
-  const file = await Pre['data/route.bin?v=1'];
+async function open(id, tick) {
+  const G = { id, dir: id === 'a8' ? 'data/' : `data/${id}/`, DM: 20, LW: 3.75 }, file = id === 'a8' ? await Pre['data/route.bin?v=2'] : await fetch(`data/${id}/route.bin?v=1`).then(r => { if (!r.ok) throw new Error('road not found'); return r.blob(); });
   const raw = new Uint8Array(await new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); tick && tick(0.5);
   const n = raw[0] | raw[1] << 8 | raw[2] << 16 | raw[3] << 24; Object.assign(G, JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + n))));
   let o = 4 + n; const A = {};
@@ -24,15 +28,17 @@ export async function load(tick) {
   G.ts = sum(A.ts, 10); G.td = A.td;
   G.bld = { s: sum(A.bs, 10), d: A.bd, l: A.bl, w: A.bw, a: A.ba, h: A.bh, t: A.bt };
   G.rib = []; for (let i = 0, p = 0; i < A.rn.length; i++) { const c = A.rn[i]; G.rib.push({ w: A.rw[i] / 10, k: A.rk[i], s: Float32Array.from(A.rs.subarray(p, p + c), v => v / 10), d: Float32Array.from(A.rd.subarray(p, p + c), v => v / 10) }); p += c; }
-  const F = G.far, h = new Float32Array(F.w * F.h); for (let j = 0, i = 0; j < F.h; j++) { let v = 0; for (let k = 0; k < F.w; k++, i++) h[i] = (v += A.far[i]) / 4; } F.z = h;
+  if (G.farWin) { // the hills far away are shared, except for a window around this road
+    const [a, b, w, q] = G.farWin, B = roads.a8.far, h = B.z.slice(); for (let j = 0, i = 0; j < q; j++) { let v = 0; for (let k = 0; k < w; k++, i++) h[(b + j) * B.w + a + k] = (v += A.far[i]) / 4; } G.far = { ...B, z: h };
+  } else { const F = G.far, h = new Float32Array(F.w * F.h); for (let j = 0, i = 0; j < F.h; j++) { let v = 0; for (let k = 0; k < F.w; k++, i++) h[i] = (v += A.far[i]) / 4; } F.z = h; }
   // Limits: join the short leftovers between two signs, and give the electronic signs a value.
   const lim = []; G.limit.forEach(([s, v], i) => {
     const end = i + 1 < G.limit.length ? G.limit[i + 1][0] : G.L; if (end - s < 450 && lim.length) return; const led = v === -2;
     if (led) v = [0, 120, 120, 100][Math.floor(s / 1700) % 4]; const p = lim[lim.length - 1]; if (!p || p.v !== v || (led && !p.led)) lim.push({ s, v, led });
   });
   const more = []; lim.forEach((l, i) => { const end = i + 1 < lim.length ? lim[i + 1].s : G.L; more.push(l); if (l.led) for (let s = l.s + 2600; s < end - 900; s += 2600) more.push({ s, v: [0, 120, 100, 120, 0][Math.floor(s / 2600) % 5], led: true }); });
-  const km = []; for (const [s, k] of G.km) { const p = km[km.length - 1]; if (!p || (s - p[0] > 300 && Math.abs(p[1] - k - (s - p[0]) / 1000) < 0.4)) km.push([s, k]); } G.km = km;
-  G.lim = more; delete G.arrays; return G;
+  const km = []; for (const [s, k] of G.km) { const p = km[km.length - 1]; if (!p || (s - p[0] > 300 && Math.abs(Math.abs(p[1] - k) - (s - p[0]) / 1000) < 0.4)) km.push([s, k]); } G.km = km;
+  G.lim = more; if (G.rural) G.lim = G.limit.map(([s, v]) => ({ s, v })); delete G.arrays; roads[id] = G; return G;
 }
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -46,11 +52,11 @@ export function frame(s, o = F) { // position, heading and slope of the referenc
   let tx = crd(X[a], X[i], X[c], X[d], t), ty = crd(Y[a], Y[i], Y[c], Y[d], t); const l = Math.hypot(tx, ty) || 1; o.grade = crd(Z[a], Z[i], Z[c], Z[d], t) / l; tx /= l; ty /= l; o.tx = tx; o.ty = ty; return o;
 }
 const f1 = {}, f2 = {};
-export function bend(s) { frame(s - 12, f1); frame(s + 12, f2); return -(f1.tx * f2.ty - f1.ty * f2.tx) / 24; } // positive bends right
-export function at(a, s) { const u = clamp(s / 20, 0, G.m - 1.001), i = Math.floor(u); return a[i] + (a[i + 1] - a[i]) * (u - i); }
+export function bend(s) { const w = G.rural ? 5 : 12; frame(s - w, f1); frame(s + w, f2); return -(f1.tx * f2.ty - f1.ty * f2.tx) / (2 * w); } // positive bends right
+export function at(a, s) { const u = clamp(s / G.DM, 0, G.m - 1.001), i = Math.floor(u); return a[i] + (a[i + 1] - a[i]) * (u - i); }
 export function put(s, d, h, out) { const f = frame(s); out.x = f.x + f.ty * d; out.z = -(f.n - f.tx * d); out.y = h === undefined ? f.h : h; return out; }
 export function ground(s, d) { // height of the land beside the road
-  const u = clamp(s / 20, 0, G.m - 1.001), i = Math.floor(u), f = u - i, R = d > 0, w = R ? at(G.wR, s) : at(G.wL, s), e = R ? d - w : -d - w, z = frame(s).h;
+  const u = clamp(s / G.DM, 0, G.m - 1.001), i = Math.floor(u), f = u - i, R = d > 0, w = R ? at(G.wR, s) : at(G.wL, s), e = R ? d - w : -d - w, z = frame(s).h;
   if (e < 0) return z; const E = G.EO, H = R ? G.hR : G.hL, K = G.K; let k = 0; while (k < K - 2 && E[k + 1] < e) k++;
   const g = Math.min(1, (e - E[k]) / (E[k + 1] - E[k])), a = H[i * K + k] * (1 - g) + H[i * K + k + 1] * g, b = H[i * K + K + k] * (1 - g) + H[i * K + K + k + 1] * g; return z + a + (b - a) * f;
 }
@@ -59,6 +65,6 @@ export function step(list, s) { let v = list[0]; for (const e of list) { if (e[0
 export const lanesAt = s => step(G.lanes, s)[1];
 export function limitAt(s) { let v = G.lim[0]; for (const l of G.lim) { if (l.s > s) break; v = l; } return v; }
 export function km(s) { // the number on the blue kilometre signs, from the surveyed posts
-  const k = G.km; if (s < 8900) return 292.3 + s / 1000 * 1.0; let i = 0; while (i < k.length - 2 && k[i + 1][0] < s) i++; const a = k[i], b = k[i + 1]; return a[1] + (b[1] - a[1]) * (s - a[0]) / (b[0] - a[0]);
+  const k = G.km; if (G.id === 'a8' && s < 8900) return 292.3 + s / 1000; if (G.id === 'ae' && s > G.L - 8900) return 292.3 + (G.L - s) / 1000; let i = 0; while (i < k.length - 2 && k[i + 1][0] < s) i++; const a = k[i], b = k[i + 1]; return a[1] + (b[1] - a[1]) * (s - a[0]) / (b[0] - a[0]);
 }
 export function latlon(s) { const f = frame(s), i = clamp(Math.round(s / 1000), 0, G.ll.length - 1), g = frame(i * 1000, f1), a = G.ll[i][0], x = f.x + f.ty * 5 - g.x, y = f.n - f.tx * 5 - g.n; return [a + y / 111187, G.ll[i][1] + x / (111320 * Math.cos(a * Math.PI / 180)), (Math.atan2(f.tx, f.ty) * 180 / Math.PI + 360) % 360]; }

@@ -103,7 +103,7 @@ Keyboard and mouse: WASD to move, mouse to look, left button to attack, right bu
 
 # Linke Spur
 
-A drive from Salzburg to Munich on the A 1 and A 8 in `linke-spur/`, 135 km at true length. Play: https://notsosecret.github.io/games/linke-spur/
+A drive on the A 1 and A 8 between Salzburg and Munich in `linke-spur/`, 135 km at true length in either direction, and on the country roads from the Grabenstätt exit to Kössen, via Schleching (26 km) or via Reit im Winkl (33 km), there and back. Play: https://notsosecret.github.io/games/linke-spur/
 
 | | Touch | Keyboard |
 |---|---|---|
@@ -114,8 +114,10 @@ A drive from Salzburg to Munich on the A 1 and A 8 in `linke-spur/`, 135 km at t
 
 Real: the course of the road, lanes and speed limits where OpenStreetMap has them, exits, bridges, tunnels, terrain, forests, lakes, and the position and size of buildings. The ground is a satellite photo. Made up: the look of buildings and trees, some noise and crash barriers, speed cameras, electronic speed signs and all traffic. There are no street-level photos in it: Google's terms do not allow building a game from Street View pictures, so the pause menu links to the same spot in Street View instead.
 
+At the Grabenstätt exit and at every fork after it a card asks which way to go. The menu starts a drive on any of the roads, and "Turn around" in the pause menu continues in the other direction at the same spot. Country roads have oncoming traffic; cruise control slows down for bends.
+
 With the siren on, cars ahead leave your lane and stay out of it (`P.siren` in `traffic.js`). There are 16 cars from 51 to 1,103 kW, listed in `MODELS` in `main.js`; the C 63 S (saloon, coupé, cabriolet) and the Bugatti Chiron use the real power and size and about the real weight, the others are made up. The map in the menu and the pause screen starts a drive anywhere on the route.
 
-Files: `main.js` (driving, cars, controls, rules, camera), `map.js` (the map), `geo.js` (loads the route), `world.js` (landscape and road, built in 500 m pieces), `mats.js` (materials), `signs.js`, `cars.js`, `c63body.js` and `c63.js` (outside and inside of the C 63 S, modelled from photos, with an invented number plate), `traffic.js`, `rockets.js` (blows up whatever blocks your lane), `sky.js` (morning, evening, rain, night), `audio.js` (road and wind noise, plus the shared `engine/`), `v8/` (the sound of the C 63 S: the same simulation with its own engine, built by `v8/src/build.sh`). It also uses `drift/lib/three.min.js` and `tilt.js`.
+Files: `main.js` (driving, cars, controls, rules, camera), `roads.js` (the roads, their places and the forks; its first lines say how to add a road), `map.js` (the map), `geo.js` (loads the route), `world.js` (landscape and road, built in 500 m pieces), `mats.js` (materials), `signs.js`, `cars.js`, `c63body.js` and `c63.js` (outside and inside of the C 63 S, modelled from photos, with an invented number plate), `traffic.js`, `rockets.js` (blows up whatever blocks your lane), `sky.js` (morning, evening, rain, night), `audio.js` (road and wind noise, plus the shared `engine/`), `v8/` (the sound of the C 63 S: the same simulation with its own engine, built by `v8/src/build.sh`). It also uses `drift/lib/three.min.js` and `tilt.js`.
 
-Data in `data/`: © OpenStreetMap contributors (ODbL) and Overture Maps Foundation (December 2026); contains modified Copernicus Sentinel data 2026; elevation from Mapzen Terrain Tiles. Lettering: a subset of D-DIN (SIL Open Font License, `fonts/OFL.txt`).
+Data in `data/` (Salzburg to Munich, and the distant hills for all roads), `data/ae/` (Munich to Salzburg), `data/ks/`, `data/kw/` (to Kössen via Schleching and via Reit im Winkl), `data/rs/`, `data/rw/` (back): © OpenStreetMap contributors (ODbL) and Overture Maps Foundation (December 2026); contains modified Copernicus Sentinel data 2026; elevation from Mapzen Terrain Tiles. Lettering: a subset of D-DIN (SIL Open Font License, `fonts/OFL.txt`).

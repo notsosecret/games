@@ -40,14 +40,16 @@ float dash(float s,float on,float all,float a){float p=mod(s,all);float b=clamp(
 vec3 n1=texture2D(uN,vD*vec2(.42,.42)).rgb,n2=texture2D(uN,vD*vec2(.13,.021)).rgb,n3=texture2D(uN,vD*vec2(.011,.0021)).rgb;
 float near=1.-smoothstep(20.,90.,length(vViewPosition));
 float g=.112+.03*(n2.g-.5)+.035*(n3.b-.5)+(n1.r-.5)*.07*near;
-float ln=mod(x,3.75)-1.875;float wheel=exp(-pow((abs(ln)-.85)*2.6,2.));g*=1.-.1*wheel;g+=.012*exp(-ln*ln*3.);
+float lw=tw<0.?-tw:3.75;float ln=mod(x,lw)-lw*.5;float wheel=exp(-pow((abs(ln)-.85)*2.6,2.));g*=1.-.1*wheel;g+=.012*exp(-ln*ln*3.);
 float patchy=step(.86,fract(sin(floor(s/140.)*12.9898+floor(x/3.75)*4.1)*43758.5));g*=1.-.2*patchy;
 float sk=step(.62,n3.g)*exp(-pow((abs(ln)-.8)*5.,2.))*.12;g*=1.-sk;
-float seam=band(x-3.75*floor(x/3.75+.5),.11,.025,ax)*.35;g*=1.-seam*near;
+float seam=tw<0.?0.:band(x-3.75*floor(x/3.75+.5),.11,.025,ax)*.35;g*=1.-seam*near;
 vec3 col=vec3(g*1.03,g*1.0,g*.95);
-float p=band(x,-.17,.3,ax);
+float p=0.;if(tw<0.){ // country road: centre line and edge lines, au tells which
+float w=-tw;float c=band(x,0.,.13,ax);p=au>2.5?0.:au>1.5?c*dash(s,3.,9.,as):au>.5?c:c*dash(s,4.,12.,as);if(au<1.5||au>2.5)p=max(p,band(x,w+.02,.13,ax));if(au>2.5)p=max(p,band(x,-.05,.13,ax));}else{
+p=band(x,-.17,.3,ax);
 for(int i=1;i<5;i++){float c=float(i)*3.75;if(c<tw-1.1)p=max(p,band(x,c,.15,ax)*dash(s,6.,18.,as));}
-if(au>.35){p=max(p,band(x,tw,.3,ax)*dash(s,6.,12.,as));p=max(p,band(x,tw+au+.15,.3,ax));if(au>4.6)p=max(p,band(x,tw+3.75,.15,ax)*dash(s,6.,18.,as));}else p=max(p,band(x,tw+.15,.3,ax));
+if(au>.35){p=max(p,band(x,tw,.3,ax)*dash(s,6.,12.,as));p=max(p,band(x,tw+au+.15,.3,ax));if(au>4.6)p=max(p,band(x,tw+3.75,.15,ax)*dash(s,6.,18.,as));}else p=max(p,band(x,tw+.15,.3,ax));}
 p*=.86+.14*n1.g-.25*smoothstep(.6,.8,n1.r)*near;paintV=p;diffuseColor.rgb=mix(col,vec3(.74,.74,.7),p);
 float pud=uWet*smoothstep(.35,.62,n3.g*.5+n2.g*.5+wheel*.12);diffuseColor.rgb*=1.-.5*uWet;`,
     glow: 'outgoingLight*=1.-.35*uWet;',

@@ -1,11 +1,11 @@
 // Rockets: while they are switched on, whatever blocks the lane ahead is blown off the road.
 // Everything moves in route coordinates (s metres along, d metres across, h metres above the road).
-import { T, patch } from './mats.js?v=1';
-import { G, at, frame, clamp, lerp } from './geo.js?v=2';
-import * as World from './world.js?v=2';
-import * as Tr from './traffic.js?v=6';
+import { T, patch } from './mats.js?v=2';
+import { G, at, frame, clamp, lerp } from './geo.js?v=3';
+import * as World from './world.js?v=3';
+import * as Tr from './traffic.js?v=7';
 import * as Snd from './audio.js?v=5';
-const LW = 3.75, MAX = 420, BITS = 72, R = Math.random, spread = v => (R() - 0.5) * 2 * v;
+const MAX = 420, BITS = 72, R = Math.random, spread = v => (R() - 0.5) * 2 * v;
 export const wrecks = []; const shots = [], puffs = [], bits = [], O = new T.Object3D(), pos = {}; let points, chunks, pool, wait = 0, side = 1; O.rotation.order = 'YXZ';
 const spot = (s, d, h) => { const f = frame(s); pos.x = f.x + f.ty * d - World.origin.x; pos.z = -(f.n - f.tx * d) - World.origin.z; pos.y = f.h + h; pos.pitch = Math.atan(f.grade); pos.yaw = Math.atan2(-f.tx, f.ty); return pos; };
 export function init(scene) {
@@ -27,14 +27,14 @@ function boom(c, P) {
   for (let k = 0; k < 14 * big; k++) { const q = 0.03 + R() * 0.07; puff(c.s + spread(L), c.d + spread(1.2), 1 + R() * 2, { vs: v * 0.35 + spread(6), vd: spread(3), vh: 3 + R() * 5, r0: 2 * big, r1: (6 + R() * 4) * big, life: 1.4 + R() * 1.2, a: 0.62, c: [q, q, q] }); }
   for (let k = 0; k < 16 * big; k++) { if (bits.length >= BITS) bits.shift(); const paint = R() < 0.6; bits.push({ s: c.s + spread(L), d: c.d + spread(0.9), h: 0.6 + R() * 1.2, vs: v * 0.8 + spread(14), vd: spread(8), vh: 4 + R() * 11, x: 0.15 + R() * 0.7, y: 0.05 + R() * 0.12, z: 0.2 + R() * 0.8, r: R() * 6, w: spread(12), t: 0, c: paint ? c.col : [0.02, 0.02, 0.022] }); }
   // The burnt-out body flips off the road, to the side it is nearer to.
-  const w = at(G.wR, c.s), right = c.d > LW * 0.9 || w < LW * 1.5; wrecks.push({ k: c.k, l: c.l, s: c.s, d: c.d, h: 0.2, vs: v * 0.8, vh: c.big ? 5 : 9, vd: (right ? 1 : -1) * (c.big ? 4 : 6), to: right ? w + 5 + c.w / 2 : -2.6, yaw: c.yaw || 0, x: 0, z: 0, wx: c.big ? 0.25 : -2.2 - R() * 2, wz: spread(c.big ? 0.8 : 3), t: 0, col: [0.018, 0.016, 0.015], fire: 0 });
+  const w = at(G.wR, c.s), right = c.d > G.LW * 0.9 || w < G.LW * 1.5; wrecks.push({ k: c.k, l: c.l, s: c.s, d: c.d, h: 0.2, vs: v * 0.8, vh: c.big ? 5 : 9, vd: (right ? 1 : -1) * (c.big ? 4 : 6), to: right ? w + 5 + c.w / 2 : G.rural ? -at(G.wL, c.s) - 4 : -2.6, yaw: c.yaw || 0, x: 0, z: 0, wx: c.big ? 0.25 : -2.2 - R() * 2, wz: spread(c.big ? 0.8 : 3), t: 0, col: [0.018, 0.016, 0.015], fire: 0 });
   Snd.boom(clamp(1.25 - (c.s - P.s) / 420, 0.45, 1));
 }
 // on: rockets are switched on. want: the speed the driver is after. Returns the number of cars hit, and pushes a shake through hit().
 export function update(dt, P, on, want, hit) {
   wait -= dt; let n = 0;
   if (on && wait <= 0 && shots.length < pool.length) {
-    let best, gap = 1e9; const lane = Math.floor(P.d / LW);
+    let best, gap = 1e9; const lane = Math.floor(P.d / G.LW);
     for (const c of Tr.cars) { if (c.dir < 0 || c.s <= P.s || shots.some(q => q.c === c)) continue; const g = c.s - P.s - (c.l + P.l) / 2, near = Math.abs(c.d - P.d) < (c.w + P.w) / 2 + 0.35 || (c.lane === lane && g < 200); if (near && g < gap && c.v < want - 1 && g < clamp((want - c.v) * 4.5 + 45, 70, 460)) { gap = g; best = c; } }
     if (best) { side = -side; shots.push({ c: best, s: P.s + 1, d: P.d + side * 0.75, h: P.top + 0.15, v: Math.max(P.v, 20) + (gap < 60 ? 40 : 10), a: gap < 60 ? 230 : 85, from: P.s, d0: P.d + side * 0.75, h0: P.top + 0.15, len: Math.max(8, best.s - P.s) }); wait = gap < 60 ? 0.12 : 0.4; Snd.launch(); for (let k = 0; k < 3; k++) puff(P.s, P.d + side * 0.75, P.top + 0.1, { vs: P.v * 0.7, vd: spread(2), vh: R() * 2, r0: 0.4, r1: 1.8, life: 0.3, a: 0.14, c: [0.6, 0.6, 0.6] }); }
   }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Linke Spur: Salzburg to Munich</title>
-<meta name="description" content="Drive the real A8 autobahn from Salzburg to Munich, built from map, elevation and satellite data.">
+<meta name="description" content="Drive the real A8 autobahn between Salzburg and Munich and the mountain roads to Kössen, built from map, elevation and satellite data.">
 <meta name="theme-color" content="#0b4a98">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preload" href="fonts/schild-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body data-screen="load">
 <canvas id="view" aria-label="View of the road"></canvas>
@@ -23,7 +23,7 @@
 <script>
 // Fetches the big data files before the game code asks for them, and shows how far the download is. Update the sizes (in bytes) when a file changes.
 window.Pre = (() => {
-  const files = { 'data/far.jpg?v=1': 1936754, 'data/route.bin?v=1': 1245135, 'data/trees.webp?v=1': 371902 }, got = {}, out = {}, bar = document.getElementById('load-bar'), num = document.getElementById('load-n');
+  const files = { 'data/far.jpg?v=1': 1936754, 'data/route.bin?v=2': 1244594, 'data/trees.webp?v=1': 371902 }, got = {}, out = {}, bar = document.getElementById('load-bar'), num = document.getElementById('load-n');
   const total = Object.values(files).reduce((a, b) => a + b), mb = n => (n / 1e6).toFixed(1);
   const show = () => { let n = 0; for (const k in got) n += Math.min(got[k], files[k]); bar.firstChild.style.transform = `scaleX(${n / total})`; bar.setAttribute('aria-valuenow', Math.round(n / total * 100)); num.textContent = `${mb(n)} of ${mb(total)} MB`; };
   const get = async (url, again) => {
@@ -41,11 +41,14 @@ window.Pre = (() => {
   <div class="trip"><span id="h-left"></span><u><i id="h-bar"></i></u><span id="h-time"></span><span id="h-gear" hidden></span></div>
 </div>
 <div id="note" role="status"></div>
+<div id="fork" role="group" aria-labelledby="fork-q" hidden><p><b id="fork-q"></b><span id="fork-d"></span></p><div id="fork-o"></div></div>
+<div id="fade" aria-hidden="true"></div>
 <div id="touch"><div id="pad" aria-label="Steering"><svg viewBox="0 0 24 24"><path d="M15 5v14l-9-7z"/></svg><i id="knob"></i><svg viewBox="0 0 24 24"><path d="M9 5v14l9-7z"/></svg></div><div class="pedals"><button id="b-brake">Brake</button><button id="b-gas">Gas</button></div></div>
 
 <main id="menu" class="screen"><div class="sheet">
-  <header><h1>Linke Spur</h1><p>Salzburg to Munich on the real A8</p></header>
+  <header><h1>Linke Spur</h1><p id="m-sub">Salzburg to Munich on the real A8</p></header>
   <button id="b-cont" class="alt" hidden></button>
+  <label class="field"><span>Route</span><select id="road"></select></label>
   <label class="field"><span>Start from</span><select id="from"></select></label>
   <button id="b-map" class="alt">Choose on the map</button>
   <button id="b-start" class="go">Drive</button>
@@ -55,8 +58,8 @@ window.Pre = (() => {
   <label class="field"><span>Engine sound</span><select id="engine"></select></label>
   <div class="opts"><label><input type="checkbox" id="o-assist"><span>Lane assist</span></label><label class="touch-only"><input type="checkbox" id="o-tilt"><span>Tilt steering</span></label><label id="f-roof" hidden><input type="checkbox" id="o-roof"><span>Roof open</span></label><label><input type="checkbox" id="o-mirror"><span>Mirror</span></label><label><input type="checkbox" id="o-sound"><span>Sound</span></label></div>
   <p id="tilt-msg" role="status"></p>
-  <p class="how touch-only">Slide on the left pad to steer. Cruise control is on when you set off: change its speed with − and +, or tap Brake to switch it off. Swipe across the view to look round the car or inside it. At the top right, the siren makes cars ahead move over, and the rocket blows up whatever blocks your lane.</p>
-  <p class="how key-only">Arrow keys or WASD to drive, E for cruise control, + and − to change its speed, C for the camera, B for the siren, R for rockets, P to pause.</p>
+  <p class="how touch-only">Slide on the left pad to steer. Cruise control is on when you set off: change its speed with − and +, or tap Brake to switch it off. At the Grabenstätt exit and every fork after it, tap the way you want to go. Swipe across the view to look round the car or inside it. At the top right, the siren makes cars ahead move over, and the rocket blows up whatever blocks your lane.</p>
+  <p class="how key-only">Arrow keys or WASD to drive, E for cruise control, + and − to change its speed, C for the camera, B for the siren, R for rockets, 1, 2 and 3 to choose the way at a fork, P to pause. On the roads to Kössen, watch for oncoming cars.</p>
   <p id="m-best"></p>
   <details><summary>What is real and what isn't</summary>
     <p><b>Real:</b> the course of the road, its lanes and speed limits where OpenStreetMap has them, exits, bridges, tunnels, hills and mountains, forests, lakes, and the position and size of the buildings. The ground is a satellite photo from 15 August 2026.</p>
@@ -66,15 +69,15 @@ window.Pre = (() => {
   <a href="../">All games</a>
 </div></main>
 
-<section id="pause" class="screen" aria-label="Paused"><div class="sheet small"><h2>Paused</h2><p id="p-where"></p><p id="p-sound"></p><button id="b-resume" class="go">Resume</button><a id="b-street" class="alt" target="_blank" rel="noopener">See this spot in Street View</a><button id="b-skip" class="alt">Map: skip to another place</button><button id="b-roof" class="alt" hidden>Open the roof</button><button id="b-quit" class="alt">Menu</button></div></section>
+<section id="pause" class="screen" aria-label="Paused"><div class="sheet small"><h2>Paused</h2><p id="p-where"></p><p id="p-sound"></p><button id="b-resume" class="go">Resume</button><a id="b-street" class="alt" target="_blank" rel="noopener">See this spot in Street View</a><button id="b-skip" class="alt">Map: skip to another place</button><button id="b-turn" class="alt">Turn around</button><button id="b-roof" class="alt" hidden>Open the roof</button><button id="b-quit" class="alt">Menu</button></div></section>
 <section id="map" class="screen" aria-label="Map"><div class="sheet"><h2>Where do you want to drive?</h2>
   <div id="map-view"><div id="map-in"><canvas id="map-pic"></canvas><svg id="map-svg" aria-hidden="true"></svg><i id="map-now" hidden></i><i id="map-pin"></i></div></div>
-  <input id="map-range" type="range" min="60" step="100" aria-label="Place on the route, from Salzburg to Munich"><p id="map-where" role="status"></p>
+  <input id="map-range" type="range" min="60" step="100" aria-label="Place on the route"><p id="map-where" role="status"></p>
   <div class="two"><button id="b-back" class="alt">Back</button><button id="b-here" class="go">Drive from here</button></div></div></section>
 <section id="result" class="screen" aria-label="Result"><div class="sheet small"><h2 id="r-title"></h2><p id="r-line"></p><dl><div><dt>Distance</dt><dd id="r-dist"></dd></div><div><dt>Time</dt><dd id="r-time"></dd></div><div><dt>Average</dt><dd id="r-avg"></dd></div><div><dt>Top speed</dt><dd id="r-top"></dd></div><div><dt>Fines</dt><dd id="r-fines"></dd></div><div><dt>Crashes</dt><dd id="r-crash"></dd></div><div><dt>Cars blown up</dt><dd id="r-boom"></dd></div></dl><button id="b-on" class="go">Back onto the A8</button><button id="b-menu" class="alt">Menu</button></div></section>
 <section id="fail" class="screen"><div class="sheet small"><h2>3D is off</h2><p>This game needs WebGL 2. Try an up-to-date Safari or Chrome.</p><a href="../">All games</a></div></section>
 <script src="../tilt.js"></script>
 <script src="../engine/engine.js?v=2"></script>
-<script type="module" src="main.js?v=10"></script>
+<script type="module" src="main.js?v=11"></script>
 </body>
 </html>
