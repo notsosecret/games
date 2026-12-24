@@ -2,7 +2,7 @@
 // voice that keeps it deep on a phone. Used like a motor of the shared engine/engine.js.
 const base = new URL('.', import.meta.url).href, FRAMES = 1024, LEAD = 0.08, LEAD_MAX = 0.4; // seconds of sound kept ready
 const phone = matchMedia('(pointer: coarse)').matches, clock = () => performance.now() / 1000;
-let wasm; const bytes = () => wasm || (wasm = fetch(base + 'c63.wasm?v=2').then(r => { if (!r.ok) throw new Error('engine sound not found'); return r.arrayBuffer(); }).catch(e => { wasm = null; throw e; }));
+let wasm; const bytes = () => wasm || (wasm = fetch(base + 'c63.wasm?v=3').then(r => { if (!r.ok) throw new Error('engine sound not found'); return r.arrayBuffer(); }).catch(e => { wasm = null; throw e; }));
 // A phone speaker can't play the deep firing notes themselves. Their overtones, made here by
 // overdriving the lowest band, let the ear fill in the bass.
 function voice(ac, out) {

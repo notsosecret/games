@@ -1,5 +1,5 @@
 // Engine (the shared Firing Order simulation, or the C 63 S's own V8), wind, tyres, passing cars and rain.
-import * as V8 from './v8/motor.js?v=2';
+import * as V8 from './v8/motor.js?v=3';
 let ac, out, eng, motor, wind, windF, tyre, tyreF, pass, rain, fall, fallO, horn, hornO, silent, on = true, id = 'turbo-six';
 function claim() { // play with the ring switch on silent, as in the other games
   if (navigator.audioSession) { const want = on ? 'playback' : 'ambient'; try { if (navigator.audioSession.type !== want) navigator.audioSession.type = want; } catch { /* unsupported type */ } return; } if (!/iP(hone|ad|od)/.test(navigator.userAgent)) return;

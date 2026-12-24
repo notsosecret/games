@@ -12,13 +12,13 @@ import * as Fly from './fly.js?v=17';
 import * as Tr from './traffic.js?v=24';
 import * as RouteMap from './map.js?v=19';
 import * as Line from './line.js?v=10';
-import * as Skid from './skid.js?v=13';
-import * as Rockets from './rockets.js?v=30';
+import * as Skid from './skid.js?v=14';
+import * as Rockets from './rockets.js?v=31';
 import { ROADS, FORKS, OTHER, ref } from './roads.js?v=14';
 import * as Siren from './siren.js?v=3';
 import * as Pit from './pit.js?v=6';
 import { board } from './rest.js?v=6';
-import * as Snd from './audio.js?v=11';
+import * as Snd from './audio.js?v=12';
 const $ = id => document.getElementById(id), KMH = 3.6, touch = matchMedia('(pointer:coarse)').matches, TEST = new URLSearchParams(location.search);
 export const MODELS = [ // from the weakest to the strongest
   { id: 'saloon', name: 'Saloon', info: '3.0 turbo, 285 kW', shape: 'sedan', kW: 285, m: 1760, cda: 0.66, top: 250, engine: 'turbo-six', col: [0.018, 0.05, 0.13] },

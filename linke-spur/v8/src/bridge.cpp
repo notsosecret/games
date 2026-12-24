@@ -50,6 +50,20 @@ struct Tone {
     }
 } tone[2];
 
+// The idle is right with a strong uneven beat of the two banks. With rising revs the real car's pulses blend into one
+// firing note, while the simulated ones keep droning at the half and whole orders below it. These filters follow the
+// revs, take the drone away and lift the firing note and its overtone.
+struct Follow {
+    static constexpr int N = 10; Biquad f[N];
+    void tune(double rpm) {
+        static constexpr double order[N] = {0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 8}, db[N] = {-16, -17, -14, -16, -13, -12, -8, 3, -5, 3};
+        const double u = std::clamp((rpm - 1200) / 1800, 0.0, 1.0), k = u * u * (3 - 2 * u), hz = rpm / 60, high = std::clamp((rpm - 3600) / 1500, 0.0, 1.0);
+        for (int i = 0; i < N; i++) f[i].peak(std::min(order[i] * hz, 9000.0), order[i] < 4 ? 1.1 + order[i] * 1.6 : order[i] * 1.6, db[i] * k * (order[i] < 4 ? 1 + 0.45 * high : 1) + (order[i] == 4 ? 14 * high : 0));
+    }
+    float operator()(double x) { for (auto& b : f) x = b(x); return static_cast<float>(x); }
+} follow[2];
+double press = 0, lifted = 0, sway = 0, sway2 = 0; std::uint32_t dice = 1;
+
 EngineSpec c63() {
     EngineSpec s; s.name = "C 63 S"; s.blurb = "4.0 L cross-plane V8, twin turbo, valved sports exhaust";
     // Tuned by measurement to a real C 63 S heard right behind its tailpipes, idling and being revved.
@@ -71,7 +85,7 @@ extern "C" {
 float* fo_render(int frames);
 EMSCRIPTEN_KEEPALIVE void fo_create(int) {
     engine = std::make_unique<Engine>(c63());
-    tone[0] = tone[1] = Tone();
+    tone[0] = tone[1] = Tone(); follow[0] = follow[1] = Follow(); lifted = sway = sway2 = 0;
     studio = std::make_unique<Studio>();
     studio->volume = 0.9;
     engine->warmStart();
@@ -109,10 +123,18 @@ EMSCRIPTEN_KEEPALIVE float* fo_render(int frames) {
         engine->setThrottle(blip > 0 ? std::max(pedal, 0.6) : pedal);
         engine->limiting = cut > 0; engine->limitHold = 1;
         cut -= dt; blip -= dt;
-        engine->omega = revs * 2 * PI / 60;
+        // no engine holds its revs perfectly: they sway by a few tenths of a percent
+        dice = dice * 1664525u + 1013904223u; sway += (dice / 4294967296.0 - 0.5 - sway) * dt * 25; sway2 += (sway - sway2) * dt * 25;
+        const double now = revs * (1 + 0.16 * sway2);
+        // after lifting off the exhaust bangs for about a second, then it is quiet
+        lifted = pedal < 0.08 ? lifted + dt : 0; engine->spec.crackle = 0.5 * std::exp(-std::max(0.0, lifted - 0.25) / 0.5);
+        engine->omega = now * 2 * PI / 60;
         studio->render(*engine, buffer + 2 * i, n);
+        follow[0].tune(now); follow[1] = [&] { Follow q = follow[1]; for (int j = 0; j < Follow::N; j++) { q.f[j].b0 = follow[0].f[j].b0; q.f[j].b1 = follow[0].f[j].b1; q.f[j].b2 = follow[0].f[j].b2; q.f[j].a1 = follow[0].f[j].a1; q.f[j].a2 = follow[0].f[j].a2; } return q; }();
+        for (int j = 2 * i; j < 2 * (i + n); j++) buffer[j] = follow[j & 1](buffer[j]);
     }
-    const double gain = 1.25 * (1 + 0.8 * std::exp(-std::max(0.0, revs - 700) / 500) * (1 - std::clamp(pedal, 0.0, 1.0))); // the idle is close to the ear
+    press += (std::clamp(pedal * 1.6, 0.0, 1.0) - press) * (1 - std::exp(-frames / (0.12 * RATE)));
+    const double loud = std::clamp((revs - 1200) / 1800, 0.0, 1.0), gain = 1.25 * (1 + 1.1 * loud * loud * (3 - 2 * loud) * (press - 0.25) / 0.75) * (1 + 0.8 * std::exp(-std::max(0.0, revs - 700) / 500) * (1 - std::clamp(pedal, 0.0, 1.0))); // the idle is close to the ear
     for (int i = 0; i < frames * 2; i++) buffer[i] = tone[i & 1](buffer[i], studio->mic == 2, gain);
     return buffer;
 }
