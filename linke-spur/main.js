@@ -11,10 +11,10 @@ import * as Jet from './jet.js?v=7';
 import * as Fly from './fly.js?v=8';
 import * as Tr from './traffic.js?v=15';
 import * as RouteMap from './map.js?v=12';
-import * as Skid from './skid.js?v=1';
-import * as Rockets from './rockets.js?v=18';
+import * as Skid from './skid.js?v=2';
+import * as Rockets from './rockets.js?v=19';
 import { ROADS, FORKS, OTHER, ref } from './roads.js?v=9';
-import * as Snd from './audio.js?v=8';
+import * as Snd from './audio.js?v=9';
 const $ = id => document.getElementById(id), KMH = 3.6, touch = matchMedia('(pointer:coarse)').matches, TEST = new URLSearchParams(location.search);
 export const MODELS = [ // from the weakest to the strongest
   { id: 'saloon', name: 'Saloon', info: '3.0 turbo, 285 kW', shape: 'sedan', kW: 285, m: 1760, cda: 0.66, top: 250, engine: 'turbo-six', col: [0.018, 0.05, 0.13] },

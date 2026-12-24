@@ -4,7 +4,7 @@ import { T, patch } from './mats.js?v=5';
 import { G, at, frame, clamp, lerp } from './geo.js?v=10';
 import * as World from './world.js?v=14';
 import * as Tr from './traffic.js?v=15';
-import * as Snd from './audio.js?v=8';
+import * as Snd from './audio.js?v=9';
 const MAX = 420, BITS = 72, R = Math.random, spread = v => (R() - 0.5) * 2 * v;
 export const wrecks = []; const shots = [], puffs = [], bits = [], O = new T.Object3D(), pos = {}; let points, chunks, pool, wait = 0, side = 1; O.rotation.order = 'YXZ';
 const spot = (s, d, h) => { const f = frame(s); pos.x = f.x + f.ty * d - World.origin.x; pos.z = -(f.n - f.tx * d) - World.origin.z; pos.y = f.h + h; pos.pitch = Math.atan(f.grade); pos.yaw = Math.atan2(-f.tx, f.ty); return pos; };
