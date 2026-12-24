@@ -103,7 +103,7 @@ Keyboard and mouse: WASD to move, mouse to look, left button to attack, right bu
 
 # Linke Spur
 
-A drive on the A 1 and A 8 between Salzburg and Munich in `linke-spur/`, 135 km at true length in either direction, and on the country roads from the Grabenstätt exit to Kössen, via Schleching (26 km) or via Reit im Winkl (33 km), there and back. All single-digit autobahns, A 1 to A 9, are there too: 44 sections of about 120 km, both ways, that lead into each other, with a choice where two of them meet. Traunstein and its main roads are a network of their own: 16 drives (about 47 km of road) with a choice at every junction, reached from the exits Bergen, Siegsdorf-West and Siegsdorf-Ost. One road is in Belgium: Ertvelde to Eeklo, 13 km, there and back. Play: https://notsosecret.github.io/games/linke-spur/
+A drive on the A 1 and A 8 between Salzburg and Munich in `linke-spur/`, 135 km at true length in either direction, and on the country roads from the Grabenstätt exit to Kössen, via Schleching (26 km) or via Reit im Winkl (33 km), there and back. All single-digit autobahns, A 1 to A 9, are there too: 44 sections of about 120 km, both ways, that lead into each other, with a choice where two of them meet. Traunstein and its main roads are a network of their own: 16 drives (about 49 km of road) with a choice at every junction, reached from the exits Bergen, Siegsdorf-West and Siegsdorf-Ost. One road is in Belgium: Ertvelde to Eeklo, 13 km, there and back. Play: https://notsosecret.github.io/games/linke-spur/
 
 | | Touch | Keyboard |
 |---|---|---|
