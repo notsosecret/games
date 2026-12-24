@@ -1,23 +1,23 @@
 import { T, U, M, init as mats, tex } from './mats.js?v=9';
-import { G, load, use, has, borrow, copy, frame, put, at, bend, lanesAt, limitAt, km, latlon, ground, clamp, lerp, smooth } from './geo.js?v=16';
-import * as Rings from './rings.js?v=14';
-import * as World from './world.js?v=22';
+import { G, load, use, has, borrow, copy, frame, put, at, bend, lanesAt, limitAt, km, latlon, ground, clamp, lerp, smooth } from './geo.js?v=17';
+import * as Rings from './rings.js?v=15';
+import * as World from './world.js?v=23';
 import * as Sky from './sky.js?v=9';
-import * as Cars from './cars.js?v=21';
-import * as C63 from './c63.js?v=18';
-import * as Body from './c63body.js?v=20';
-import * as Hyper from './hyper.js?v=18';
-import * as Jet from './jet.js?v=14';
-import * as Fly from './fly.js?v=16';
-import * as Tr from './traffic.js?v=23';
-import * as RouteMap from './map.js?v=18';
-import * as Line from './line.js?v=9';
-import * as Skid from './skid.js?v=12';
-import * as Rockets from './rockets.js?v=29';
-import { ROADS, FORKS, OTHER, ref } from './roads.js?v=13';
+import * as Cars from './cars.js?v=22';
+import * as C63 from './c63.js?v=19';
+import * as Body from './c63body.js?v=21';
+import * as Hyper from './hyper.js?v=19';
+import * as Jet from './jet.js?v=15';
+import * as Fly from './fly.js?v=17';
+import * as Tr from './traffic.js?v=24';
+import * as RouteMap from './map.js?v=19';
+import * as Line from './line.js?v=10';
+import * as Skid from './skid.js?v=13';
+import * as Rockets from './rockets.js?v=30';
+import { ROADS, FORKS, OTHER, ref } from './roads.js?v=14';
 import * as Siren from './siren.js?v=3';
-import * as Pit from './pit.js?v=5';
-import { board } from './rest.js?v=5';
+import * as Pit from './pit.js?v=6';
+import { board } from './rest.js?v=6';
 import * as Snd from './audio.js?v=11';
 const $ = id => document.getElementById(id), KMH = 3.6, touch = matchMedia('(pointer:coarse)').matches, TEST = new URLSearchParams(location.search);
 export const MODELS = [ // from the weakest to the strongest
@@ -265,7 +265,7 @@ function hudCruise() { $('b-cruise').classList.toggle('on', !!P.cruise); put1('c
 function hud() {
   const A = P.air; if (document.body.classList.contains('air') !== !!A) document.body.classList.toggle('air', !!A); if (A) hudCruise(); if (me.jet) put1('h-alt', `${Math.round(A ? A.h : frame(P.s).h).toLocaleString('en')} m`); $('b-land').setAttribute('aria-pressed', !!(A && A.land));
   const v = P.v * KMH, l = limitAt(P.s), inS = opt.cam === 'inside' && !me.jet; put1('h-speed', String(Math.round(v))); put1('h-gear', model.gears === 1 ? 'Direct drive' : 'Gear ' + P.gear); $('h-rev').style.transform = `scaleX(${(0.12 + 0.88 * P.rev).toFixed(3)})`; const key2 = l.v + ''; if (shown.lim !== key2) { shown.lim = key2; $('h-limit').className = l.v ? 'ring' : 'free'; $('h-limit').textContent = l.v || ''; if (state === 'drive' && run.t > 2 && !G.rural && !me.jet) Snd.tone(700, 0.08, 'sine', 0.06); } $('h-limit').classList.toggle('over', !!l.v && v > l.v + 4);
-  const j = G.junc.find(q => q.s > P.s + 20); if (A && A.off > 1500) { put1('h-ref', ref(G.id, P.s)); const f = frame(P.s), h = Fly.heading(A.q).hdg * Math.PI / 180, dx = f.x - A.x, dn = f.n - A.n, x = dx * Math.cos(h) - dn * Math.sin(h), y = dx * Math.sin(h) + dn * Math.cos(h), w = Math.atan2(x, y); put1('h-exit', Math.abs(w) < 0.4 ? 'Ahead of you' : Math.abs(w) > 2.7 ? 'Behind you' : w > 0 ? 'To your right' : 'To your left'); put1('h-dist', (A.off / 1000).toFixed(1) + ' km'); } else if (fork && fork.name) { put1('h-exit', fork.name); put1('h-dist', forkKey); put1('h-ref', j && fork.exit && Math.abs(j.s - fork.s) < 900 ? j.ref : ref(G.id, P.s)); } else if (j) { const d = j.s - P.s; put1('h-exit', j.name); put1('h-dist', (d > 10000 ? Math.round(d / 1000) + ' km' : d > 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / 50) * 50 + ' m')); put1('h-ref', j.ref); } else { put1('h-exit', road().last || road().goal); put1('h-ref', road().lastRef || ref(G.id, P.s)); put1('h-dist', (togo() / 1000).toFixed(1) + ' km'); } put1('h-left', `${road().goal} ${Math.max(0, Math.round((G.L - P.s) / 1000))} km`); $('h-bar').style.transform = `scaleX(${(P.s / G.L).toFixed(4)})`; put1('h-time', hms(run.t));
+  const j = G.junc.find(q => q.s > P.s + 20); if (A && A.off > 1500) { put1('h-ref', ref(G.id, P.s)); const f = frame(P.s), h = Fly.heading(A.q).hdg * Math.PI / 180, dx = f.x - A.x, dn = f.n - A.n, x = dx * Math.cos(h) - dn * Math.sin(h), y = dx * Math.sin(h) + dn * Math.cos(h), w = Math.atan2(x, y); put1('h-exit', Math.abs(w) < 0.4 ? 'Ahead of you' : Math.abs(w) > 2.7 ? 'Behind you' : w > 0 ? 'To your right' : 'To your left'); put1('h-dist', (A.off / 1000).toFixed(1) + ' km'); } else if (fork && fork.name) { put1('h-exit', fork.name); put1('h-dist', forkKey); put1('h-ref', j && fork.exit && Math.abs(j.s - fork.s) < 900 ? j.ref : ref(G.id, P.s)); } else if (j) { const d = j.s - P.s; put1('h-exit', j.name); put1('h-dist', (d > 10000 ? Math.round(d / 1000) + ' km' : d > 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / 50) * 50 + ' m')); put1('h-ref', j.ref); } else { put1('h-exit', road().last || road().goal); put1('h-ref', road().lastRef || ref(G.id, P.s)); put1('h-dist', (togo() / 1000).toFixed(1) + ' km'); } put1('h-left', `${road().goal} ${Math.max(0, Math.round(togo() / 1000))} km`); $('h-bar').style.transform = `scaleX(${(P.s / (P.s + togo())).toFixed(4)})`; put1('h-time', hms(run.t));
   if (inS && pit.hud) pit.hud({ v, gear: P.gear, rev: P.rev, boost: P.gas * smooth(0.05, 0.4, P.rev), cruise: P.cruise ? Math.round(P.cruise * KMH) : 0, temp: { morning: '16 °C', evening: '21 °C', rain: '9 °C', night: '7 °C' }[opt.look] || '16 °C' }); else if (inS) { const c = pit.cv.getContext('2d'); c.fillStyle = '#050607'; c.fillRect(0, 0, 512, 200); c.fillStyle = '#e9efef'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 92px Schild'; c.fillText(Math.round(v), 256, 92); c.font = '400 26px Schild'; c.fillText('km/h', 256, 152); for (const [x, q, t] of [[84, P.rev * 0.88 + 0.12, model.gears === 1 ? 'D' : 'D' + P.gear], [428, clamp(v / (model.top + 20), 0, 1), P.cruise ? Math.round(P.cruise * KMH) : '']]) { c.lineWidth = 9; c.strokeStyle = '#23292c'; c.beginPath(); c.arc(x, 104, 62, 2.4, 7.0); c.stroke(); c.strokeStyle = q > 0.93 ? '#ff4a3a' : '#7fc4ff'; c.beginPath(); c.arc(x, 104, 62, 2.4, 2.4 + 4.6 * q); c.stroke(); c.font = '700 34px Schild'; c.fillText(t, x, 108); } pit.t.needsUpdate = true; }
 }
 // ---- loop
@@ -298,7 +298,7 @@ function pause() { if (state !== 'drive') return; show('pause'); $('b-turn').hid
 let fillFrom;
 function ui() {
   group('g-car', MODELS.map(m => [m.id, m.name, m.info]), 'car', pickCar); group('g-look', Object.entries(Sky.LOOKS).map(([k, l]) => [k, l.name]), 'look', () => Sky.set(opt.look)); group('g-dens', [[0.4, 'Light'], [0.8, 'Normal'], [1.5, 'Holiday']], 'dens', () => Tr.reset(P.s, opt.dens));
-  const f = $('from'), rs = $('road'), fill = () => { f.innerHTML = ''; const add = (v, n) => f.append(new Option(n, v)), far = v => `${Math.round((G.L - v) / 1000)} km`; add(60, `${road().from}, the full ${far(60)}`); if (G.rural) road().places.forEach(([v, n, k]) => { if (k && v > 500 && v < G.L - 2500) add(v + 300, `${n}, ${far(v)}`); }); else G.junc.forEach(j => { if (j.s > 8000 && j.s < G.L - 3000) add(Math.round(j.s + 350), `${j.name}, ${far(j.s)}`); }); if (G.id === 'a8' || G.id === 'ae' || G.id === 'bk') f.append(new Option('Schlipfinger Straße 37, Bergen', 'gb')); f.value = opt.from; if (f.selectedIndex < 0) { f.selectedIndex = 0; opt.from = 60; } $('m-sub').textContent = `${road().from} to ${road().to || road().goal} on the real ${G.rural ? 'road' : ref(G.id, 1e5)}`; };
+  const f = $('from'), rs = $('road'), fill = () => { f.innerHTML = ''; const add = (v, n) => f.append(new Option(n, v)), far = v => `${Math.round((G.L - v + (road().more || 0)) / 1000)} km`; add(60, `${road().from}, the full ${far(60)}`); if (G.rural) road().places.forEach(([v, n, k]) => { if (k && v > 500 && v < G.L - 2500) add(v + 300, `${n}, ${far(v)}`); }); else G.junc.forEach(j => { if (j.s > 8000 && j.s < G.L - 3000) add(Math.round(j.s + 350), `${j.name}, ${far(j.s)}`); }); if (G.id === 'a8' || G.id === 'ae' || G.id === 'bk') f.append(new Option('Schlipfinger Straße 37, Bergen', 'gb')); f.value = opt.from; if (f.selectedIndex < 0) { f.selectedIndex = 0; opt.from = 60; } $('m-sub').textContent = `${road().from} to ${road().to || road().goal} on the real ${G.rural ? 'road' : ref(G.id, 1e5)}`; };
   const stand = async () => { await settle(opt.from); P.d = (lanesAt(P.s) - 0.5) * G.LW; Tr.reset(P.s, opt.dens); }; const groups = {}, put = (g, id) => (groups[g] = groups[g] || []).push(id); for (let i = 1; i < 10; i++) groups[`A ${i}`] = []; for (const id in ROADS) if (!ROADS[id].link) put(ROADS[id].land ? 'Belgium' : ROADS[id].places ? 'Country roads' : ROADS[id].num || 'A 8', id); const num = $('num'), home = {}; for (const g in groups) if (groups[g].length) { num.append(new Option(g, g)); for (const id of groups[g]) home[id] = g; } const list = g => { rs.innerHTML = ''; for (const id of groups[g]) rs.append(new Option(ROADS[id].short || `${ROADS[id].from} to ${ROADS[id].goal}`, id)); }; fillFrom = () => { num.value = home[G.id]; list(num.value); rs.value = G.id; fill(); }; num.onchange = () => { list(num.value); rs.onchange(); }; fillFrom(); f.onchange = () => { if (ROADS[f.value]) { num.value = home[f.value]; list(num.value); rs.value = f.value; return rs.onchange(); } opt.from = +f.value; save(); return stand(); };
   rs.onchange = async () => { const was = G.id; document.body.classList.add('busy'); $('load-t').textContent = 'Loading the road'; try { await ride(rs.value); opt.road = G.id; opt.from = 60; save(); fillFrom(); await stand(); } catch { document.body.classList.remove('busy'); num.value = home[was]; list(num.value); rs.value = was; $('tilt-msg').textContent = 'This road could not be downloaded. Check your connection.'; } };
   const e = $('engine'); const o0 = new Option('Matches the car', 'auto'); e.append(o0); e.append(new Option('C 63 S twin-turbo V8', 'c63-v8')); e.append(new Option('Electric motors', 'electric')); e.append(new Option('Jet engines', 'jet')); if (window.EngineSound) EngineSound.ENGINES.forEach(q => e.append(new Option(q.name, q.id))); e.value = opt.engine; if (e.selectedIndex < 0) e.selectedIndex = 0; e.onchange = () => { opt.engine = e.value; save(); };
