@@ -6,7 +6,7 @@ import * as Sky from './sky.js?v=6';
 import * as Cars from './cars.js?v=15';
 import * as C63 from './c63.js?v=12';
 import * as Body from './c63body.js?v=13';
-import * as Hyper from './hyper.js?v=10';
+import * as Hyper from './hyper.js?v=11';
 import * as Jet from './jet.js?v=8';
 import * as Fly from './fly.js?v=9';
 import * as Tr from './traffic.js?v=16';
@@ -23,6 +23,7 @@ export const MODELS = [ // from the weakest to the strongest
   { id: 'c63', name: 'C 63 S Saloon', info: 'V8, 375 kW', shape: 'c63', kW: 375, m: 1730, cda: 0.73, top: 290, grip: 9.4, engine: 'c63-v8', col: [0.12, 0.125, 0.13] },
   { id: 'c63a', name: 'C 63 S Cabriolet', info: 'V8, 375 kW', shape: 'c63a', body: 'cabrio', kW: 375, m: 1925, cda: 0.75, top: 280, grip: 9.2, engine: 'c63-v8', col: [0.8, 0.79, 0.765] },
   { id: 'c63c', name: 'C 63 S Coupé', info: 'V8, 375 kW', shape: 'c63c', body: 'coupe', kW: 375, m: 1800, cda: 0.72, top: 290, grip: 9.8, engine: 'c63-v8', col: [0.12, 0.125, 0.13] },
+  { id: 'brz', name: 'Subaru BRZ', info: 'Boxer, 147 kW', shape: 'brz', body: 'brz', kW: 147, m: 1310, cda: 0.56, top: 226, grip: 9.4, engine: 'boxer-four', col: [0.062, 0.067, 0.078] },
   { id: 'coupe', name: 'Coupé', info: 'Flat-six, 375 kW', shape: 'coupe', kW: 375, m: 1480, cda: 0.62, top: 308, grip: 9.8, engine: 'flat-six', col: [0.42, 0.022, 0.018] },
   { id: 'suv', name: 'SUV', info: 'V8, 390 kW', shape: 'suv', kW: 390, m: 2230, cda: 0.9, top: 250, engine: 'muscle-v8', col: [0.03, 0.055, 0.045] },
   { id: 'super', name: 'Supercar', info: 'V10, 470 kW', shape: 'super', kW: 470, m: 1430, cda: 0.66, top: 325, grip: 10.5, engine: 'v10', col: [0.22, 0.42, 0.02] },
