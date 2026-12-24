@@ -2,16 +2,16 @@
 // voice that keeps it deep on a phone. Used like a motor of the shared engine/engine.js.
 const base = new URL('.', import.meta.url).href, FRAMES = 1024, LEAD = 0.08, LEAD_MAX = 0.4; // seconds of sound kept ready
 const phone = matchMedia('(pointer: coarse)').matches, clock = () => performance.now() / 1000;
-let wasm; const bytes = () => wasm || (wasm = fetch(base + 'c63.wasm?v=1').then(r => { if (!r.ok) throw new Error('engine sound not found'); return r.arrayBuffer(); }).catch(e => { wasm = null; throw e; }));
+let wasm; const bytes = () => wasm || (wasm = fetch(base + 'c63.wasm?v=2').then(r => { if (!r.ok) throw new Error('engine sound not found'); return r.arrayBuffer(); }).catch(e => { wasm = null; throw e; }));
 // A phone speaker can't play the deep firing notes themselves. Their overtones, made here by
 // overdriving the lowest band, let the ear fill in the bass.
 function voice(ac, out) {
   const F = (type, f, q, g = 0) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.gain.value = g; return b; }, G = v => { const g = ac.createGain(); g.gain.value = v; return g; };
   const S = f => { const w = ac.createWaveShaper(); w.curve = new Float32Array(2049).map((_, i) => f(i / 1024 - 1)); return w; }, chain = (...n) => n.reduce((a, b) => (a.connect(b), b));
   const input = G(1), sum = G(1), level = G(0), k = 1.6;
-  chain(input, F('peaking', 620, 0.8, phone ? 11 : 2.5), F('highshelf', 900, 0, phone ? 14 : 5), sum);
-  chain(input, F('lowpass', 240, -3), S(x => Math.tanh(8 * x + 0.4) - Math.tanh(0.4)), F('highpass', 190, -3), F('lowpass', 1500, -3), G(phone ? 0.8 : 0.18), sum);
-  chain(sum, G(0.5), S(x => Math.tanh(2 * x * k) / Math.tanh(k)), G(phone ? 0.8 : 0.95), level, out); return [input, level];
+  if (phone) chain(input, F('lowshelf', 230, 0, -12), G(4.5), sum); else input.connect(sum); // the bass it can't play makes room for the rest, whose balance stays as it is
+  chain(input, F('lowpass', 240, -3), S(x => Math.tanh(8 * x + 0.4) - Math.tanh(0.4)), F('highpass', 190, -3), F('lowpass', phone ? 900 : 1500, -3), G(phone ? 0.17 : 0.05), sum);
+  chain(sum, G(0.5), S(x => Math.tanh(2 * x * k) / Math.tanh(k)), G(phone ? 0.9 : 0.95), level, out); return [input, level];
 }
 export function create(ac, out) {
   let worker = null, closed = false, up = false, busy = 0, when = 0, lead = LEAD, tries = 0, load = 0, rest = 0, offAt = 0, seen = 0, retry = 0;

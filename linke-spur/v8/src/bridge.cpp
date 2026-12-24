@@ -32,30 +32,52 @@ float  buffer[BLOCK_MAX * 2];
 double target = 0, revs = 0, pedal = 0, cut = 0, blip = 0;
 int    lastGear = 0;
 
+// What the garage and the microphone do to it: no rumble below the first firing notes, a boom around
+// 160 Hz, and a treble that falls away steadily.
+struct Biquad {
+    double b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0, x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    void high(double f, double q) { const double w = 2 * PI * f / RATE, c = std::cos(w), al = std::sin(w) / (2 * q), a = 1 + al; b0 = b2 = (1 + c) / 2 / a; b1 = -(1 + c) / a; a1 = -2 * c / a; a2 = (1 - al) / a; }
+    void peak(double f, double q, double db) { const double A = std::pow(10, db / 40), w = 2 * PI * f / RATE, c = std::cos(w), al = std::sin(w) / (2 * q), a = 1 + al / A; b0 = (1 + al * A) / a; b1 = a1 = -2 * c / a; b2 = (1 - al * A) / a; a2 = (1 - al / A) / a; }
+    double operator()(double x) { const double y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = std::abs(y) < 1e-18 ? 0 : y; return y; }
+};
+struct Tone {
+    Biquad sub, sub2, boom; double low = 0, low2 = 0;
+    Tone() { sub.high(42, 0.6); sub2.high(42, 1.1); boom.peak(160, 0.75, 5.5); }
+    float operator()(double x, bool cabin, double gain) {
+        x = boom(sub2(sub(x)));
+        low += (x - low) * (1 - std::exp(-2 * PI * (cabin ? 4500.0 : 1900.0) / RATE)); low2 += (low - low2) * (1 - std::exp(-2 * PI * 9000.0 / RATE));
+        const double y = low2 * gain, a = std::abs(y); return static_cast<float>(a < 0.7 ? y : std::copysign(0.7 + 0.28 * std::tanh((a - 0.7) / 0.28), y));
+    }
+} tone[2];
+
 EngineSpec c63() {
     EngineSpec s; s.name = "C 63 S"; s.blurb = "4.0 L cross-plane V8, twin turbo, valved sports exhaust";
+    // Tuned by measurement to a real C 63 S heard right behind its tailpipes, idling and being revved.
     // Firing order 1-5-4-2-6-3-7-8 with cylinders 1 to 4 on one bank. Each bank fires unevenly: the burble.
-    s.cyl = layout(even(8), {0, 1, 0, 0, 1, 0, 1, 1}, {0.34, 0.52, 0.40, 0.58, 0.36, 0.50, 0.44, 0.60});
+    s.cyl = layout(even(8), {0, 1, 0, 0, 1, 0, 1, 1}, {0.194, 0.416, 0.268, 0.490, 0.219, 0.391, 0.317, 0.515});
     s.litres = 4.0; s.boreStroke = 83.0 / 92.0; s.compression = 10.5; s.idle = 700; s.redline = 7000; s.inertia = 0.26;
-    s.evo = 114; s.evc = 384; s.ivo = 338; s.ivc = 592; s.burnVar = 0.07; s.breath = 1.1;
+    s.evo = 122; s.evc = 384; s.ivo = 338; s.ivc = 592; s.burnVar = 0.125; s.breath = 0.98;
     s.headerDia = 0.046;
     // turbine, pipe to the crossover, small muffler with open valves, tailpipe
-    s.exhaust = {{0.16, 0.060, 6500, 0.93}, {1.25, 0.076, 9500, 0.985}, {0.55, 0.115, 4600, 0.95}, {0.60, 0.070, 9500, 0.98}};
-    s.crossAfter = 1; s.crossMix = 0.14; s.steep = 1.3; s.exNoise = 0.9; s.crackle = 0.75;
+    s.exhaust = {{0.24, 0.060, 6500, 0.93}, {1.92, 0.076, 9500, 0.985}, {0.65, 0.104, 4600, 0.95}, {0.33, 0.070, 9500, 0.98}};
+    s.crossAfter = 0; s.crossMix = 0.006; s.steep = 2.4; s.exNoise = 0.05; s.crackle = 0.6;
     s.blown = Blown::Turbo; s.boostBar = 1.1; s.spool = 0.7; s.whistle = 0.28; s.bov = Valve::BlowOff;
-    s.inLevel = 0.20; s.mechLevel = 0.10; s.exLevel = 1.15; s.mass = 1800; s.vmax = 290; s.gears = 7;
+    s.inLevel = 0.17; s.mechLevel = 0.047; s.exLevel = 1.15; s.mass = 1800; s.vmax = 290; s.gears = 7;
     return s;
 }
 }
 
 extern "C" {
+float* fo_render(int frames);
 EMSCRIPTEN_KEEPALIVE void fo_create(int) {
     engine = std::make_unique<Engine>(c63());
+    tone[0] = tone[1] = Tone();
     studio = std::make_unique<Studio>();
     studio->volume = 0.9;
     engine->warmStart();
     engine->holdRpm = true;                    // the crankshaft follows the game, not the gas
     target = revs = engine->spec.idle; pedal = cut = blip = 0; lastGear = 0;
+    for (int i = 0; i < 60; i++) fo_render(BLOCK_MAX); // let the thump of the start pass unheard
 }
 EMSCRIPTEN_KEEPALIVE double fo_idle()    { return engine->spec.idle; }
 EMSCRIPTEN_KEEPALIVE double fo_redline() { return engine->spec.redline; }
@@ -90,6 +112,8 @@ EMSCRIPTEN_KEEPALIVE float* fo_render(int frames) {
         engine->omega = revs * 2 * PI / 60;
         studio->render(*engine, buffer + 2 * i, n);
     }
+    const double gain = 1.25 * (1 + 0.8 * std::exp(-std::max(0.0, revs - 700) / 500) * (1 - std::clamp(pedal, 0.0, 1.0))); // the idle is close to the ear
+    for (int i = 0; i < frames * 2; i++) buffer[i] = tone[i & 1](buffer[i], studio->mic == 2, gain);
     return buffer;
 }
 }
