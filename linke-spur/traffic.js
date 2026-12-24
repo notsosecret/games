@@ -1,8 +1,8 @@
 // Everyone else on the road. They follow the car in front (intelligent driver model), overtake on the left and move back right.
-import { G, frame, at, put, bend, lanesAt, limitAt, clamp, lerp, rng } from './geo.js?v=23';
-import { ringAt, ours, turn, oncoming } from './rings.js?v=21';
-import { gap as light } from './lights.js?v=1';
-import { SIZE } from './cars.js?v=28';
+import { G, frame, at, put, bend, lanesAt, limitAt, clamp, lerp, rng } from './geo.js?v=24';
+import { ringAt, ours, turn, oncoming } from './rings.js?v=22';
+import { gap as light } from './lights.js?v=2';
+import { SIZE } from './cars.js?v=29';
 const KINDS = ['sedan', 'estate', 'hatch', 'suv', 'coupe', 'van', 'truck', 'coach'], COL = [[0.55, 0.56, 0.57], [0.5, 0.51, 0.53], [0.016, 0.017, 0.02], [0.02, 0.02, 0.024], [0.62, 0.62, 0.6], [0.1, 0.105, 0.115], [0.12, 0.13, 0.14], [0.02, 0.05, 0.14], [0.03, 0.09, 0.24], [0.28, 0.014, 0.018], [0.05, 0.085, 0.07], [0.2, 0.17, 0.13]], TARP = [[0.55, 0.55, 0.53], [0.03, 0.1, 0.3], [0.4, 0.03, 0.03], [0.05, 0.2, 0.1], [0.5, 0.3, 0.03], [0.1, 0.11, 0.13]];
 export const cars = [], rule = { clear: false }; // clear: nobody else on our carriageway, for the jet
  let R = Math.random, density = 1, id = 0;

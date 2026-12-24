@@ -87,8 +87,8 @@ vW=position.xz/9000.;vP=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;float
 if(k>.5&&k<1.5){vec2 c=vec2(2.9,2.8),p=mod(vU.xy,c)/c,id=floor(vU.xy/c);float w=step(.3,p.x)*step(p.x,.68)*step(.3,p.y)*step(p.y,.78);float fr=step(.25,p.x)*step(p.x,.73)*step(.26,p.y)*step(p.y,.82);float r=fract(sin(dot(id,vec2(12.98,78.23)))*43758.5);w*=step(.12,r);fr*=step(.12,r);
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.36,.28),fr*.6);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.05,.065,.08),w);lit=w*step(.6,fract(r*7.3));}
 if(k>1.5&&k<2.5){vec2 p=vec2(mod(vU.x,1.6)/1.6,mod(vU.y,3.4)/3.4);float w=step(.06,p.x)*step(.4,p.y)*step(p.y,.82);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.07,.09,.11),w*.9);lit=w*step(.75,fract(sin(dot(floor(vU.xy/vec2(4.8,3.4)),vec2(12.98,78.23)))*43758.5));}
-if(k>2.5&&k<3.5){diffuseColor.rgb*=.8+.35*smoothstep(.1,.25,fract(vU.x*3.2));}
-if(k>3.5&&k<4.5){diffuseColor.rgb*=.78+.3*smoothstep(.05,.3,fract(vU.y*2.6));}}`,
+if(k>2.5&&k<3.5){diffuseColor.rgb*=mix(.8+.35*smoothstep(.1,.25,fract(vU.x*3.2)),1.09,clamp(fwidth(vU.x*3.2)*2.5-.25,0.,1.));}
+if(k>3.5&&k<4.5){diffuseColor.rgb*=mix(.78+.3*smoothstep(.05,.3,fract(vU.y*2.6)),1.03,clamp(fwidth(vU.y*2.6)*2.5-.25,0.,1.));}}`,
     glow: 'outgoingLight+=vec3(1.,.72,.38)*lit*uNight*.9;' });
   M.flat = patch(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), { key: 'flat', uniforms: un,
     vert: v => v.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;'), head: 'uniform sampler2D uN;varying vec3 vP;',

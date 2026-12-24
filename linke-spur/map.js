@@ -1,6 +1,6 @@
 // The map: the real route on the satellite picture. Tap the picture or move the slider to pick a place, then drive from there.
-import { G, frame, clamp } from './geo.js?v=23';
-import { board } from './rest.js?v=12';
+import { G, frame, clamp } from './geo.js?v=24';
+import { board } from './rest.js?v=13';
 import { ROADS } from './roads.js?v=16';
 const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg', PAD = () => G.rural ? 45 : 80;
 const TOWNS = [['Salzburg', 1500, 1], ['Bad Reichenhall', 'Bad Reichenhall', 1], ['Traunstein', 'Traunstein', 1], ['Chiemsee', 'Übersee', 0], ['Rosenheim', 'Rosenheim', 0], ['Irschenberg', 'Irschenberg', 1], ['Holzkirchen', 'Holzkirchen', 1], ['Munich', 1e9, 0]];

@@ -1,14 +1,14 @@
 // Builds the landscape in 500 m pieces around the car, from the real route, terrain, forests and buildings.
 import { ROADS } from './roads.js?v=16';
-import { M, U, T, tex } from './mats.js?v=9';
-import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend, below, borrow, copy, has, load } from './geo.js?v=23';
-import * as Hoch from './hochfelln.js?v=5';
-import * as Cross from './cross.js?v=6';
-import * as Rings from './rings.js?v=21';
-import * as Rest from './rest.js?v=12';
-import * as Pit from './pit.js?v=12';
-import * as S from './signs.js?v=29';
-import { lot } from './cars.js?v=28';
+import { M, U, T, tex } from './mats.js?v=10';
+import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend, below, borrow, copy, has, load } from './geo.js?v=24';
+import * as Hoch from './hochfelln.js?v=6';
+import * as Cross from './cross.js?v=7';
+import * as Rings from './rings.js?v=22';
+import * as Rest from './rest.js?v=13';
+import * as Pit from './pit.js?v=13';
+import * as S from './signs.js?v=30';
+import { lot } from './cars.js?v=29';
 export const CH = 500; const V = { x: 0, y: 0, z: 0 };
 let scene, root, bank = 0, chunks = new Map(), queue = [], strips = {}, signs, farGroup; export const origin = { x: 0, z: 0 };
 const C = (r, g, b) => [r, g, b];
@@ -153,10 +153,22 @@ function rails(ch) {
   const f = [B.mesh(M.steel, false, false), W.mesh(M.flat, true, true)]; return f;
 }
 function post(B, v, r, h, ang, col) { const c = Math.cos(ang) * r, s = Math.sin(ang) * r, P = [[c, s], [-s, c], [-c, -s], [s, -c]]; for (let i = 0; i < 4; i++) { const a = P[i], b = P[(i + 1) % 4]; B.face([[v[0] + a[0], v[1], v[2] + a[1]], [v[0] + a[0], v[1] + h, v[2] + a[1]], [v[0] + b[0], v[1] + h, v[2] + b[1]], [v[0] + b[0], v[1], v[2] + b[1]]], col); } }
+// Where a small road crosses ours, it is drawn up to our edge and not across our asphalt: short steps near us, and which of them to leave out.
+const onUs = (s, d) => d < at(G.wR, s) - 0.2 && d > -at(G.wL, s) + 0.2;
+function fine(r) {
+  if (r.fine || r.k > 4 || r.mid || !G.rural) return r; r.fine = true; const S = [], D = []; for (let i = 0; i < r.s.length; i++) { if (i) { const a = r.s[i - 1], b = r.d[i - 1], l = Math.hypot(r.s[i] - a, r.d[i] - b), n = l > 2 && Math.min(Math.abs(b), Math.abs(r.d[i])) < 40 && (b * r.d[i] < 0 || Math.min(Math.abs(b), Math.abs(r.d[i])) < 12) ? Math.ceil(l / 1.5) : 1; for (let k = 1; k < n; k++) { S.push(lerp(a, r.s[i], k / n)); D.push(lerp(b, r.d[i], k / n)); } } S.push(r.s[i]); D.push(r.d[i]); } r.s = Float32Array.from(S); r.d = Float32Array.from(D); return r;
+}
+// Pavements with a kerb on both sides of the streets of Traunstein, wherever houses stand. They stop where a side road comes in.
+const PAVE = 2.1, paves = (s, d) => { const e = (d > 0 ? at(G.wR, s) : at(G.wL, s)); return G.id.startsWith('ts/') && Math.abs(d) < e + PAVE + 0.9 && inTown(s) && cover(s, Math.sign(d) * (e + 6)) === 8; }; // a footpath right beside the road is our pavement
+function pavement(ch, B) {
+  if (!G.id.startsWith('ts/')) return; const top = C(0.24, 0.235, 0.225), kerb = C(0.36, 0.355, 0.34), R = []; for (const r of G.rib) if (r.k < 4 && r.w >= 3 || r.k === 5) for (let i = 0; i < r.s.length; i++) if (r.s[i] > ch.s0 - 30 && r.s[i] < ch.s1 + 30 && Math.abs(r.d[i]) < 22) { const n = i ? Math.ceil(Math.hypot(r.s[i] - r.s[i - 1], r.d[i] - r.d[i - 1]) / 2) : 1; if (n > 60) continue; for (let k = 1; k <= n; k++) { const t = i ? k / n : 1, j = Math.max(0, i - 1); R.push([lerp(r.s[j], r.s[i], t), lerp(r.d[j], r.d[i], t), r.w / 2]); } }
+  for (const sd of [1, -1]) { let p = null; for (let s = ch.s0; s <= ch.s1 + 0.1; s += 2.5) { const S = clamp(s, 1, G.L - 1), e = (sd > 0 ? at(G.wR, S) : at(G.wL, S)) + 0.12, m = sd * (e + PAVE / 2); if (!inTown(S) || cover(S, sd * (e + 6)) !== 8 || onBridge(S, 6) || inTunnel(S, 12) || Rings.ringAt(S, 12) || Cross.plain(S) || R.some(q => Math.abs(q[0] - S) < q[2] + 1.6 && Math.abs(q[1] - m) < q[2] + PAVE / 2)) { p = null; continue; }
+    const q = [w(S, sd * e), w(S, sd * e), w(S, sd * (e + 0.14)), w(S, sd * (e + PAVE)), w(S, sd * (e + PAVE))]; q[0][1] -= 0.02; for (const k of [1, 2, 3]) q[k][1] += 0.11; q[4][1] -= 0.35; if (p) for (const [k, c] of [[0, kerb], [1, kerb], [2, top], [3, top]]) { const F = [p[k], q[k], q[k + 1], p[k + 1]]; B.face(sd > 0 ? F.reverse() : F, c); } p = q; mark(ch, S, m, 1.4); } }
+}
 function sideRoads(ch) {
   const { s0, s1, o } = ch, B = new Buf(o), X = new Buf(o, ['aD', 2], ['aW', 3]), cols = [C(0.115, 0.115, 0.12), C(0.13, 0.13, 0.13), C(0.15, 0.148, 0.14), C(0.25, 0.22, 0.17), C(0.2, 0.18, 0.16)];
-  const V = new Buf(o); for (const r of G.rib) { if (r.s[0] < s0 || r.s[0] >= s1) continue; if (r.own) continue; if (r.k > 5) { const fit = zone && ch.am ? meet : null; Rest.slip(r, X, V, slipGround, fit, fit && (c => own8(c[0], c[2]).e < NEAR)); Rest.gore(r, V, fit); continue; } let p = null, run = 0; const n = r.s.length; let mid = r.mid || Array.from(r.s, (v, i) => gw(clamp(v, 1, G.L - 1), r.d[i], 0.08 + Math.min(0.35, Math.abs(r.d[i]) * 0.0016))); if (zone && ch.am && r.k === 5) mid = mid.map(meet); for (let i = 0; i < n; i++) { if (!ch.am && Cross.covers(mid[i]) || tube(r.s[i], r.d[i], 10)) { p = null; continue; } if (zone) { const c = mid[i], o8 = own8(c[0], c[2]).e; if (ch.am ? r.k !== 5 && o8 < NEAR + 10 : o8 > NEAR + 10 && its(c[0], c[2])) { p = null; continue; } } const a = mid[Math.max(0, i - 1)], b = mid[Math.min(n - 1, i + 1)], c = mid[i], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, ex = -(b[2] - a[2]) / l * r.w / 2, ez = (b[0] - a[0]) / l * r.w / 2, f = frame(r.s[i]), dd = ex * f.ty + ez * f.tx, ds = ex * f.tx - ez * f.ty, side = k => ground(clamp(r.s[i] + ds * k, 1, G.L - 1), r.d[i] + dd * k) - ground(clamp(r.s[i], 1, G.L - 1), r.d[i]), h = [-1, 1].map(k => clamp(side(k), -0.12 * r.w, 0.12 * r.w)), y = Math.max(h[0], h[1], 0), q = [-1, 1].map((k, j) => [c[0] + ex * k, c[1] + lerp(h[j], y, 0.6), c[2] + ez * k]); if (r.mid) q[0][1] = q[1][1] = c[1]; if (p) { if (zone && ch.am && r.k === 5) { q[0] = meet(q[0]); q[1] = meet(q[1]); } const F = [p[0], q[0], q[1], p[1]], nrm = (F[1][2] - F[0][2]) * (F[2][0] - F[0][0]) - (F[1][0] - F[0][0]) * (F[2][2] - F[0][2]); if (r.k === 5) { const e = r.w - 0.5, W = [-e, 3, e], u = r.s[0] + run, k = [[p[0], -0.4, u - l], [q[0], -0.4, u], [q[1], r.w - 0.1, u], [p[1], r.w - 0.1, u - l]].map(([v, x, y]) => X.v(v[0], v[1], v[2], 0, 1, 0, null, [x, y], W)); nrm < 0 ? X.i.push(k[0], k[2], k[1], k[0], k[3], k[2]) : X.i.push(k[0], k[1], k[2], k[0], k[2], k[3]); } else B.face(nrm < 0 ? F.reverse() : F, cols[r.k]); } p = q; run += l; } }
-  return [B.mesh(M.side, false, true), X.mesh(M.road, false, true), V.mesh(M.flat, false, true), ...(mouth.length && !ch.am ? [paved(ch)] : [])];
+  const V = new Buf(o); for (const r of G.rib) { if (r.s[0] < s0 || r.s[0] >= s1) continue; if (r.own) continue; if (!ch.am) fine(r); if (r.k > 5) { const fit = zone && ch.am ? meet : null; Rest.slip(r, X, V, slipGround, fit, fit && (c => own8(c[0], c[2]).e < NEAR)); Rest.gore(r, V, fit); continue; } let p = null, run = 0; const n = r.s.length; let mid = r.mid || Array.from(r.s, (v, i) => gw(clamp(v, 1, G.L - 1), r.d[i], 0.08 + Math.min(0.35, Math.abs(r.d[i]) * 0.0016))); if (zone && ch.am && r.k === 5) mid = mid.map(meet); for (let i = 0; i < n; i++) { if (!ch.am && Cross.covers(mid[i]) || tube(r.s[i], r.d[i], 10) || r.fine && (onUs(r.s[i], r.d[i]) || r.w < 3 && paves(r.s[i], r.d[i]))) { p = null; continue; } if (zone) { const c = mid[i], o8 = own8(c[0], c[2]).e; if (ch.am ? r.k !== 5 && o8 < NEAR + 10 : o8 > NEAR + 10 && its(c[0], c[2])) { p = null; continue; } } const a = mid[Math.max(0, i - 1)], b = mid[Math.min(n - 1, i + 1)], c = mid[i], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, ex = -(b[2] - a[2]) / l * r.w / 2, ez = (b[0] - a[0]) / l * r.w / 2, f = frame(r.s[i]), dd = ex * f.ty + ez * f.tx, ds = ex * f.tx - ez * f.ty, side = k => ground(clamp(r.s[i] + ds * k, 1, G.L - 1), r.d[i] + dd * k) - ground(clamp(r.s[i], 1, G.L - 1), r.d[i]), h = [-1, 1].map(k => clamp(side(k), -0.12 * r.w, 0.12 * r.w)), y = Math.max(h[0], h[1], 0), q = [-1, 1].map((k, j) => [c[0] + ex * k, c[1] + lerp(h[j], y, 0.6), c[2] + ez * k]); if (r.mid) q[0][1] = q[1][1] = c[1]; if (p) { if (zone && ch.am && r.k === 5) { q[0] = meet(q[0]); q[1] = meet(q[1]); } const F = [p[0], q[0], q[1], p[1]], nrm = (F[1][2] - F[0][2]) * (F[2][0] - F[0][0]) - (F[1][0] - F[0][0]) * (F[2][2] - F[0][2]); if (r.k === 5) { const e = r.w - 0.5, W = [-e, 3, e], u = r.s[0] + run, k = [[p[0], -0.4, u - l], [q[0], -0.4, u], [q[1], r.w - 0.1, u], [p[1], r.w - 0.1, u - l]].map(([v, x, y]) => X.v(v[0], v[1], v[2], 0, 1, 0, null, [x, y], W)); nrm < 0 ? X.i.push(k[0], k[2], k[1], k[0], k[3], k[2]) : X.i.push(k[0], k[1], k[2], k[0], k[2], k[3]); } else B.face(nrm < 0 ? F.reverse() : F, cols[r.k]); } p = q; run += l; } }
+  if (!ch.am) pavement(ch, B); return [B.mesh(M.side, false, true), X.mesh(M.road, false, true), V.mesh(M.flat, false, true), ...(mouth.length && !ch.am ? [paved(ch)] : [])];
 }
 function services(ch) { // parking areas and petrol stations
   if (!G.fuel) return null; const { s0, s1, o, g } = ch, B = new Buf(o), sign = (b, x, y, z, turn) => { const q = S.mesh(b); q.position.set(x - o.x, y + b.h / 2, z - o.z); q.rotation.y = turn; g.add(q); ch.free.push(q); };
