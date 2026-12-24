@@ -97,7 +97,7 @@ The landing page is `sway/welcome.html`: https://notsosecret.github.io/games/swa
 
 An open-world fantasy RPG in `orrowen/`: one island, 57 places, 11 dungeons, a main story and ten side quests. Play: https://notsosecret.github.io/games/orrowen/
 
-The whole game is `orrowen/index.html`: styles, fonts, three.js r186 (MIT) and the game code are all inside it, so it loads nothing else to play. The code sections are marked with their original file names, such as `// ../orrowen/js/player.js`. Saves are kept in the browser (localStorage). Alegreya Sans and Grenze Gotisch are under the SIL Open Font License (`orrowen/OFL.txt`).
+The whole game is `orrowen/index.html`: styles, fonts, three.js r186 (MIT) and the game code are all inside it, except for the scanned surfaces and models of the Emberwood in `orrowen/assets/` (7 MB). If those fail to load, the Emberwood falls back to its painted look. They are made from CC0 scans by [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com). The code sections are marked with their original file names, such as `// ../orrowen/js/player.js`. Saves are kept in the browser (localStorage). Alegreya Sans and Grenze Gotisch are under the SIL Open Font License (`orrowen/OFL.txt`).
 
 Keyboard and mouse: WASD to move, mouse to look, left button to attack, right button to block, F to cast, E to use, Space to jump, X to dodge, M for the map, I for the satchel, Esc for settings. Touch controls appear on phones.
 
