@@ -1,7 +1,9 @@
 // The street at every place of the country roads: [from s, number, name]. Names and numbers come from OpenStreetMap.
 // 'Ramp' is a slip road of the A 8.
-import { ROADS, ref } from './roads.js?v=15';
+import { STREETS as TRAUNSTEIN } from './traunstein.js?v=1';
+import { ROADS, ref } from './roads.js?v=16';
 const STREETS = {
+  ...TRAUNSTEIN,
   ks: [[0, '', 'Ramp'], [220, 'St 2096', ''], [8065, '', ''], [8110, '', 'Bahnhofstraße'], [8405, '', 'Staudacher Straße'], [10770, '', 'Bahnhofstraße'], [10985, '', 'Schlechinger Straße'], [11565, 'B 307', ''], [14150, 'B 307', 'Achentalstraße'], [14450, 'B 307', 'Raitener Straße'], [17350, 'B 307', 'Hauptstraße'], [18320, 'B 307', 'Kirchplatz'], [18625, 'B 307', ''], [20475, 'B 307', 'Klobensteiner Straße'], [24860, 'B 176', 'Klobensteiner Straße'], [25755, 'B 176', 'Alleestraße'], [25825, '', 'Dorf']],
   kw: [[0, '', 'Ramp'], [220, 'St 2096', ''], [8065, '', ''], [8110, '', 'Bahnhofstraße'], [8405, '', 'Staudacher Straße'], [10770, '', 'Bahnhofstraße'], [10985, '', 'Schlechinger Straße'], [11565, 'B 307', ''], [11625, '', 'Schlechinger Straße'], [12300, '', 'Hauptstraße'], [13890, '', ''], [14170, '', 'Hauptstraße'], [15055, '', ''], [15165, '', 'Hauptstraße'], [16055, '', ''], [17275, '', 'Dorfstraße'], [18270, '', 'Chiemseestraße'], [24825, '', 'Dorfstraße'], [25580, '', 'Kirchplatz'], [25730, '', 'Rathausplatz'], [25785, '', 'Tiroler Straße'], [27485, 'B 172', 'Tiroler Straße'], [27600, 'B 172', 'Kaltenbach'], [31085, 'B 172', ''], [31425, 'B 172', 'Schwandorf'], [31850, 'B 172', 'Lendgasse'], [31990, 'B 172', ''], [32060, 'B 176', 'Alleestraße'], [32945, '', 'Dorf']],
   rs: [[0, '', 'Dorf'], [220, 'B 176', ''], [260, 'B 176', 'Klobensteiner Straße'], [1125, 'B 307', 'Klobensteiner Straße'], [5510, 'B 307', ''], [7360, 'B 307', 'Kirchplatz'], [7665, 'B 307', 'Hauptstraße'], [8635, 'B 307', 'Raitener Straße'], [11535, 'B 307', 'Achentalstraße'], [11835, 'B 307', ''], [14385, '', 'Schlechinger Straße'], [15005, '', 'Bahnhofstraße'], [15220, '', 'Staudacher Straße'], [17585, '', 'Bahnhofstraße'], [17930, 'St 2096', ''], [25865, '', 'Ramp']],

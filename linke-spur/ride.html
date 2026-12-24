@@ -53,7 +53,7 @@ select{padding-right:34px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='
 </form>
 <script type="module">
 // Builds a link to the game with a ride in it. main.js reads it (shared): ride, from, to, car, look, dens, name
-import { read, roadMap, km, join, at } from './roadmap.js?v=1';
+import { read, roadMap, km, join, at } from './roadmap.js?v=2';
 const $ = id => document.getElementById(id), opt = (v, t) => new Option(t, v); let map, R = null;
 try {
   const now = Math.floor(Date.now() / 6e5), [d, game, { LOOKS }] = await Promise.all([read(), fetch('main.js?' + now).then(r => r.text()), import('./sky.js?' + now).catch(() => ({ LOOKS: { morning: { name: 'Morning' }, evening: { name: 'Evening' }, rain: { name: 'Rain' }, night: { name: 'Night' } } }))]), { ROADS, OTHER, J } = d;
@@ -61,7 +61,7 @@ try {
   // the cars, from the list in main.js
   for (const m of game.slice(game.indexOf('MODELS = ['), game.indexOf('\n];')).matchAll(/id: '([^']+)', name: '([^']+)', info: '([^']+)'/g)) $('car').append(opt(m[1], `${m[2]}, ${m[3]}`)); for (const k in LOOKS) $('look').append(opt(k, LOOKS[k].name));
   const back = id => /^a\d-\d+r$/.test(id) ? id.slice(0, -1) : null, lineOf = id => { for (const q of d.roads) if (q.id === id) return [q, 0]; const o = OTHER[id] || back(id); for (const q of d.roads) if (q.id === o) return [q, 1]; return null; };
-  const groups = {}; for (const id in ROADS) { const q = ROADS[id]; if (q.link || !lineOf(id)) continue; const g = q.land ? 'Belgium' : q.places ? 'Country roads' : q.num || 'A 8'; (groups[g] = groups[g] || []).push(id); }
+  const groups = {}; for (const id in ROADS) { const q = ROADS[id]; if (q.link || !lineOf(id)) continue; const g = q.land ? 'Belgium' : q.area ? q.area : q.places ? 'Country roads' : q.num || 'A 8'; (groups[g] = groups[g] || []).push(id); }
   for (const g of Object.keys(groups).sort((a, b) => /^A \d/.test(b) - /^A \d/.test(a) || a.localeCompare(b, 'en', { numeric: true }))) $('group').append(opt(g, g)); if (groups['Country roads']) $('group').append([...$('group').options].find(o => o.value === 'Belgium') || '');
   const list = g => { $('road').replaceChildren(...groups[g].map(id => opt(id, ROADS[id].short || `${ROADS[id].from} to ${ROADS[id].goal}`))); };
   const stops = () => { const q = ROADS[R.id], out = q.places ? q.places.filter(p => p[2] && p[0] > 500 && p[0] < R.L - 900).map(p => [p[0] + 300, p[1]]) : (J.exits[R.id] || []).map(e => [e[0] + 350, e[1]]); return out; };

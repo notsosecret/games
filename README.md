@@ -103,7 +103,7 @@ Keyboard and mouse: WASD to move, mouse to look, left button to attack, right bu
 
 # Linke Spur
 
-A drive on the A 1 and A 8 between Salzburg and Munich in `linke-spur/`, 135 km at true length in either direction, and on the country roads from the Grabenstätt exit to Kössen, via Schleching (26 km) or via Reit im Winkl (33 km), there and back. All single-digit autobahns, A 1 to A 9, are there too: 44 sections of about 120 km, both ways, that lead into each other, with a choice where two of them meet. One road is in Belgium: Ertvelde to Eeklo, 13 km, there and back. Play: https://notsosecret.github.io/games/linke-spur/
+A drive on the A 1 and A 8 between Salzburg and Munich in `linke-spur/`, 135 km at true length in either direction, and on the country roads from the Grabenstätt exit to Kössen, via Schleching (26 km) or via Reit im Winkl (33 km), there and back. All single-digit autobahns, A 1 to A 9, are there too: 44 sections of about 120 km, both ways, that lead into each other, with a choice where two of them meet. Traunstein and its main roads are a network of their own: 16 drives (about 47 km of road) with a choice at every junction, reached from the exits Bergen, Siegsdorf-West and Siegsdorf-Ost. One road is in Belgium: Ertvelde to Eeklo, 13 km, there and back. Play: https://notsosecret.github.io/games/linke-spur/
 
 | | Touch | Keyboard |
 |---|---|---|
@@ -121,6 +121,8 @@ With the siren on, cars ahead leave your lane and stay out of it (`P.siren` in `
 Files: `main.js` (driving, cars, controls, rules, camera), `roads.js` (the roads, their places and the forks; its first lines say how to add a road), `map.js` (the map), `geo.js` (loads the route), `world.js` (landscape and road, built in 500 m pieces), `mats.js` (materials), `rest.js` (slip roads, service areas and petrol stations beside the autobahn; their places come from `exits.json` next to each route, made from Overture Maps data), `pit.js` (driving through a petrol station), `signs.js`, `cars.js`, `c63body.js` and `c63.js` (outside and inside of the C 63 S, modelled from photos, with an invented number plate), `hyper.js` (outside of the U9 Xtreme), `traffic.js`, `rockets.js` (blows up whatever blocks your lane), `line.js` (the racing line and how fast each metre can be taken; cruise follows it, uses all lanes when they are empty and overtakes), `siren.js` (the blue lights: roof bar, flashers, glare and the light they throw), `skid.js` (the rear stepping out in fast corners, tyre smoke and rubber), `sky.js` (morning, evening, rain, night), `audio.js` (road and wind noise, plus the shared `engine/`), `v8/` (the sound of the C 63 S: the same simulation with its own engine, built by `v8/src/build.sh`). It also uses `drift/lib/three.min.js` and `tilt.js`.
 
 `roads.html` is a separate page with a map and a list of every road in the game. It reads the list from `roads.js` and the lines from `data/roads.json`; run `python3 linke-spur/roads.py` after adding a road.
+
+Traunstein is in `traunstein.js` (names, signs, streets and every choice at a junction, written by a script from the road data) and `data/ts/`: one folder for each drive, and short ones, named after three junctions, for the turns between them.
 
 `ride.html` sets up a ride (road, start, finish, car, conditions, traffic, name) and puts it into a link that `main.js` reads (`shared`). Both pages draw their map with `roadmap.js`.
 

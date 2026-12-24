@@ -50,7 +50,7 @@ a{color:inherit;text-underline-offset:3px}
   <div class="views" id="views"></div><div class="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button></div></div>
 <div id="list"></div>
 <script type="module">
-import { read, roadMap, km, join } from './roadmap.js?v=1';
+import { read, roadMap, km, join } from './roadmap.js?v=2';
 const $ = id => document.getElementById(id); let map;
 let area = 'Germany'; const views = {};
 function show(name) { area = name; for (const b of $('views').children) b.setAttribute('aria-pressed', b.textContent === name); if (name) { choose(null); area = name; map.fit(views[name]); for (const b of $('views').children) b.setAttribute('aria-pressed', b.textContent === name); } }
@@ -60,12 +60,12 @@ try {
   const { J, autobahn: A, country: L, soon } = await read().then(d => { map = roadMap($('c'), d, R => choose(R), () => area && views[area] && map.fit(views[area])); return d; });
   $('zi').onclick = () => map.zoom(1.7); $('zo').onclick = () => map.zoom(1 / 1.7);
   const sum = a => a.reduce((n, q) => n + q.km, 0), extra = L.filter(q => !J.lines[q.id]), groups = []; for (const n of [...new Set(A.map(q => q.num))]) groups.push([n, A.filter(q => q.num === n)]);
-  const co = L.filter(q => !q.be), be = L.filter(q => q.be); groups.push(['Country roads', co], ['Belgium', be]); if (soon.length) groups.push(['Being built', soon]);
+  const co = L.filter(q => !q.be && !q.area), areas = [...new Set(L.map(q => q.area).filter(Boolean))].map(n => [n, L.filter(q => q.area === n)]), be = L.filter(q => q.be); groups.push(['Country roads', co], ...areas, ['Belgium', be]); if (soon.length) groups.push(['Being built', soon]);
   for (const [n, q] of groups) { const h = document.createElement('h2'), s = document.createElement('span'); h.append(n); if (q[0] && q[0].kind === 'ab') { s.textContent = km(sum(q)); h.append(s); } $('list').append(h);
     for (const R of q) { const b = document.createElement('button'), i = document.createElement('i'), t = document.createElement('span'), k = document.createElement('span'); if (R.num) i.textContent = R.num; else i.className = R.kind === 'soon' ? 's' : 'l'; t.textContent = R.name; k.className = 'km'; k.textContent = R.km ? km(R.km) : 'soon'; b.append(i, t, k); b.road = R; b.setAttribute('aria-pressed', false); b.onclick = () => choose(map.pick === R ? null : R, map.pick !== R); $('list').append(b); } }
   const end = document.createElement('div'); end.innerHTML = '<a class="play" href="ride.html">Set up a ride and share it</a><a class="play" href="./">Play Linke Spur</a><p class="end">Lengths are for one direction, and you can drive every road both ways. Some country roads share a stretch, which the total counts once. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://docs.overturemaps.org/attribution">Overture Maps Foundation</a>.</p>'; $('list').append(end);
   $('sum').textContent = `${km(sum(A))} of autobahn and ${km(J.country + sum(extra))} of country roads are in the game.`;
-  views.Germany = join(A.map(q => q.lines[0].box)); views.Chiemgau = join([...co, ...soon].flatMap(q => q.lines.map(l => l.box))); if (be.length) views.Belgium = join(be.map(q => q.lines[0].box));
+  views.Germany = join(A.map(q => q.lines[0].box)); views.Chiemgau = join([...co, ...soon].flatMap(q => q.lines.map(l => l.box))); for (const [n, q] of areas) views[n] = join(q.map(R => R.lines[0].box)); if (be.length) views.Belgium = join(be.map(q => q.lines[0].box));
   for (const n in views) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => show(n); $('views').append(b); } window.__roads = map; document.fonts.load('700 14px Schild').then(map.draw, () => {}); map.size(); show('Germany');
 } catch (e) { console.error(e); $('sum').textContent = 'The roads could not be loaded. Check your connection and reload the page.'; }</script>
 </body>

@@ -14,13 +14,13 @@ export async function read() {
   const v = Math.floor(Date.now() / 6e5), [J, { ROADS, OTHER }, { SECTIONS }] = await Promise.all([fetch('data/roads.json?' + v).then(r => r.json()), import('./roads.js?' + v), import('./autobahn.js?' + v)]);
   const lands = J.lands.map(([c, a]) => [c, line(a)]), lakes = J.lakes.map(([n, a]) => [n, line(a)]); const towns = [];
   const ab = SECTIONS.map(q => { const R = ROADS[q[0]]; return { id: q[0], kind: 'ab', num: q[1], name: `${R.from} to ${R.goal}`, from: R.from, goal: R.goal, km: (q[4][1] - q[4][0]) / 1000 }; }); ab.push({ id: 'a8', kind: 'ab', num: 'A 8', name: 'Munich to Salzburg', from: ROADS.a8.from, goal: ROADS.a8.goal, km: J.km.a8 }); ab.sort((a, b) => a.num.localeCompare(b.num, 'en', { numeric: true }));
-  const land = []; for (const id in ROADS) { const R = ROADS[id]; if (R.link || !R.places || land.some(q => OTHER[q.id] === id)) continue; land.push({ id, kind: 'land', name: R.name.replace(/, N 448/, ''), from: R.from, goal: R.goal, be: R.land === 'be', more: R.more, places: R.places, km: J.km[id] }); }
+  const land = []; for (const id in ROADS) { const R = ROADS[id]; if (R.link || !R.places || land.some(q => OTHER[q.id] === id)) continue; land.push({ id, kind: 'land', name: R.name.replace(/, N 448/, ''), from: R.from, goal: R.goal, be: R.land === 'be', area: R.area, more: R.more, places: R.places, km: J.km[id] }); }
   await Promise.all([...ab, ...land].map(async R => { try { if (J.lines[R.id]) R.lines = [line(J.lines[R.id])]; else { const [a, k] = await slow(R.id); R.lines = [line(a)]; R.km = k; } } catch { R.lines = null; } }));
   const ok = q => q.lines, A = ab.filter(ok), L = land.filter(ok), soon = Object.entries(J.soon || {}).map(([n, a]) => ({ kind: 'soon', name: n + ' and its main roads', lines: a.map(line) }));
   for (const R of A) R.mid = at(R.lines[0], 0.5); const roads = [...A, ...soon, ...L];
   const add = (n, x, y, big, z) => { if (!towns.some(t => t.n === n && Math.hypot(t.x - x, t.y - y) < (big ? 1.5e-3 : 2e-4))) towns.push({ n, x, y, big, z }); };
   for (const R of A) { add(R.from, ...at(R.lines[0], 0), 1, 0); add(R.goal, ...at(R.lines[0], 1), 1, 0); }
-  for (const R of L) { if (!/^(Exit|Schl)/.test(R.from) && R.from !== 'Staudach') add(R.from, ...at(R.lines[0], 0), 0, 4); if (!/^Schl/.test(R.goal) && !R.more) add(R.goal, ...at(R.lines[0], 1), 0, 4); for (const [s, n, k] of R.places) if (k) add(n, ...at(R.lines[0], s / 1000 / R.km), 0, 7); } for (const R of soon) { const b = join(R.lines.map(l => l.box)); add('Traunstein', X(12.6485), Y(47.8695), 0, 3); }
+  for (const R of L) { if (!/^(Exit|Schl)/.test(R.from) && R.from !== 'Staudach') add(R.from, ...at(R.lines[0], 0), 0, 4); if (!/^(Schl|A 8)/.test(R.goal) && !R.more) add(R.goal, ...at(R.lines[0], 1), 0, 4); for (const [s, n, k] of R.places) if (k && n !== 'Traunstein') add(n, ...at(R.lines[0], s / 1000 / R.km), 0, 7); } add('Traunstein', X(12.6485), Y(47.8695), 0, 3);
   return { J, ROADS, OTHER, SECTIONS, autobahn: A, country: L, soon, roads, lands, lakes, towns };
 }
 export function roadMap(canvas, data, onpick, onsize = () => {}) {

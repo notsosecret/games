@@ -3,8 +3,10 @@
 //   places  [s, name, kind]: 1 = town signs where the limit drops to 50 near s, 0 = only a name on the way
 //   refs    [s, number]: the road number from s on.   border: where Germany and Austria meet
 //   fuel    [east, north, name]: petrol stations beside a country road, in metres of the map (see geo.js)
+//   area    the group in the menu, when it is not 'Country roads'
 //   ways    [s, rows, options]: yellow direction signs, s < 0 counts from the end.   kreis: the district on town signs
 import { SECTIONS, CROSS } from './autobahn.js?v=5';
+import * as Traunstein from './traunstein.js?v=1';
 const PLACES = {
   low: [[4850, 'Stegen', 0], [7950, 'Staudach-Egerndach', 1], [9900, 'Marquartstein', 1]],
 };
@@ -38,8 +40,8 @@ export const ROADS = {
 // auto: see on() below. exit: leaving through the exit lane counts as taking it. stop: ends the drive.
 export const OTHER = { a8: 'ae', ae: 'a8', ks: 'rs', rs: 'ks', kw: 'rw', rw: 'kw', be: 'eb', eb: 'be', bg: 'gb', gb: 'bg', bk: 'kb', kb: 'bk', gk: 'kg', kg: 'gk', ee: 'er', er: 'ee', xg: 'gb', xb: 'eb', xk: 'rs', yg: 'bg', yb: 'be', yk: 'ks' }; // the way back
 export const FORKS = {
-  a8: [{ at: 38628, exit: true, show: 1500, ask: 'Exit Bergen ahead', sign: 'Bergen', opts: [{ t: 'Stay on the A 8', sub: 'Munich' }, { t: 'Take the exit', sub: 'Bergen, Kössen, Schlipfinger Straße', go: ['bg', 12] }] }, { at: 44440, exit: true, show: 1500, ask: 'Exit Grabenstätt ahead', sign: 'Kössen', opts: [{ t: 'Stay on the A 8', sub: 'Munich' }, { t: 'Take the exit', sub: 'Marquartstein, Kössen', go: ['ks', 12] }] }, { at: 57374, exit: true, show: 1500, ask: 'Exit Bernau ahead', sign: 'Prien', opts: [{ t: 'Stay on the A 8', sub: 'Munich' }, { t: 'Take the exit', sub: 'Prien, Eggstätt', go: ['be', 12] }] }],
-  ae: [{ at: 77878, exit: true, show: 1500, ask: 'Exit Bernau ahead', sign: 'Prien', opts: [{ t: 'Stay on the A 8', sub: 'Salzburg' }, { t: 'Take the exit', sub: 'Prien, Eggstätt', go: ['xb', 42] }] }, { at: 90772, exit: true, show: 1500, ask: 'Exit Grabenstätt ahead', sign: 'Kössen', opts: [{ t: 'Stay on the A 8', sub: 'Salzburg' }, { t: 'Take the exit', sub: 'Marquartstein, Kössen', go: ['xk', 28] }] }, { at: 96566, exit: true, show: 1500, ask: 'Exit Bergen ahead', sign: 'Bergen', opts: [{ t: 'Stay on the A 8', sub: 'Salzburg' }, { t: 'Take the exit', sub: 'Bergen, Kössen, Schlipfinger Straße', go: ['xg', 40] }] }],
+  a8: [{ at: 38628, exit: true, show: 1500, ask: 'Exit Bergen ahead', sign: 'Bergen', opts: [{ t: 'Stay on the A 8', sub: 'Munich' }, { t: 'Take the exit', sub: 'Bergen, Kössen, Schlipfinger Straße', go: ['bg', 12] }, { t: 'Take the exit', sub: 'Traunstein, Erlstätt', go: ['ts/erl', 12] }] }, { at: 44440, exit: true, show: 1500, ask: 'Exit Grabenstätt ahead', sign: 'Kössen', opts: [{ t: 'Stay on the A 8', sub: 'Munich' }, { t: 'Take the exit', sub: 'Marquartstein, Kössen', go: ['ks', 12] }] }, { at: 57374, exit: true, show: 1500, ask: 'Exit Bernau ahead', sign: 'Prien', opts: [{ t: 'Stay on the A 8', sub: 'Munich' }, { t: 'Take the exit', sub: 'Prien, Eggstätt', go: ['be', 12] }] }],
+  ae: [{ at: 77878, exit: true, show: 1500, ask: 'Exit Bernau ahead', sign: 'Prien', opts: [{ t: 'Stay on the A 8', sub: 'Salzburg' }, { t: 'Take the exit', sub: 'Prien, Eggstätt', go: ['xb', 42] }] }, { at: 90772, exit: true, show: 1500, ask: 'Exit Grabenstätt ahead', sign: 'Kössen', opts: [{ t: 'Stay on the A 8', sub: 'Salzburg' }, { t: 'Take the exit', sub: 'Marquartstein, Kössen', go: ['xk', 28] }] }, { at: 96566, exit: true, show: 1500, ask: 'Exit Bergen ahead', sign: 'Bergen', opts: [{ t: 'Stay on the A 8', sub: 'Salzburg' }, { t: 'Take the exit', sub: 'Bergen, Kössen, Schlipfinger Straße', go: ['xg', 40] }, { t: 'Take the exit', sub: 'Traunstein, Erlstätt', go: ['ts/abe', 40] }] }],
   ks: [{ at: 11300, show: 750, until: 11580, ask: 'Which way to Kössen?', opts: [{ t: 'Via Schleching', sub: '14 km, through the gorge' }, { t: 'Via Reit im Winkl', sub: '21 km, over the pass', go: ['kw'] }] }],
   kw: [{ at: 11300, show: 750, until: 11580, ask: 'Which way to Kössen?', opts: [{ t: 'Via Reit im Winkl', sub: '21 km, over the pass' }, { t: 'Via Schleching', sub: '14 km, through the gorge', go: ['ks'] }] }],
 };
@@ -53,11 +55,16 @@ FORKS.eb = [{ ...side(14700, 78, 'yb', 205, 57), until: 14810 }, on(-8, 'a8', 57
 const town = (at, show, until, home, koe) => ({ at, show, until, ask: 'Bernhaupten. Where to?', opts: [{ t: 'Schlipfinger Straße 37', sub: '1 km', ...home }, { t: 'Kössen', sub: '30 km, via Bergen', go: koe }] });
 FORKS.bg = [town(780, 500, 965, {}, ['bk']), { at: -80, show: 420, ask: 'Schlipfinger Straße 37. Where next?', opts: [{ t: 'Stop here', sub: 'See your result', stop: true }, { t: 'Drive back', sub: 'A 8 or Kössen', go: ['gb', 85] }] }];
 FORKS.xg = [town(460, 400, 760, { go: ['bg', 765] }, ['bk', 765])]; FORKS.kg = [FORKS.bg[1]]; FORKS.bk = [on(13700, 'ks', 8304, 14200)]; FORKS.gk = [on(1100, 'bk', 1243, 1400)];
-FORKS.kb = [{ at: 12900, show: 700, until: 13260, ask: 'Bernhaupten. Where to?', opts: [{ t: 'To the A 8', sub: 'Munich or Salzburg' }, { t: 'Schlipfinger Straße 37', sub: '1 km', go: ['kg', 189] }] }, { ...side(13595, 95, 'yg', 440, 38), show: 320, until: 13740 }, on(-8, 'a8', 39245)];
-FORKS.gb = [{ at: 560, show: 500, until: 820, ask: 'Bahnhofstraße. Where to?', opts: [{ t: 'To the A 8', sub: 'Munich or Salzburg' }, { t: 'To Kössen', sub: '31 km, via Bergen', go: ['gk'] }] }, { ...side(1160, 95, 'yg', 440, 38), show: 320, until: 1305 }, on(-8, 'a8', 39245)];
+const toTown = (f, to) => ({ ...f, ask: 'A 8 ahead. Where to?', opts: [...f.opts, { t: 'Traunstein', sub: 'Vachendorf, Erlstätt', go: ['ts/sbb', to] }] });
+FORKS.kb = [{ at: 12900, show: 700, until: 13260, ask: 'Bernhaupten. Where to?', opts: [{ t: 'To the A 8', sub: 'Munich or Salzburg' }, { t: 'Schlipfinger Straße 37', sub: '1 km', go: ['kg', 189] }] }, { ...toTown(side(13595, 95, 'yg', 440, 38), 285), show: 320, until: 13740 }, on(-8, 'a8', 39245)];
+FORKS.gb = [{ at: 560, show: 500, until: 820, ask: 'Bahnhofstraße. Where to?', opts: [{ t: 'To the A 8', sub: 'Munich or Salzburg' }, { t: 'To Kössen', sub: '31 km, via Bergen', go: ['gk'] }] }, { ...toTown(side(1160, 95, 'yg', 440, 38), 285), show: 320, until: 1305 }, on(-8, 'a8', 39245)];
 for (const [id, back, km] of [['ee', 'er', 13], ['er', 'ee', 13]]) FORKS[id] = [{ at: -90, show: 700, ask: `${ROADS[id].goal}. Where next?`, opts: [{ t: `Stop in ${ROADS[id].goal}`, sub: 'See your result', stop: true }, { t: 'Drive back', sub: `${km} km to ${ROADS[back].goal}`, go: [back, 12] }] }];
 const viaBergen = at => ({ at, show: 900, until: at + 280, ask: 'Staudach. Which way to the A 8?', opts: [{ t: 'Via Grabenstätt', sub: '8 km' }, { t: 'Via Bergen', sub: '14 km', go: ['kb', 528] }] });
 FORKS.rs = [viaBergen(17560), { ...side(25240, 91, 'yk', 530, 44), until: 25440 }, on(-8, 'a8', 44560)]; FORKS.rw = [viaBergen(24700), { ...side(32380, 91, 'yk', 530, 44), until: 32580 }, on(-8, 'a8', 44560)];
+Object.assign(ROADS, Traunstein.ROADS); Object.assign(OTHER, Traunstein.OTHER); Object.assign(FORKS, Traunstein.FORKS);
+const siegsdorf = (at, name, city, sub, go) => ({ at, exit: true, show: 1500, ask: `Exit ${name} ahead`, sign: 'Traunstein', opts: [{ t: 'Stay on the A 8', sub: city }, { t: 'Take the exit', sub, go }] });
+FORKS.a8.push(siegsdorf(34945, 'Siegsdorf-Ost', 'Munich', 'Traunstein, Surberg', ['ts/sur', 12]), siegsdorf(36085, 'Siegsdorf-West', 'Munich', 'Traunstein, Waging', ['ts/wei', 12]));
+FORKS.ae.push(siegsdorf(99174, 'Siegsdorf-West', 'Salzburg', 'Traunstein, Waging', ['ts/sce', 28]), siegsdorf(100337, 'Siegsdorf-Ost', 'Salzburg', 'Traunstein, Surberg', ['ts/tne', 28]));
 const NAMES = { München: 'Munich', Nürnberg: 'Nuremberg', Köln: 'Cologne' }, english = n => NAMES[n] || n;
 // The other autobahns: every section in both directions. next, prev: the road that carries straight on, and the one before, with the place where they meet.
 for (const [id, num, from, to, cut, L, cutR, LR, prev, next] of SECTIONS) {

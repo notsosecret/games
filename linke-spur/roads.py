@@ -24,7 +24,7 @@ def pack(lonlat): # whole numbers of 0.00001 degrees, each as the step from the 
 
 if __name__ == '__main__':
     out = os.path.join(D, 'roads.json'); J = json.load(open(out)) if os.path.exists(out) else {}
-    src = open(os.path.join(D, '..', 'roads.js')).read(); back = dict(re.findall(r"(\w+): '(\w+)'", re.search(r'OTHER = \{(.*?)\}', src).group(1)))
+    src = open(os.path.join(D, '..', 'roads.js')).read() + open(os.path.join(D, '..', 'traunstein.js')).read(); back = {a: b for m in re.findall(r'OTHER = \{(.*?)\}', src) for a, b in re.findall(r"'?([\w/]+)'?: '([\w/]+)'", m)}
     todo = [('a8', 'route.bin')]; seen = {'a8', 'ae'}
     for i in re.findall(r"^  ([\w]+|'[\w/]+'): \{ (?!link)", src, re.M):
         i = i.strip("'")
