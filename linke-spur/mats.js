@@ -2,9 +2,10 @@
 import * as T from '../drift/lib/three.min.js?v=1';
 export const U = { // shared by every patched material
   uHaze: { value: 1 / 9000 }, uHazeC: { value: new T.Color(0.6, 0.7, 0.82) }, uSunC: { value: new T.Color(1, 0.9, 0.7) }, uSunV: { value: new T.Vector3(0, 1, 0) },
-  uHead: { value: 0 }, uHeadP: { value: new T.Vector3() }, uHeadD: { value: new T.Vector3(0, 0, -1) }, uNight: { value: 0 }, uWet: { value: 0 }, uTime: { value: 0 },
+  uHead: { value: 0 }, uHeadP: { value: new T.Vector3() }, uHeadD: { value: new T.Vector3(0, 0, -1) }, uNight: { value: 0 }, uWet: { value: 0 }, uTime: { value: 0 }, uBlue: { value: 0 }, uBlueP: { value: new T.Vector3() }, // where the blue lights are, and how bright
 };
-const HEAD = `uniform float uHaze,uHead,uNight,uWet,uTime;uniform vec3 uHazeC,uSunC,uSunV,uHeadP,uHeadD;
+const HEAD = `uniform float uHaze,uHead,uNight,uWet,uTime;uniform vec3 uHazeC,uSunC,uSunV,uHeadP,uHeadD;uniform float uBlue;uniform vec3 uBlueP;
+vec3 blues(vec3 alb,vec3 vp){if(uBlue<=0.)return vec3(0.);float d=length(vp-uBlueP);return (alb+.012)*vec3(.03,.2,1.)*uBlue*smoothstep(.3,2.6,d)/(9.+d*d);}
 vec3 hazed(vec3 c,vec3 vp){float d=length(vp);float f=1.-exp(-pow(d*uHaze,1.15));float s=pow(max(0.,dot(normalize(vp),uSunV)),6.);return mix(c,mix(uHazeC,uSunC,s*.55),f);}
 vec3 lamps(vec3 alb,vec3 vp){if(uHead<=0.)return vec3(0.);vec3 r=vp-uHeadP;float d=length(r);vec3 n=r/d;float a=dot(n,uHeadD);float up=n.y-uHeadD.y;float cone=(smoothstep(.55,.97,a)*.16+smoothstep(.9,1.,a)*.75)*(1.-smoothstep(.0,.05,up)*.8);return alb*uHead*cone*(13./(1.+d*d*.0009))*smoothstep(1.,9.,d);}
 `;
@@ -15,7 +16,7 @@ export function patch(m, o = {}) {
     if (o.color) f = f.replace('#include <color_fragment>', '#include <color_fragment>\n' + o.color);
     if (o.rough) f = f.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + o.rough);
     if (o.metal) f = f.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + o.metal);
-    f = f.replace('#include <opaque_fragment>', (o.glow || '') + '\noutgoingLight+=lamps(diffuseColor.rgb,-vViewPosition);\noutgoingLight=hazed(outgoingLight,-vViewPosition);\n#include <opaque_fragment>');
+    f = f.replace('#include <opaque_fragment>', (o.glow || '') + '\noutgoingLight+=lamps(diffuseColor.rgb,-vViewPosition)+blues(diffuseColor.rgb,-vViewPosition);\noutgoingLight=hazed(outgoingLight,-vViewPosition);\n#include <opaque_fragment>');
     sh.fragmentShader = f;
   }; m.customProgramCacheKey = () => o.key || 'plain'; return m;
 }

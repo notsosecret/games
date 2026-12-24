@@ -1,5 +1,5 @@
 // Autobahn signs, drawn to look like the German ones. Every name, exit number and distance comes from the route data.
-import { canvas, tex, signMat, T } from './mats.js?v=6';
+import { canvas, tex, signMat, T } from './mats.js?v=7';
 import { G, frame, lanesAt, km, at, bend, clamp } from './geo.js?v=11';
 import { ringAt } from './rings.js?v=8';
 import { ROADS, FORKS, ref } from './roads.js?v=9';

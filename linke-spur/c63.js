@@ -1,6 +1,6 @@
 // The inside of the C 63 S, modelled from photos of a real one. Metres from the middle of the car: x right, y up, z back.
-import { T, patch, canvas, tex, U } from './mats.js?v=6';
-import { Shape } from './cars.js?v=15';
+import { T, patch, canvas, tex, U } from './mats.js?v=7';
+import { Shape } from './cars.js?v=16';
 import { clamp, lerp } from './geo.js?v=11';
 const X = -0.37, TAU = Math.PI * 2, RED = '#e3141b', F = (w, s, i = '') => `${i} ${w} ${s}px Schild`;
 const LOOK = { // colour, roughness, metalness

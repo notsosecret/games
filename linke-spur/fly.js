@@ -1,10 +1,10 @@
 // Flying: what happens to the jet between lift-off and touchdown. On the road main.js drives it like a car, along s and d.
 // In the air P.air holds x (east), n (north), h (height of the wheels above sea level) and q, the attitude. P.s and P.d follow along
 // as the nearest place on the road, so that the landscape, the traffic and the map keep working.
-import { T } from './mats.js?v=6';
+import { T } from './mats.js?v=7';
 import { G, frame, at, bend, ground, cover, clamp, lerp, smooth } from './geo.js?v=11';
-import * as World from './world.js?v=15';
-import { LEN } from './jet.js?v=8';
+import * as World from './world.js?v=16';
+import { LEN } from './jet.js?v=9';
 const g9 = 9.81, E = new T.Euler(0, 0, 0, 'YXZ'), fw = new T.Vector3(), up = new T.Vector3(), Q = new T.Quaternion(), Q2 = new T.Quaternion(), v3 = new T.Vector3(), X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0), Z = new T.Vector3(0, 0, 1), f0 = {}, f1 = {};
 export const VR = 70, CEILING = 15000, vMax = h => (1480 + 930 * smooth(0, 11000, h)) / 3.6; // m/s
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), yawAt = s => { const f = frame(clamp(s, 10, G.L - 10), f1); return Math.atan2(-f.tx, f.ty); };

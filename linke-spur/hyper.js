@@ -2,9 +2,9 @@
 // design: C-shaped lamps, two channels through the bonnet, a light across the tail, swan-neck wing, double diffuser. Another car needs an entry in CARS and in PAINT.
 // t runs from the nose (0) to the tail (1); x right, y up, z back, in metres. The body is lofted from cross-sections:
 // sill to shoulder is drawn from the side picture, shoulder to middle from the top picture, the cabin is a second loft on top.
-import { T, U, patch, canvas, tex } from './mats.js?v=6';
-import { Shape } from './cars.js?v=15';
-import { rims } from './c63body.js?v=14';
+import { T, U, patch, canvas, tex } from './mats.js?v=7';
+import { Shape } from './cars.js?v=16';
+import { rims } from './c63body.js?v=15';
 import { clamp, lerp, smooth } from './geo.js?v=11';
 const TAU = Math.PI * 2;
 // A smooth line through points that never overshoots.

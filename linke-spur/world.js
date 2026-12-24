@@ -1,9 +1,9 @@
 // Builds the landscape in 500 m pieces around the car, from the real route, terrain, forests and buildings.
 import { ROADS } from './roads.js?v=9';
-import { M, U, T, tex } from './mats.js?v=6';
+import { M, U, T, tex } from './mats.js?v=7';
 import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend, below, borrow, copy } from './geo.js?v=11';
 import * as Rings from './rings.js?v=8';
-import * as S from './signs.js?v=14';
+import * as S from './signs.js?v=15';
 export const CH = 500; const V = { x: 0, y: 0, z: 0 };
 let scene, root, bank = 0, chunks = new Map(), queue = [], strips = {}, signs, farGroup; export const origin = { x: 0, z: 0 };
 const C = (r, g, b) => [r, g, b];
