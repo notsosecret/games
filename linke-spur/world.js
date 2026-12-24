@@ -1,8 +1,8 @@
 // Builds the landscape in 500 m pieces around the car, from the real route, terrain, forests and buildings.
 import { M, U, T, tex } from './mats.js?v=5';
-import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend } from './geo.js?v=6';
-import * as Rings from './rings.js?v=3';
-import * as S from './signs.js?v=9';
+import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend } from './geo.js?v=7';
+import * as Rings from './rings.js?v=4';
+import * as S from './signs.js?v=10';
 export const CH = 500; const V = { x: 0, y: 0, z: 0 };
 let scene, chunks = new Map(), queue = [], strips = {}, signs, farGroup; export const origin = { x: 0, z: 0 };
 const C = (r, g, b) => [r, g, b];
@@ -173,7 +173,7 @@ export function update(s, budget = 5, view = 5, air = null) { // keep the pieces
 }
 // From the air the shared 60 m satellite picture is too coarse, so nearby tiles get their own at 12 m, a few at a time.
 let pics = {}, busyPics = 0; const missing = new Set();
-function sharpen(x, z) { const F = G.far; if (!F.sky) return; const W = 45 * F.step; let n = 0; const near = G.tiles.filter(t => Math.abs(t.cx - x) < 19000 && Math.abs(t.cz - z) < 19000).sort((a, b) => Math.hypot(a.cx - x, a.cz - z) - Math.hypot(b.cx - x, b.cz - z));
+function sharpen(x, z) { const F = G.far; if (!F.sky) return; const W = 45 * F.step; let n = 0; const near = G.tiles.filter(t => (!F.tiles || F.tiles.includes(`${t.i / 45}_${t.j / 45}`)) && Math.abs(t.cx - x) < 19000 && Math.abs(t.cz - z) < 19000).sort((a, b) => Math.hypot(a.cx - x, a.cz - z) - Math.hypot(b.cx - x, b.cz - z));
   for (const t of near) { const k = `${t.i / 45}_${t.j / 45}`; if (n++ > 11) break; if (pics[k]) { pics[k].t = performance.now(); if (pics[k].m) for (const m of t.lod) if (m && m.material !== pics[k].m) m.material = pics[k].m; continue; } if (missing.has(k) || busyPics > 1) continue; busyPics++; const p = pics[k] = { t: performance.now() }, im = new Image(); im.onload = () => { busyPics--; if (pics[k] !== p) return; const q = tex(im, { an: 8 }); const ex = W / F.img / F.pw, ey = W / F.img / F.ph; q.repeat.set(1 / ex, 1 / ey); q.offset.set(-(t.i * F.step / F.img + F.po) / F.pw / ex, -(1 - ((t.j + 45) * F.step / F.img + F.po) / F.ph) / ey); q.updateMatrix(); p.m = M.farMade(q); }; im.onerror = () => { busyPics--; delete pics[k]; missing.add(k); }; im.src = `${F.sky}${k}.jpg?v=1`; }
   const all = Object.entries(pics); if (all.length > 16) { all.sort((a, b) => a[1].t - b[1].t); const [k, p] = all[0]; if (p.m) { for (const t of G.tiles) for (const m of t.lod) if (m && m.material === p.m) m.material = M.far; p.m.map.dispose(); p.m.dispose(); delete pics[k]; } }
 }
