@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preload" href="fonts/schild-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body data-screen="load">
 <canvas id="view" aria-label="View of the road"></canvas>
@@ -43,7 +43,7 @@ window.Pre = (() => {
   <div class="trip"><span id="h-left"></span><u><i id="h-bar"></i></u><span id="h-time"></span><span id="h-gear" hidden></span></div>
 </div>
 <div id="note" role="status"></div>
-<div id="fork" role="group" aria-labelledby="fork-q" hidden><b id="fork-q"></b><div id="fork-o"></div></div>
+<div id="fork" role="group" aria-labelledby="fork-q" hidden><b id="fork-q"></b><p id="fork-t" aria-hidden="true"><span id="fork-n"></span><b id="fork-d"></b></p><div id="fork-o"></div></div>
 <div id="swap" role="radiogroup" aria-label="Change car" hidden></div>
 <div id="fade" aria-hidden="true"></div>
 <div id="touch"><div id="pad" aria-label="Steering"><svg viewBox="0 0 24 24"><path d="M15 5v14l-9-7z"/></svg><i id="knob"></i><svg viewBox="0 0 24 24"><path d="M9 5v14l9-7z"/></svg></div><div class="pedals"><button id="b-brake">Brake</button><button id="b-gas">Gas</button></div></div>
@@ -85,6 +85,6 @@ window.Pre = (() => {
 <section id="fail" class="screen"><div class="sheet small"><h2>3D is off</h2><p>This game needs WebGL 2. Try an up-to-date Safari or Chrome.</p><a href="../">All games</a></div></section>
 <script src="../tilt.js"></script>
 <script src="../engine/engine.js?v=2"></script>
-<script type="module" src="main.js?v=56"></script>
+<script type="module" src="main.js?v=57"></script>
 </body>
 </html>
