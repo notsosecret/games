@@ -6,10 +6,17 @@ function claim() { // play with the ring switch on silent, as in the other games
   if (!silent) { const n = 4000, d = new DataView(new ArrayBuffer(44 + n)), w = (o, t) => [...t].forEach((c, i) => d.setUint8(o + i, c.charCodeAt(0))); w(0, 'RIFF'); d.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, 8000, true); d.setUint32(28, 8000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); w(36, 'data'); d.setUint32(40, n, true); for (let i = 0; i < n; i++) d.setUint8(44 + i, 128); silent = new Audio(URL.createObjectURL(new Blob([d.buffer], { type: 'audio/wav' }))); silent.loop = true; silent.setAttribute('playsinline', ''); }
   if (on) silent.play().catch(() => {}); else silent.pause();
 }
+// The electric cars: four motors on a fixed gear, so the pitch follows the road speed. 30,000 rpm at top speed.
+function electric(ac, out) {
+  const g = (v, to) => { const q = ac.createGain(); q.gain.value = v; q.connect(to); return q; }, all = g(0, out), cut = ac.createBiquadFilter(); cut.type = 'lowpass'; cut.frequency.value = 6000; cut.connect(all);
+  const V = [[1, 'sine', 0.5], [2, 'triangle', 0.34], [4.03, 'sine', 0.2], [6, 'sawtooth', 0.045], [6.05, 'sawtooth', 0.04], [0.25, 'triangle', 0.5]].map(([k, type, v]) => { const o = ac.createOscillator(), a = g(0, cut); o.type = type; o.connect(a); o.start(); return { k, v, o, a }; }); // k: tones per turn of the motor
+  return { ready: true, idle: 0, redline: 30000, pick() {}, close() { for (const q of V) { try { q.o.stop(); } catch { /* already stopped */ } } all.disconnect(); },
+    set({ rpm, throttle, live, cabin }) { const t = ac.currentTime, f = rpm / 60, r = rpm / 30000, on = live ? Math.min(1, r * 14) * (0.16 + 0.62 * throttle ** 0.7) * (cabin ? 0.6 : 1) : 0; all.gain.setTargetAtTime(on * 0.85, t, 0.05); cut.frequency.setTargetAtTime(cabin ? 1500 + 1800 * r : 3500 + 3500 * r, t, 0.1); for (const q of V) { const h = Math.max(20, f * q.k); q.o.frequency.setTargetAtTime(h, t, 0.03); q.a.gain.setTargetAtTime(q.v / (1 + (h / 2200) ** 2), t, 0.05); } } };
+}
 const alive = () => window.EngineSound ? EngineSound.revive(ac) : (ac.state !== 'running' && ac.resume().catch(() => {}), 'running');
-function start() { if (motor) motor.close(); motor = id === V8.ID ? V8.create(ac, eng) : window.EngineSound ? EngineSound.create(ac, eng, id) : null; }
+function start() { if (motor) motor.close(); motor = id === 'electric' ? electric(ac, eng) : id === V8.ID ? V8.create(ac, eng) : window.EngineSound ? EngineSound.create(ac, eng, id) : null; }
 export function init(engine) { // from a tap
-  claim(); if (ac) { if (alive() !== 'dead') { if (engine !== id) { const own = id === V8.ID || engine === V8.ID; id = engine; if (own) start(); else if (motor) motor.pick(id); } return; } ac.close().catch(() => {}); if (motor) motor.close(); motor = null; ac = null; } // rebuild a context the phone has given up on
+  claim(); if (ac) { if (alive() !== 'dead') { if (engine !== id) { const own = [id, engine].some(q => q === V8.ID || q === 'electric'); id = engine; if (own) start(); else if (motor) motor.pick(id); } return; } ac.close().catch(() => {}); if (motor) motor.close(); motor = null; ac = null; } // rebuild a context the phone has given up on
   const A = window.AudioContext || window.webkitAudioContext; if (!A) return; id = engine;
   ac = new A(); const cap = ac.createDynamicsCompressor(); cap.threshold.value = -14; cap.ratio.value = 8; cap.connect(ac.destination); const G = (v, to) => { const g = ac.createGain(); g.gain.value = v; g.connect(to); return g; }; out = G(on ? 0.9 : 0, cap); eng = G(1.15, out);
   start(); fall = G(0, out); fallO = ac.createOscillator(); fallO.type = 'sawtooth'; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420; fallO.connect(lp); lp.connect(fall); fallO.start();
