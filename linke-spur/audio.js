@@ -1,5 +1,5 @@
-// Engine (the shared Firing Order simulation, or the C 63 S's own V8), wind, tyres, passing cars and rain.
-import * as V8 from './v8/motor.js?v=3';
+// Engine (the shared Firing Order simulation, or the C 63 S's own V8 and the R8's own V10), wind, tyres, passing cars and rain.
+import * as V8 from './v8/motor.js?v=4';
 let ac, out, eng, motor, wind, windF, tyre, tyreF, pass, rain, fall, fallO, horn, hornO, silent, on = true, id = 'turbo-six';
 function claim() { // play with the ring switch on silent, as in the other games
   if (navigator.audioSession) { const want = on ? 'playback' : 'ambient'; try { if (navigator.audioSession.type !== want) navigator.audioSession.type = want; } catch { /* unsupported type */ } return; } if (!/iP(hone|ad|od)/.test(navigator.userAgent)) return;
@@ -24,7 +24,7 @@ function jet(ac, out) {
 }
 const OWN = { electric, jet };
 const alive = () => window.EngineSound ? EngineSound.revive(ac) : (ac.state !== 'running' && ac.resume().catch(() => {}), 'running');
-function start() { if (motor) motor.close(); motor = OWN[id] ? OWN[id](ac, eng) : id === V8.ID ? V8.create(ac, eng) : window.EngineSound ? EngineSound.create(ac, eng, id) : null; }
+function start() { if (motor) motor.close(); motor = OWN[id] ? OWN[id](ac, eng) : V8.has(id) ? V8.create(ac, eng, id) : window.EngineSound ? EngineSound.create(ac, eng, id) : null; }
 // Everything below is made of recordings computed once and plain volume controls. Filters and compressors that run
 // live remember what went through them, and on an iPhone one bad value can leave them silent for good.
 function filtered(type, f, q, secs, R, sweep) { // looping noise, or with a sweep [to, length] a puff that changes pitch and dies away
@@ -48,7 +48,7 @@ function build() { // the whole chain, into the context there is
   [wind, windF] = noise('wind', 'bandpass', 700, 0.5); [tyre, tyreF] = noise('tyre', 'lowpass', 700, 0.4); [pass] = noise('pass', 'bandpass', 330, 0.7); [rain] = noise('rain', 'highpass', 2600, 0.3);
 }
 export function init(engine) { // from a tap
-  claim(); if (ac) { if (!sick && alive() !== 'dead') { if (engine !== id) { const own = [id, engine].some(q => q === V8.ID || OWN[q]); id = engine; if (own) start(); else if (motor) motor.pick(id); } return; } ac.onstatechange = null; ac.close().catch(() => {}); if (motor) motor.close(); motor = null; ac = null; sick = false; } // rebuild a context the phone has given up on
+  claim(); if (ac) { if (!sick && alive() !== 'dead') { if (engine !== id) { const own = [id, engine].some(q => V8.has(q) || OWN[q]); id = engine; if (own) start(); else if (motor) motor.pick(id); } return; } ac.onstatechange = null; ac.close().catch(() => {}); if (motor) motor.close(); motor = null; ac = null; sick = false; } // rebuild a context the phone has given up on
   const A = window.AudioContext || window.webkitAudioContext; if (!A) return; id = engine; ac = new A(); const me = ac; heal = 0; moved = [0, performance.now()]; build(); ac.onstatechange = () => { if (ac === me && on && !document.hidden && me.state !== 'running' && me.state !== 'closed') me.resume().catch(() => {}); }; ac.resume().catch(() => {});
 }
 export const setOn = v => { const again = v && !on && ac; on = v; if (out) out.gain.value = on ? 0.9 : 0; if (again) { sick = true; init(id); } else if (ac) claim(); }, wake = () => { if (ac && on && !document.hidden) init(id); }, hush = () => { if (ac) ac.suspend().catch(() => {}); if (silent) silent.pause(); };

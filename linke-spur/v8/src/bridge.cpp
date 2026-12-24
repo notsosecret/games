@@ -1,5 +1,6 @@
 // The engine of the C 63 S for Firing Order by Meenic (MIT, see ../LICENSE): a 4.0 litre V8 with two
-// turbochargers between the banks. The simulation itself is the untouched original in engine/src.
+// turbochargers between the banks. And the 5.2 litre V10 of the Audi R8, which fires at uneven intervals.
+// The simulation itself is the untouched original in engine/src.
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -31,6 +32,7 @@ std::unique_ptr<Studio> studio;
 float  buffer[BLOCK_MAX * 2];
 double target = 0, revs = 0, pedal = 0, cut = 0, blip = 0;
 int    lastGear = 0;
+bool   ten = false;                 // the V10 rather than the V8
 
 // What the garage and the microphone do to it: no rumble below the first firing notes, a boom around
 // 160 Hz, and a treble that falls away steadily.
@@ -79,12 +81,45 @@ EngineSpec c63() {
     s.inLevel = 0.17; s.mechLevel = 0.047; s.exLevel = 1.15; s.mass = 1800; s.vmax = 290; s.gears = 7;
     return s;
 }
+
+EngineSpec r8() {
+    EngineSpec s; s.name = "R8 V10"; s.blurb = "5.2 L 90 degree V10, sports exhaust with flaps";
+    // Firing order 1-6-5-10-2-7-3-8-4-9. Two opposite pistons share a crank pin and the banks stand at 90 degrees, so
+    // the cylinders fire 90 and 54 degrees apart in turn, each bank evenly every 144. That uneven step is its voice.
+    s.cyl = layout({0, 90, 144, 234, 288, 378, 432, 522, 576, 666}, {0, 1}, {0.520, 0.545, 0.560, 0.505, 0.535, 0.570, 0.515, 0.550, 0.540, 0.525});
+    s.litres = 5.2; s.boreStroke = 84.5 / 92.8; s.compression = 12.7; s.idle = 850; s.redline = 8700; s.inertia = 0.19;
+    s.breath = 1.2; s.evo = 120; s.evc = 382; s.ivo = 340; s.ivc = 602; s.burnVar = 0.05; s.headerDia = 0.042;
+    // header, short pipe, small muffler with open flaps, oval tailpipe
+    s.exhaust = {{0.70, 0.066, 11000, 0.985}, {0.30, 0.120, 5500, 0.95}, {0.38, 0.064, 11000, 0.985}};
+    s.crossAfter = 0; s.crossMix = 0.22; s.steep = 1.35; s.exNoise = 0.35; s.crackle = 0.6;
+    s.runnerLen = 0.26; s.inLevel = 0.50; s.mechLevel = 0.05; s.exLevel = 1.0; s.mass = 1595; s.vmax = 331; s.gears = 7;
+    return s;
+}
+
+// The V10's own finish: flaps in the exhaust open with load and revs and let the treble out; the filters that follow the
+// revs carry the five firings per turn and their overtones, and keep the uneven step of the two banks in the background.
+struct Scream {
+    static constexpr int N = 7; Biquad f[N], sub, body, air; double low = 0, low2 = 0, flap = 0;
+    void reset() { *this = Scream(); sub.high(70, 0.8); body.peak(330, 0.8, 3); air.peak(3200, 0.45, 6); }
+    void tune(double rpm, double open) {
+        static constexpr double order[N] = {0.5, 1, 1.5, 2.5, 5, 7.5, 10}, db[N] = {-8, -8, -7, 1, 5, 3, 3}, idle[N] = {0, 0, 0, -16, 2, 8, 8};
+        const double u = std::clamp((rpm - 1200) / 3000, 0.0, 1.0), hz = rpm / 60; flap = open;
+        for (int i = 0; i < N; i++) f[i].peak(std::min(order[i] * hz, 9000.0), order[i] < 2 ? 1 + order[i] : order[i] * 1.1, idle[i] + (db[i] - idle[i]) * u);
+        air.peak(3200, 0.45, 6 + 5 * open);
+    }
+    float operator()(double x, bool cabin, double gain) {
+        for (auto& b : f) x = b(x); x = air(body(sub(x)));
+        const double cut = (cabin ? 2200 : 2600) + (cabin ? 3200 : 8000) * flap;
+        low += (x - low) * (1 - std::exp(-2 * PI * cut / RATE)); low2 += (low - low2) * (1 - std::exp(-2 * PI * std::min(12000.0, cut * 1.6) / RATE));
+        const double y = low2 * gain, a = std::abs(y); return static_cast<float>(a < 0.7 ? y : std::copysign(0.7 + 0.28 * std::tanh((a - 0.7) / 0.28), y));
+    }
+} scream[2];
 }
 
 extern "C" {
 float* fo_render(int frames);
-EMSCRIPTEN_KEEPALIVE void fo_create(int) {
-    engine = std::make_unique<Engine>(c63());
+EMSCRIPTEN_KEEPALIVE void fo_create(int kind) { // 0 = C 63 S, 1 = R8
+    ten = kind == 1; engine = std::make_unique<Engine>(ten ? r8() : c63()); for (auto& q : scream) q.reset(); press = 0;
     tone[0] = tone[1] = Tone(); follow[0] = follow[1] = Follow(); lifted = sway = sway2 = 0;
     studio = std::make_unique<Studio>();
     studio->volume = 0.9;
@@ -127,13 +162,20 @@ EMSCRIPTEN_KEEPALIVE float* fo_render(int frames) {
         dice = dice * 1664525u + 1013904223u; sway += (dice / 4294967296.0 - 0.5 - sway) * dt * 25; sway2 += (sway - sway2) * dt * 25;
         const double now = revs * (1 + 0.16 * sway2);
         // after lifting off the exhaust bangs for about a second, then it is quiet
-        lifted = pedal < 0.08 ? lifted + dt : 0; engine->spec.crackle = 0.5 * std::exp(-std::max(0.0, lifted - 0.25) / 0.5);
+        lifted = pedal < 0.08 ? lifted + dt : 0; engine->spec.crackle = (ten ? 1.2 : 0.5) * std::exp(-std::max(0.0, lifted - 0.25) / 0.5);
         engine->omega = now * 2 * PI / 60;
         studio->render(*engine, buffer + 2 * i, n);
+        if (ten) continue;
         follow[0].tune(now); follow[1] = [&] { Follow q = follow[1]; for (int j = 0; j < Follow::N; j++) { q.f[j].b0 = follow[0].f[j].b0; q.f[j].b1 = follow[0].f[j].b1; q.f[j].b2 = follow[0].f[j].b2; q.f[j].a1 = follow[0].f[j].a1; q.f[j].a2 = follow[0].f[j].a2; } return q; }();
         for (int j = 2 * i; j < 2 * (i + n); j++) buffer[j] = follow[j & 1](buffer[j]);
     }
     press += (std::clamp(pedal * 1.6, 0.0, 1.0) - press) * (1 - std::exp(-frames / (0.12 * RATE)));
+    if (ten) {
+        const double hi = std::clamp((revs - 1500) / 5500, 0.0, 1.0), open = std::clamp(press * (0.35 + 0.65 * hi) + 0.25 * hi, 0.0, 1.0), gain = (0.42 + 0.42 * press + 0.22 * hi + 0.4 * press * (1 - hi)) * (1 + 2.6 * std::exp(-std::max(0.0, revs - 850) / 500) * (1 - press));
+        for (auto& q : scream) q.tune(revs, open);
+        for (int i = 0; i < frames * 2; i++) buffer[i] = scream[i & 1](buffer[i], studio->mic == 2, gain);
+        return buffer;
+    }
     const double loud = std::clamp((revs - 1200) / 1800, 0.0, 1.0), gain = 1.25 * (1 + 1.1 * loud * loud * (3 - 2 * loud) * (press - 0.25) / 0.75) * (1 + 0.8 * std::exp(-std::max(0.0, revs - 700) / 500) * (1 - std::clamp(pedal, 0.0, 1.0))); // the idle is close to the ear
     for (int i = 0; i < frames * 2; i++) buffer[i] = tone[i & 1](buffer[i], studio->mic == 2, gain);
     return buffer;
