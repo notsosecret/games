@@ -1,9 +1,9 @@
 // The inside of the Audi R8 (2020): one round dashboard that wraps the driver, a single wide display behind the wheel and
 // nothing but three climate dials in the middle. Metres from the middle of the car: x right, y up, z back.
-import { T, patch, canvas, tex } from './mats.js?v=10';
-import { Shape } from './cars.js?v=29';
-import { ring, disc, pill, frameRR } from './c63.js?v=27';
-import { clamp, lerp } from './geo.js?v=24';
+import { T, patch, canvas, tex } from './mats.js?v=11';
+import { Shape } from './cars.js?v=30';
+import { ring, disc, pill, frameRR } from './c63.js?v=28';
+import { clamp, lerp } from './geo.js?v=25';
 const X = -0.37, TAU = Math.PI * 2, RED = '#e3141b', F = (w, s) => `${w} ${s}px Schild`;
 const LOOK = { // colour, roughness, metalness
   leather: [0x1a1b1d, 0.62, 0], dark: [0x0a0b0c, 0.9, 0], suede: [0x242527, 0.98, 0], gloss: [0x050607, 0.16, 0], carbon: [0x15171a, 0.3, 0.2], silver: [0xb4b7ba, 0.32, 0.75], red: [0xc01018, 0.4, 0], stitch: [0xd0a01c, 0.7, 0], roof: [0x1c1d1f, 1, 0],

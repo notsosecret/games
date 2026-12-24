@@ -3,8 +3,8 @@
 // The data is in exits.json next to each route (made by tools outside this repository from Overture Maps):
 //   links  slip roads (kind 6: one way, 7: both ways) and service roads (8), lots  parking areas,
 //   fuel   petrol stations { s, d, a: angle, n: name, z: size of the canopy }, areas  { x: where you leave, e: where you are back, p: the way through }
-import { G, frame, at, ground, rng, clamp, lerp, smooth } from './geo.js?v=24';
-import { canvas } from './mats.js?v=10';
+import { G, frame, at, ground, rng, clamp, lerp, smooth } from './geo.js?v=25';
+import { canvas } from './mats.js?v=11';
 const LIST = [[/aral/i, [0.0, 0.12, 0.5], '#0a4fae', 'ARAL'], [/shell/i, [0.85, 0.5, 0.0], '#e3b400', 'Shell'], [/esso/i, [0.5, 0.02, 0.03], '#c8102e', 'Esso'], [/total/i, [0.65, 0.03, 0.04], '#d0202e', 'Total'], [/agip|eni/i, [0.75, 0.5, 0.0], '#e8b800', 'eni'], [/omv/i, [0.0, 0.14, 0.32], '#0b3b7a', 'OMV'], [/jet/i, [0.75, 0.6, 0.0], '#f0c400', 'JET'], [/star|orlen/i, [0.6, 0.03, 0.05], '#d21f36', 'star'], [/avia/i, [0.6, 0.02, 0.03], '#c81a2c', 'AVIA'], [/\bhem\b/i, [0.0, 0.2, 0.45], '#0a5fae', 'HEM'], [/bft|freie/i, [0.0, 0.16, 0.4], '#13519b', 'bft'], [/westfalen/i, [0.6, 0.2, 0.0], '#e06a10', 'Westfalen'], [/raiffeisen/i, [0.0, 0.2, 0.06], '#0b7a35', 'Raiffeisen'], [/turm/i, [0.6, 0.05, 0.04], '#c9302a', 'Turmöl']];
 export const BRANDS = n => LIST.find(b => b[0].test(n)); const brand = n => BRANDS(n) || [0, [0.1, 0.18, 0.24], '#26506b', 'Tankstelle'];
 const flat = (B, F, col) => B.face((F[1][2] - F[0][2]) * (F[2][0] - F[0][0]) < (F[1][0] - F[0][0]) * (F[2][2] - F[0][2]) ? F.reverse() : F, col); // always facing up

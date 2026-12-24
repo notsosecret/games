@@ -1,14 +1,15 @@
 // Builds the landscape in 500 m pieces around the car, from the real route, terrain, forests and buildings.
 import { ROADS } from './roads.js?v=16';
-import { M, U, T, tex } from './mats.js?v=10';
-import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend, below, borrow, copy, has, load } from './geo.js?v=24';
-import * as Hoch from './hochfelln.js?v=6';
-import * as Cross from './cross.js?v=7';
-import * as Rings from './rings.js?v=22';
-import * as Rest from './rest.js?v=13';
-import * as Pit from './pit.js?v=13';
-import * as S from './signs.js?v=30';
-import { lot } from './cars.js?v=29';
+import { M, U, T, tex } from './mats.js?v=11';
+import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend, below, borrow, copy, has, load } from './geo.js?v=25';
+import * as Hoch from './hochfelln.js?v=7';
+import * as Cross from './cross.js?v=8';
+import * as Arms from './arms.js?v=1';
+import * as Rings from './rings.js?v=23';
+import * as Rest from './rest.js?v=14';
+import * as Pit from './pit.js?v=14';
+import * as S from './signs.js?v=31';
+import { lot } from './cars.js?v=30';
 export const CH = 500; const V = { x: 0, y: 0, z: 0 };
 let scene, root, bank = 0, chunks = new Map(), queue = [], strips = {}, signs, farGroup; export const origin = { x: 0, z: 0 };
 const C = (r, g, b) => [r, g, b];
@@ -91,8 +92,14 @@ function trench(B, r, q, c) { // where the land is cut away for the road under t
   const k0 = B.k, G2 = (i, j) => g[clamp(i, 0, X) * (Y + 1) + clamp(j, 0, Y)]; for (let i = 0; i <= X; i++) for (let j = 0; j <= Y; j++) { const t = G2(i, j), a = G2(i - 1, j), b = G2(i + 1, j), e = G2(i, j - 1), f = G2(i, j + 1), x1 = b[0] - a[0], y1 = b[1] - a[1], z1 = b[2] - a[2], x2 = f[0] - e[0], y2 = f[1] - e[1], z2 = f[2] - e[2]; let nx = y2 * z1 - z2 * y1, ny = z2 * x1 - x2 * z1, nz = x2 * y1 - y2 * x1; const l = (Math.hypot(nx, ny, nz) || 1) * (ny < 0 ? -1 : 1); B.v(t[0], t[1], t[2], nx / l, ny / l, nz / l, null, [t[3], t[4], t[5], t[6]]); }
   for (let i = 0; i < X; i++) for (let j = 0; j < Y; j++) { const a = k0 + i * (Y + 1) + j, b = a + Y + 1; B.i.push(a, a + 1, b, a + 1, b + 1, b); } return true;
 }
+function finer(B, r, q, c) { // where another road passes: this square in small ones that stay below its asphalt
+  const A = [r[c], r[c + 1], q[c], q[c + 1]], m = [0, 2].map(k => (A[0][k] + A[1][k] + A[2][k] + A[3][k]) / 4), wd = Math.hypot(A[1][0] - A[0][0], A[1][2] - A[0][2]), ln = Math.hypot(A[2][0] - A[0][0], A[2][2] - A[0][2]); if (r === q || !Arms.touched(m[0], -m[1], Math.hypot(ln, wd) / 2)) return false; const X = 10, Y = clamp(Math.round(Math.abs(r[c + 1][5] - r[c][5]) / 2), r[c][5] ? 1 : 5, 48), g = [];
+  for (let i = 0; i <= X; i++) for (let j = 0; j <= Y; j++) { const u = i / X, v = j / Y, t = A[0].map((_, k) => lerp(lerp(A[0][k], A[1][k], v), lerp(A[2][k], A[3][k], v), u)); t[1] = Arms.level(t[0], t[1], -t[2]); g.push(t); }
+  const k0 = B.k, P = (i, j) => g[clamp(i, 0, X) * (Y + 1) + clamp(j, 0, Y)]; for (let i = 0; i <= X; i++) for (let j = 0; j <= Y; j++) { const t = P(i, j), a = P(i - 1, j), b = P(i + 1, j), e = P(i, j - 1), f = P(i, j + 1), x1 = b[0] - a[0], y1 = b[1] - a[1], z1 = b[2] - a[2], x2 = f[0] - e[0], y2 = f[1] - e[1], z2 = f[2] - e[2]; let nx = y2 * z1 - z2 * y1, ny = z2 * x1 - x2 * z1, nz = x2 * y1 - y2 * x1; const l = (Math.hypot(nx, ny, nz) || 1) * (ny < 0 ? -1 : 1); B.v(t[0], t[1], t[2], nx / l, ny / l, nz / l, null, [t[3], t[4], t[5], t[6]]); }
+  for (let i = 0; i < X; i++) for (let j = 0; j < Y; j++) { const a = k0 + i * (Y + 1) + j, b = a + Y + 1; B.i.push(a, a + 1, b, a + 1, b + 1, b); } return true;
+}
 function land(ch) { 
-  const { s0, s1, o } = ch, K = G.K, E = G.EO, a = Math.round(s0 / G.DM), b = Math.min(G.m - 1, Math.round(s1 / G.DM)), k = Math.min(8, Math.floor(s0 / 20000)), B = new Buf(o, ['aG', 4]), cols = 2 * K + 2, u = s => (s - k * 20000 + 240) / 20480, v = d => 1 - (d + 640) / 1280, P = [];
+  const { s0, s1, o } = ch, K = G.K, E = G.EO, parts = !ch.am && Arms.within(s0, s1), a = Math.round(s0 / G.DM) + (parts ? (ch.part = (ch.part || 0) + 1) - 1 : 0) * 5, b = Math.min(G.m - 1, Math.round(s1 / G.DM), parts ? a + 5 : 1e9), k = Math.min(8, Math.floor(s0 / 20000)), B = new Buf(o, ['aG', 4]), cols = 2 * K + 2, u = s => (s - k * 20000 + 240) / 20480, v = d => 1 - (d + 640) / 1280, P = [];
   for (let i = Math.max(0, a - 1); i <= Math.min(G.m - 1, b + 1); i++) {
     const S = i * G.DM, f = frame(S), fx = f.x, fn = f.n, h = f.h, tx = f.tx, ty = f.ty, row = [];
     for (let c = 0; c < cols; c++) {
@@ -104,14 +111,14 @@ function land(ch) {
   if (!ch.am && G.rural) for (const row of P) for (const t of row) t[1] = Cross.level(t);
   const off = a > 0 ? 1 : 0;
   for (let i = 0; i <= b - a; i++) { const r = P[i + off], q = P[i + off + 1] || r, p = P[i + off - 1] || r; for (let c = 0; c < cols; c++) { const A = q[c], Z = p[c], R = r[Math.min(cols - 1, c + 1)], Q = r[Math.max(0, c - 1)], x1 = A[0] - Z[0], y1 = A[1] - Z[1], z1 = A[2] - Z[2], x2 = R[0] - Q[0], y2 = c < 2 || c > cols - 3 ? 0 : R[1] - Q[1], z2 = R[2] - Q[2]; let nx = y2 * z1 - z2 * y1, ny = z2 * x1 - x2 * z1, nz = x2 * y1 - y2 * x1; const l = Math.hypot(nx, ny, nz) || 1, sg = ny < 0 ? -1 : 1; const t = r[c], sk = c === 0 || c === cols - 1; B.v(t[0], t[1], t[2], sk ? 0 : nx / l * sg, sk ? 1 : ny / l * sg, sk ? 0 : nz / l * sg, null, [t[3], t[4], t[5], t[6]]); } }
-  for (let i = 0; i < b - a; i++) for (let c = 0; c < cols - 1; c++) { const q = i * cols + c; if (!a8 && G.hoch && trench(B, P[i + off], P[i + off + 1], c)) continue; B.i.push(q, q + 1, q + cols, q + 1, q + cols + 1, q + cols); }
-  if (a8 && (ch.am || Math.abs((s0 + s1) / 2 - G.ab.s) < 1300)) { if (!ch.am) carve(B); } const slot = ch.am ? 8 - k % 2 : k, m = B.mesh(M.land[bank + slot], false, true); needStrip(k, slot); return m;
+  for (let i = 0; i < b - a; i++) for (let c = 0; c < cols - 1; c++) { const q = i * cols + c; if (!a8 && G.hoch && trench(B, P[i + off], P[i + off + 1], c)) continue; if (G.arms && !ch.am && c > 0 && c < cols - 2 && finer(B, P[i + off], P[i + off + 1], c)) continue; B.i.push(q, q + 1, q + cols, q + 1, q + cols + 1, q + cols); }
+  if (a8 && (ch.am || Math.abs((s0 + s1) / 2 - G.ab.s) < 1300)) { if (!ch.am) carve(B); } const slot = ch.am ? 8 - k % 2 : k, m = B.mesh(M.land[bank + slot], false, true); needStrip(k, slot); if (parts && b < Math.min(G.m - 1, Math.round(s1 / G.DM))) ch.step--; return m; // where other roads pass, 100 m at a time
 }
 function needStrip(k, slot = k) { if (strips[slot]) return; strips[slot] = true; const im = new Image(), mine = strips, m = M.land[bank + slot]; im.onload = () => { if (!mine.gone) m.uL.value = tex(im, { data: true, an: 4 }); }; im.src = `${G.dir}land${k}.jpg?v=${G.rural || G.id.includes('-') ? 2 : 1}`; m.uL.value = blank(); }
 let blankT; const blank = () => blankT || (blankT = tex((() => { const c = document.createElement('canvas'); c.width = c.height = 4; const x = c.getContext('2d'); x.fillStyle = '#5b6a3c'; x.fillRect(0, 0, 4, 4); return c; })(), { data: true }));
 function road(ch) {
   const { s0, s1, o } = ch, B = new Buf(o, ['aD', 2], ['aW', 3]);
-  const st = G.rural ? 5 : 10, mode = s => { if (!G.rural) return 0; if (Rings.plain(s) || Cross.plain(s)) return 4; const l = limitAt(s).v; return at(G.olw, s) < 1.6 ? 3 : l && l <= 50 ? 2 : [-40, 0, 40, 80].some(q => Math.abs(bend(clamp(s + q, 6, G.L - 6))) > 1 / 190) ? 1 : 0; };
+  const st = G.rural ? 5 : 10, mode = s => { if (!G.rural) return 0; if (Rings.plain(s) || Cross.plain(s)) return 4; const l = limitAt(s).v; return at(G.olw, s) < 1.6 ? 3 : l && l <= 50 || Arms.quiet(s) ? 2 : [-40, 0, 40, 80].some(q => Math.abs(bend(clamp(s + q, 6, G.L - 6))) > 1 / 190) ? 1 : 0; };
   for (const side of [0, 1]) { let p = -1; for (let s = s0; s <= s1 + 0.1; s += st) { const S1 = Math.min(s, G.L), md = at(G.med, S1), tw = at(side ? G.olw : G.thw, S1), au = side ? 0 : at(G.aux, S1), ed = side ? at(G.wL, S1) - md : at(G.wR, S1), W = G.rural ? [-tw - 0.01, mode(S1), ed] : [tw, au, ed], q = d => side ? -md - d : d, inn = -Math.min(0.8, md / 2);
     const a = w(S1, q(inn)), b = w(S1, q(ed + 0.1)), i = B.v(a[0], a[1], a[2], 0, 1, 0, null, [inn, S1], W); B.v(b[0], b[1], b[2], 0, 1, 0, null, [ed + 0.1, S1], W); if (p >= 0) side ? B.i.push(p, p + 1, i, p + 1, i + 1, i) : B.i.push(p, i, p + 1, p + 1, i, i + 1); p = i; } }
   for (let i = 0; i < B.i.length; i += 3) { const [a, b, c] = [B.i[i], B.i[i + 1], B.i[i + 2]], P = B.p, X = (q, r) => P[q * 3 + r]; if ((X(b, 2) - X(a, 2)) * (X(c, 0) - X(a, 0)) - (X(b, 0) - X(a, 0)) * (X(c, 2) - X(a, 2)) < 0) { B.i[i + 1] = c; B.i[i + 2] = b; } }
@@ -162,7 +169,7 @@ function fine(r) {
 const PAVE = 2.1, paves = (s, d) => { const e = (d > 0 ? at(G.wR, s) : at(G.wL, s)); return G.id.startsWith('ts/') && Math.abs(d) < e + PAVE + 0.9 && inTown(s) && cover(s, Math.sign(d) * (e + 6)) === 8; }; // a footpath right beside the road is our pavement
 function pavement(ch, B) {
   if (!G.id.startsWith('ts/')) return; const top = C(0.24, 0.235, 0.225), kerb = C(0.36, 0.355, 0.34), R = []; for (const r of G.rib) if (r.k < 4 && r.w >= 3 || r.k === 5) for (let i = 0; i < r.s.length; i++) if (r.s[i] > ch.s0 - 30 && r.s[i] < ch.s1 + 30 && Math.abs(r.d[i]) < 22) { const n = i ? Math.ceil(Math.hypot(r.s[i] - r.s[i - 1], r.d[i] - r.d[i - 1]) / 2) : 1; if (n > 60) continue; for (let k = 1; k <= n; k++) { const t = i ? k / n : 1, j = Math.max(0, i - 1); R.push([lerp(r.s[j], r.s[i], t), lerp(r.d[j], r.d[i], t), r.w / 2]); } }
-  for (const sd of [1, -1]) { let p = null; for (let s = ch.s0; s <= ch.s1 + 0.1; s += 2.5) { const S = clamp(s, 1, G.L - 1), e = (sd > 0 ? at(G.wR, S) : at(G.wL, S)) + 0.12, m = sd * (e + PAVE / 2); if (!inTown(S) || cover(S, sd * (e + 6)) !== 8 || onBridge(S, 6) || inTunnel(S, 12) || Rings.ringAt(S, 12) || Cross.plain(S) || R.some(q => Math.abs(q[0] - S) < q[2] + 1.6 && Math.abs(q[1] - m) < q[2] + PAVE / 2)) { p = null; continue; }
+  for (const sd of [1, -1]) { let p = null; for (let s = ch.s0; s <= ch.s1 + 0.1; s += 2.5) { const S = clamp(s, 1, G.L - 1), e = (sd > 0 ? at(G.wR, S) : at(G.wL, S)) + 0.12, m = sd * (e + PAVE / 2); if (!inTown(S) || cover(S, sd * (e + 6)) !== 8 || onBridge(S, 6) || inTunnel(S, 12) || Rings.ringAt(S, 12) || Cross.plain(S) || Arms.crosses(S, m, PAVE / 2 + 0.6) || R.some(q => Math.abs(q[0] - S) < q[2] + 1.6 && Math.abs(q[1] - m) < q[2] + PAVE / 2)) { p = null; continue; }
     const q = [w(S, sd * e), w(S, sd * e), w(S, sd * (e + 0.14)), w(S, sd * (e + PAVE)), w(S, sd * (e + PAVE))]; q[0][1] -= 0.02; for (const k of [1, 2, 3]) q[k][1] += 0.11; q[4][1] -= 0.35; if (p) for (const [k, c] of [[0, kerb], [1, kerb], [2, top], [3, top]]) { const F = [p[k], q[k], q[k + 1], p[k + 1]]; B.face(sd > 0 ? F.reverse() : F, c); } p = q; mark(ch, S, m, 1.4); } }
 }
 function sideRoads(ch) {
@@ -227,6 +234,7 @@ const mark = (ch, s, d, r) => { for (let i = Math.floor((s - r) / 5); i <= (s + 
 function trees(ch) {
   const { s0, s1, o } = ch, R = rng(s0 / CH + 13), P = [], CC = [], TT = [], I = []; let k = 0;
   for (const r of G.rib) if (r.s[0] < s1 + 200 && r.s[0] > s0 - 700) for (let i = 0; i < r.s.length; i++) if (r.s[i] >= s0 - 9 && r.s[i] < s1 + 9) mark(ch, r.s[i], r.d[i], r.w / 2 + 2.2);
+  if (!ch.am) Arms.marks(s0 - 9, s1 + 9, (s, d, r) => mark(ch, s, d, r));
   for (const P of G.lots || []) if (P[0][0] > s0 - 400 && P[0][0] < s1 + 400) { const S = P.map(q => q[0]), D = P.map(q => q[1]), a = Math.min(...S), b = Math.max(...S), c = Math.min(...D), e = Math.max(...D); for (let s = a; s <= b; s += 10) for (let d = c; d <= e; d += 10) mark(ch, s, d, 6); }
   for (const t of G.fuel || []) if (t.s > s0 - 60 && t.s < s1 + 60) mark(ch, t.s, t.d, 24);
   for (const b of G.over) if (Math.abs(b.s - (s0 + 250)) < 420) b.p.forEach(p => mark(ch, p[0], p[1], b.w / 2 + 9)); for (const s of ch.am ? zone.signs : signs) if (s.s > s0 - 5 && s.s < s1 + 45 && !s.tiny) for (let q = 0; q < 45; q += 5) for (let e = 0; e < 9; e += 4) mark(ch, s.s - q, (s.side || 1) > 0 ? at(G.wR, s.s) + e + 1 : -at(G.wL, s.s) - e - 1, 2);
@@ -261,11 +269,11 @@ function furniture(ch) { // posts, signs, pylons
 // ---- radar traps (made up; the places are not real)
 export function traps() { const R = [], L = G.lim; if (G.rural) { L.forEach((l, i) => { const e = i + 1 < L.length ? L[i + 1].s : G.L; if (e - l.s > 450 && rng(i + 11)() < 0.45) R.push({ s: Math.round(l.s + (e - l.s) * 0.6), v: l.v }); }); return R; } L.forEach((l, i) => { const e = i + 1 < L.length ? L[i + 1].s : G.L; if (l.v && l.s > 11000 && e - l.s > 900 && rng(i + 3)() < 0.6) R.push({ s: Math.round(l.s + (e - l.s) * 0.62), v: l.v }); }); return R; }
 function trapBox(ch) { const B = new Buf(ch.o); let n = 0; for (const t of G.traps) if (t.s >= ch.s0 && t.s < ch.s1) { const v = w(t.s, at(G.wR, t.s) + 2.2); B.box(v[0], v[1], v[2], 0.6, 2.1, 0.6, 0, C(0.3, 0.32, 0.33)); B.box(v[0], v[1] + 1.3, v[2], 0.62, 0.45, 0.62, 0, C(0.03, 0.03, 0.04)); n++; } return n ? B.mesh(M.flat, true) : null; }
-const STEPS = [ch => land(ch), ch => road(ch), ch => overBridges(ch), ch => buildings(ch), ch => sideRoads(ch), ch => motorway(ch), ch => services(ch), ch => circles(ch), ch => G.rural ? Cross.build(ch, Buf, M, S, gw) : null, ch => rails(ch), ch => furniture(ch), ch => trees(ch), ch => trapBox(ch)], BARE = 8, STEPS8 = [ch => land(ch), ch => road(ch), ch => overBridges(ch), ch => buildings(ch), ch => sideRoads(ch), ch => services(ch), ch => rails(ch), ch => furniture(ch), ch => trees(ch)]; // STEPS8: a piece of the A 8 beside a country road. BARE: pieces seen only from the air, far away, stop after BARE steps
+const STEPS = [ch => land(ch), ch => road(ch), ch => overBridges(ch), ch => buildings(ch), ch => [...sideRoads(ch), ...Arms.build(ch, Buf, M, gw)], ch => motorway(ch), ch => services(ch), ch => circles(ch), ch => G.rural ? Cross.build(ch, Buf, M, S, gw) : null, ch => Arms.corner(ch, Buf, M), ch => rails(ch), ch => furniture(ch), ch => trees(ch), ch => trapBox(ch)], BARE = 8, STEPS8 = [ch => land(ch), ch => road(ch), ch => overBridges(ch), ch => buildings(ch), ch => sideRoads(ch), ch => services(ch), ch => rails(ch), ch => furniture(ch), ch => trees(ch)]; // STEPS8: a piece of the A 8 beside a country road. BARE: pieces seen only from the air, far away, stop after BARE steps
 export function init(sc) { scene = sc; root = new T.Group(); scene.add(root); reload(); }
 function wipe() { clear(); strips.gone = true; for (let k = 0; k < 9; k++) if (strips[k]) { const u = M.land[bank + k].uL, t = u.value; if (t && t !== blankT) t.dispose(); u.value = null; } strips = {}; if (farGroup) { root.remove(farGroup); farGroup.traverse(m => { if (m.geometry) m.geometry.dispose(); }); farGroup = null; } }
 export function reload() { cancel(); wipe(); lay(); paint(); } // after geo.use(): forget the old road and lay out the new one
-function lay() { survey(); signs = S.plan(); G.traps = traps(); pics = {}; busyPics = 0; far(); }
+function lay() { survey(); Arms.prepare(gw, (x, n) => !!zone && !!a8 && own8(x, -n).e < NEAR + 10); signs = S.plan(); G.traps = traps(); pics = {}; busyPics = 0; far(); }
 // The world of the road you are about to turn onto is built in the background, so the change needs no loading screen.
 // Everything that belongs to one world is in here; the spare one waits in a hidden group.
 let spare = null; const keep = () => ({ chunks, queue, strips, signs, farGroup, a8, tracks, mouth, zone, pics, busyPics, root, bank }), wear = w => { ({ chunks, queue, strips, signs, farGroup, a8, tracks, mouth, zone, pics, busyPics, root, bank } = w); };

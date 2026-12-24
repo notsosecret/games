@@ -41,9 +41,9 @@ float dash(float s,float on,float all,float a){float p=mod(s,all);float b=clamp(
 vec3 n1=texture2D(uN,vD*vec2(.42,.42)).rgb,n2=texture2D(uN,vD*vec2(.13,.021)).rgb,n3=texture2D(uN,vD*vec2(.011,.0021)).rgb;
 float near=1.-smoothstep(20.,90.,length(vViewPosition));
 float g=.112+.03*(n2.g-.5)+.035*(n3.b-.5)+(n1.r-.5)*.07*near;
-float lw=tw<0.?-tw:3.75;float ln=mod(x,lw)-lw*.5;float wheel=exp(-pow((abs(ln)-.85)*2.6,2.));g*=1.-.1*wheel;g+=.012*exp(-ln*ln*3.);
-float patchy=step(.86,fract(sin(floor(s/140.)*12.9898+floor(x/3.75)*4.1)*43758.5));g*=1.-.2*patchy;
-float sk=step(.62,n3.g)*exp(-pow((abs(ln)-.8)*5.,2.))*.12;g*=1.-sk;
+float lw=tw<0.?-tw:3.75;float ln=mod(x,lw)-lw*.5;float bare=tw<0.?step(au,4.5):1.;float wheel=bare*exp(-pow((abs(ln)-.85)*2.6,2.));g*=1.-.1*wheel;g+=.012*bare*exp(-ln*ln*3.); // bare is 0 in the middle of a junction, where cars go every way
+float patchy=step(.86,fract(sin(floor(s/140.)*12.9898+floor(x/3.75)*4.1)*43758.5));g*=1.-.2*patchy*bare;
+float sk=step(.62,n3.g)*exp(-pow((abs(ln)-.8)*5.,2.))*.12*bare;g*=1.-sk;
 float seam=tw<0.?0.:band(x-3.75*floor(x/3.75+.5),.11,.025,ax)*.35;g*=1.-seam*near;
 vec3 col=vec3(g*1.03,g*1.0,g*.95);
 float p=0.;if(tw<0.){ // country road: centre line and edge lines, au tells which

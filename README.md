@@ -126,6 +126,8 @@ Traunstein is in `traunstein.js` (names, signs, streets and every choice at a ju
 
 The traffic lights round Traunstein are in `tlights.js` (where they stand, from OpenStreetMap, written by a script) and `lights.js` (when they change, the posts and lamps, and where cars have to stop). With the siren on, the next lights turn green.
 
+Where country roads part or cross, `arms.js` draws the road you do not take as a real road: surface, lines, pavements, and round corners. The lines of all roads come from `data/ways.json`; run `python3 linke-spur/arms.py` after adding or changing a country road.
+
 The map that opens during a drive is `nav.js`: it works out the way to the place picked on it over the choices in `FORKS`, and answers the junction cards. `roads.py` writes the lengths it needs.
 
 `ride.html` sets up a ride (road, start, finish, car, conditions, traffic, name) and puts it into a link that `main.js` reads (`shared`). Both pages draw their map with `roadmap.js`.
