@@ -1,7 +1,7 @@
 // Driving through a petrol station: the way from the slip road past the pumps and back, as an offset e.d (every 5 m from e.s)
 // beside the autobahn. geo.js makes these from exits.json; here are the pace and the height along them.
-import { G, frame, clamp, lerp } from './geo.js?v=15';
-import { heights } from './rest.js?v=4';
+import { G, frame, clamp, lerp } from './geo.js?v=16';
+import { heights } from './rest.js?v=5';
 const val = (a, u) => { u = clamp(u, 0, a.length - 1.001); const i = Math.floor(u), t = u - i, p = a[Math.max(0, i - 1)], q = a[i], r = a[i + 1], w = a[Math.min(a.length - 1, i + 2)]; return q + 0.5 * t * (r - p + t * (2 * p - 5 * q + 4 * r - w + t * (3 * (q - r) + w - p))); };
 export const line = (e, s) => val(e.d, (s - e.s) / 5);
 export const near = (s, ahead) => G.areas && G.areas.find(e => e.d && s > e.s - ahead && s < e.s + 45); // the next way in
