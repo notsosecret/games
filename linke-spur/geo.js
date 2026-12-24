@@ -3,15 +3,19 @@
 //   s  metres driven from Salzburg, d  metres to the right of its inner (left) lane edge.
 // World axes are three.js style: x east, y up, z south, in metres around 47.95 N 12.3 E.
 // On a country road d counts from the centre line, so oncoming traffic is at negative d.
-export const G = {}; const roads = {}, wait = {};
+export const G = {}; const roads = {}, wait = {}, fars = {};
 export const use = id => { for (const k in G) delete G[k]; return Object.assign(G, roads[id]); }, has = id => !!roads[id];
 export const load = (id, tick) => wait[id] || (wait[id] = open(id, tick).catch(e => { delete wait[id]; throw e; }));
 const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 const crd = (a, b, c, d, t) => 0.5 * (c - a + 2 * (2 * a - 5 * b + 4 * c - d) * t + 3 * (3 * b - a - 3 * c + d) * t * t);
+const unpack = async file => new Uint8Array(await new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), text = (raw, n) => JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + n))), size = raw => raw[0] | raw[1] << 8 | raw[2] << 16 | raw[3] << 24;
+const fetched = url => (window.Pre && Pre[url]) || fetch(url).then(r => { if (!r.ok) throw new Error('road not found'); return r.blob(); });
+// The hills beyond the strip and their picture. Both directions of a section share them, and so do the A 8 and the country roads.
+const region = id => fars[id] || (fars[id] = (async () => { const raw = await unpack(await fetched(`data/ab/${id}/far.bin?v=1`)), n = size(raw), F = text(raw, n), c = F.w * F.h, b = raw.subarray(4 + n), z = new Float32Array(c); for (let j = 0, i = 0; j < F.h; j++) { let v = 0; for (let k = 0; k < F.w; k++, i++) z[i] = (v += (b[i] | b[c + i] << 8) << 16 >> 16) / 4; } return Object.assign(F, { z, id, url: `data/ab/${id}/far.jpg?v=1`, pw: (F.w - 1) * F.step / F.img, ph: (F.h - 1) * F.step / F.img, po: 0 }); })().catch(e => { delete fars[id]; throw e; }));
 async function open(id, tick) {
-  const G = { id, dir: id === 'a8' ? 'data/' : `data/${id}/`, DM: 20, LW: 3.75 }, file = id === 'a8' ? await Pre['data/route.bin?v=2'] : await fetch(`data/${id}/route.bin?v=2`).then(r => { if (!r.ok) throw new Error('road not found'); return r.blob(); });
-  const raw = new Uint8Array(await new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); tick && tick(0.5);
-  const n = raw[0] | raw[1] << 8 | raw[2] << 16 | raw[3] << 24; Object.assign(G, JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + n))));
+  const ab = id.includes('-'); if (!ab && id !== 'a8') await load('a8');
+  const G = { id, dir: id === 'a8' ? 'data/' : ab ? `data/ab/${id}/` : `data/${id}/`, DM: 20, LW: 3.75 }, [file, hills] = await Promise.all([fetched(id === 'a8' ? 'data/route.bin?v=2' : ab ? `data/ab/${id}/route.bin?v=1` : `data/${id}/route.bin?v=2`), ab ? region(id.replace(/r$/, '')) : null]);
+  const raw = await unpack(file), n = size(raw); Object.assign(G, text(raw, n));
   let o = 4 + n; const A = {};
   for (const [k, [t, c]] of Object.entries(G.arrays)) {
     const w = +t[1]; const b = raw.subarray(o, o + c * w); o += c * w;
@@ -28,9 +32,9 @@ async function open(id, tick) {
   G.ts = sum(A.ts, 10); G.td = A.td;
   G.bld = { s: sum(A.bs, 10), d: A.bd, l: A.bl, w: A.bw, a: A.ba, h: A.bh, t: A.bt };
   G.rings = G.rings || []; G.rib = []; for (let i = 0, p = 0; i < A.rn.length; i++) { const c = A.rn[i]; G.rib.push({ w: A.rw[i] / 10, k: A.rk[i], s: Float32Array.from(A.rs.subarray(p, p + c), v => v / 10), d: Float32Array.from(A.rd.subarray(p, p + c), v => v / 10) }); p += c; }
-  if (G.farWin) { // the hills far away are shared, except for a window around this road
+  if (ab) G.far = hills; else if (G.farWin) { // the hills far away are shared, except for a window around this road
     const [a, b, w, q] = G.farWin, B = roads.a8.far, h = B.z.slice(); for (let j = 0, i = 0; j < q; j++) { let v = 0; for (let k = 0; k < w; k++, i++) h[(b + j) * B.w + a + k] = (v += A.far[i]) / 4; } G.far = { ...B, z: h };
-  } else { const F = G.far, h = new Float32Array(F.w * F.h); for (let j = 0, i = 0; j < F.h; j++) { let v = 0; for (let k = 0; k < F.w; k++, i++) h[i] = (v += A.far[i]) / 4; } F.z = h; }
+  } else { const F = G.far, h = new Float32Array(F.w * F.h); for (let j = 0, i = 0; j < F.h; j++) { let v = 0; for (let k = 0; k < F.w; k++, i++) h[i] = (v += A.far[i]) / 4; } F.z = h; Object.assign(F, { id: 'a8', url: 'data/far.jpg?v=1', sky: 'data/sky/', pw: 3001, ph: 2001, po: 0.5 }); }
   // Limits: join the short leftovers between two signs, and give the electronic signs a value.
   const lim = []; G.limit.forEach(([s, v], i) => {
     const end = i + 1 < G.limit.length ? G.limit[i + 1][0] : G.L; if (end - s < 450 && lim.length) return; const led = v === -2;
@@ -65,6 +69,6 @@ export function step(list, s) { let v = list[0]; for (const e of list) { if (e[0
 export const lanesAt = s => step(G.lanes, s)[1];
 export function limitAt(s) { let v = G.lim[0]; for (const l of G.lim) { if (l.s > s) break; v = l; } return v; }
 export function km(s) { // the number on the blue kilometre signs, from the surveyed posts
-  const k = G.km; if (G.id === 'a8' && s < 8900) return 292.3 + s / 1000; if (G.id === 'ae' && s > G.L - 8900) return 292.3 + (G.L - s) / 1000; let i = 0; while (i < k.length - 2 && k[i + 1][0] < s) i++; const a = k[i], b = k[i + 1]; return a[1] + (b[1] - a[1]) * (s - a[0]) / (b[0] - a[0]);
+  const k = G.km; if (k.length < 2) return 0; if (G.id === 'a8' && s < 8900) return 292.3 + s / 1000; if (G.id === 'ae' && s > G.L - 8900) return 292.3 + (G.L - s) / 1000; let i = 0; while (i < k.length - 2 && k[i + 1][0] < s) i++; const a = k[i], b = k[i + 1]; return a[1] + (b[1] - a[1]) * (s - a[0]) / (b[0] - a[0]);
 }
 export function latlon(s) { const f = frame(s), i = clamp(Math.round(s / 1000), 0, G.ll.length - 1), g = frame(i * 1000, f1), a = G.ll[i][0], x = f.x + f.ty * 5 - g.x, y = f.n - f.tx * 5 - g.n; return [a + y / 111187, G.ll[i][1] + x / (111320 * Math.cos(a * Math.PI / 180)), (Math.atan2(f.tx, f.ty) * 180 / Math.PI + 360) % 360]; }

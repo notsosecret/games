@@ -103,7 +103,7 @@ Keyboard and mouse: WASD to move, mouse to look, left button to attack, right bu
 
 # Linke Spur
 
-A drive on the A 1 and A 8 between Salzburg and Munich in `linke-spur/`, 135 km at true length in either direction, and on the country roads from the Grabenstätt exit to Kössen, via Schleching (26 km) or via Reit im Winkl (33 km), there and back. Play: https://notsosecret.github.io/games/linke-spur/
+A drive on the A 1 and A 8 between Salzburg and Munich in `linke-spur/`, 135 km at true length in either direction, and on the country roads from the Grabenstätt exit to Kössen, via Schleching (26 km) or via Reit im Winkl (33 km), there and back. The single-digit autobahns follow in sections of about 120 km, both ways, that lead into each other. Play: https://notsosecret.github.io/games/linke-spur/
 
 | | Touch | Keyboard |
 |---|---|---|
@@ -120,4 +120,4 @@ With the siren on, cars ahead leave your lane and stay out of it (`P.siren` in `
 
 Files: `main.js` (driving, cars, controls, rules, camera), `roads.js` (the roads, their places and the forks; its first lines say how to add a road), `map.js` (the map), `geo.js` (loads the route), `world.js` (landscape and road, built in 500 m pieces), `mats.js` (materials), `signs.js`, `cars.js`, `c63body.js` and `c63.js` (outside and inside of the C 63 S, modelled from photos, with an invented number plate), `hyper.js` (outside of the U9 Xtreme), `traffic.js`, `rockets.js` (blows up whatever blocks your lane), `sky.js` (morning, evening, rain, night), `audio.js` (road and wind noise, plus the shared `engine/`), `v8/` (the sound of the C 63 S: the same simulation with its own engine, built by `v8/src/build.sh`). It also uses `drift/lib/three.min.js` and `tilt.js`.
 
-Data in `data/` (Salzburg to Munich, and the distant hills for all roads), `data/ae/` (Munich to Salzburg), `data/ks/`, `data/kw/` (to Kössen via Schleching and via Reit im Winkl), `data/rs/`, `data/rw/` (back): © OpenStreetMap contributors (ODbL) and Overture Maps Foundation (December 2026); contains modified Copernicus Sentinel data 2026; elevation from Mapzen Terrain Tiles. Lettering: a subset of D-DIN (SIL Open Font License, `fonts/OFL.txt`).
+Data in `data/` (Salzburg to Munich, and the distant hills for all roads), `data/ae/` (Munich to Salzburg), `data/ks/`, `data/kw/` (to Kössen via Schleching and via Reit im Winkl), `data/rs/`, `data/rw/` (back), `data/ab/` (the other autobahns, one folder per section, `r` for the way back; `far.*` is shared by both): © OpenStreetMap contributors (ODbL) and Overture Maps Foundation (December 2026); contains modified Copernicus Sentinel data 2026; elevation from Mapzen Terrain Tiles. Lettering: a subset of D-DIN (SIL Open Font License, `fonts/OFL.txt`).

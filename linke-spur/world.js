@@ -1,8 +1,8 @@
 // Builds the landscape in 500 m pieces around the car, from the real route, terrain, forests and buildings.
-import { M, U, T, tex } from './mats.js?v=4';
-import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend } from './geo.js?v=4';
-import * as Rings from './rings.js?v=1';
-import * as S from './signs.js?v=6';
+import { M, U, T, tex } from './mats.js?v=5';
+import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend } from './geo.js?v=5';
+import * as Rings from './rings.js?v=2';
+import * as S from './signs.js?v=7';
 export const CH = 500; const V = { x: 0, y: 0, z: 0 };
 let scene, chunks = new Map(), queue = [], strips = {}, signs, farGroup; export const origin = { x: 0, z: 0 };
 const C = (r, g, b) => [r, g, b];
@@ -25,7 +25,7 @@ const w = (s, d, h) => { put(s, d, h, V); return [V.x, V.y, V.z]; };
 const gw = (s, d, up = 0) => w(s, d, ground(s, d) + up);
 // ---- pieces of a chunk
 function land(ch) {
-  const { s0, s1, o } = ch, K = G.K, E = G.EO, a = Math.round(s0 / G.DM), b = Math.min(G.m - 1, Math.round(s1 / G.DM)), k = Math.min(6, Math.floor(s0 / 20000)), B = new Buf(o, ['aG', 4]), cols = 2 * K + 2, u = s => (s - k * 20000 + 240) / 20480, v = d => 1 - (d + 640) / 1280, P = [];
+  const { s0, s1, o } = ch, K = G.K, E = G.EO, a = Math.round(s0 / G.DM), b = Math.min(G.m - 1, Math.round(s1 / G.DM)), k = Math.min(8, Math.floor(s0 / 20000)), B = new Buf(o, ['aG', 4]), cols = 2 * K + 2, u = s => (s - k * 20000 + 240) / 20480, v = d => 1 - (d + 640) / 1280, P = [];
   for (let i = Math.max(0, a - 1); i <= Math.min(G.m - 1, b + 1); i++) {
     const S = i * G.DM, f = frame(S), fx = f.x, fn = f.n, h = f.h, tx = f.tx, ty = f.ty, row = [];
     for (let c = 0; c < cols; c++) {
@@ -150,11 +150,14 @@ function trapBox(ch) { const B = new Buf(ch.o); let n = 0; for (const t of G.tra
 const STEPS = [ch => land(ch), ch => road(ch), ch => overBridges(ch), ch => buildings(ch), ch => sideRoads(ch), ch => circles(ch), ch => rails(ch), ch => furniture(ch), ch => trees(ch), ch => trapBox(ch)], BARE = 6; // pieces seen only from the air, far away, stop after BARE steps
 export function init(sc) { scene = sc; reload(); }
 export function reload() { // after geo.use(): forget the old road and lay out the new one
-  clear(); for (const k in strips) { const t = M.land[k].uL.value; if (t && t !== blankT) t.dispose(); M.land[k].uL.value = null; } strips = {}; if (farGroup) { scene.remove(farGroup); farGroup.traverse(m => { if (m.geometry) m.geometry.dispose(); }); } signs = S.plan(); G.traps = traps(); far();
+  clear(); for (const k in strips) { const t = M.land[k].uL.value; if (t && t !== blankT) t.dispose(); M.land[k].uL.value = null; } strips = {}; if (farGroup) { scene.remove(farGroup); farGroup.traverse(m => { if (m.geometry) m.geometry.dispose(); }); } signs = S.plan(); G.traps = traps(); pics = {}; busyPics = 0; paint(); far();
 }
+// The coarse picture of the land beyond the strip: one per region, loaded when the region is first driven.
+const looks = {}; export let photo = null; export const onPhoto = f => { told = f; }; let told = () => {};
+function paint() { const F = G.far, show = q => { M.far.map = q.t; photo = q.im; told(q.im); }; if (looks[F.id]) return show(looks[F.id]); M.far.map = blank(); const im = new Image(), id = F.id; im.onload = () => { looks[id] = { im, t: tex(im, { an: 4 }) }; if (G.far.id === id) show(looks[id]); }; const p = window.Pre && Pre[F.url]; if (p) p.then(b => { im.src = URL.createObjectURL(b); }, () => { im.src = F.url; }); else im.src = F.url; }
 function far() { // the Alps and everything else beyond the corridor, 200 m grid
   const F = G.far, N = 45; farGroup = new T.Group(); const mesh = (i0, j0, st) => { const n = N / st, P = [], Nn = [], Uv = [], I = [], q = n + 3; const H = (i, j) => F.z[clamp(j, 0, F.h - 1) * F.w + clamp(i, 0, F.w - 1)];
-    for (let j = -1; j <= n + 1; j++) for (let i = -1; i <= n + 1; i++) { const sk = i < 0 || j < 0 || i > n || j > n, a = i0 + clamp(i, 0, n) * st, b = j0 + clamp(j, 0, n) * st, h = H(a, b); P.push((a - i0) * F.step, h - (sk ? 60 + 40 * st : 0), (b - j0) * F.step); const gx = H(a - 1, b) - H(a + 1, b), gz = H(a, b - 1) - H(a, b + 1), l = Math.hypot(gx, 2 * F.step, gz); Nn.push(gx / l, 2 * F.step / l, gz / l); Uv.push((a * F.step / F.img + 0.5) / 3001, 1 - (b * F.step / F.img + 0.5) / 2001); }
+    for (let j = -1; j <= n + 1; j++) for (let i = -1; i <= n + 1; i++) { const sk = i < 0 || j < 0 || i > n || j > n, a = i0 + clamp(i, 0, n) * st, b = j0 + clamp(j, 0, n) * st, h = H(a, b); P.push((a - i0) * F.step, h - (sk ? 60 + 40 * st : 0), (b - j0) * F.step); const gx = H(a - 1, b) - H(a + 1, b), gz = H(a, b - 1) - H(a, b + 1), l = Math.hypot(gx, 2 * F.step, gz); Nn.push(gx / l, 2 * F.step / l, gz / l); Uv.push((a * F.step / F.img + F.po) / F.pw, 1 - (b * F.step / F.img + F.po) / F.ph); }
     for (let j = 0; j < q - 1; j++) for (let i = 0; i < q - 1; i++) { const a = j * q + i; I.push(a, a + q, a + 1, a + 1, a + q, a + q + 1); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(Nn, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(Uv, 2)); g.setIndex(I); g.computeBoundingSphere(); const m = new T.Mesh(g, M.far); m.userData = { x: F.x + i0 * F.step, z: -(F.y - j0 * F.step) }; m.visible = false; m.layers.enable(1); farGroup.add(m); return m; };
   G.tiles = []; for (let j = 0; j + N < F.h; j += N) for (let i = 0; i + N < F.w; i += N) G.tiles.push({ i, j, make: st => mesh(i, j, st), lod: [], cx: F.x + (i + N / 2) * F.step, cz: -(F.y - (j + N / 2) * F.step) }); scene.add(farGroup);
 }
@@ -170,8 +173,8 @@ export function update(s, budget = 5, view = 5, air = null) { // keep the pieces
 }
 // From the air the shared 60 m satellite picture is too coarse, so nearby tiles get their own at 12 m, a few at a time.
 let pics = {}, busyPics = 0; const missing = new Set();
-function sharpen(x, z) { const F = G.far, W = 45 * F.step; let n = 0; const near = G.tiles.filter(t => Math.abs(t.cx - x) < 19000 && Math.abs(t.cz - z) < 19000).sort((a, b) => Math.hypot(a.cx - x, a.cz - z) - Math.hypot(b.cx - x, b.cz - z));
-  for (const t of near) { const k = `${t.i / 45}_${t.j / 45}`; if (n++ > 11) break; if (pics[k]) { pics[k].t = performance.now(); if (pics[k].m) for (const m of t.lod) if (m && m.material !== pics[k].m) m.material = pics[k].m; continue; } if (missing.has(k) || busyPics > 1) continue; busyPics++; const p = pics[k] = { t: performance.now() }, im = new Image(); im.onload = () => { busyPics--; if (pics[k] !== p) return; const q = tex(im, { an: 8 }); const ex = W / F.img / 3001, ey = W / F.img / 2001; q.repeat.set(1 / ex, 1 / ey); q.offset.set(-(t.i * F.step / F.img + 0.5) / 3001 / ex, -(1 - ((t.j + 45) * F.step / F.img + 0.5) / 2001) / ey); q.updateMatrix(); p.m = M.farMade(q); }; im.onerror = () => { busyPics--; delete pics[k]; missing.add(k); }; im.src = `data/sky/${k}.jpg?v=1`; }
+function sharpen(x, z) { const F = G.far; if (!F.sky) return; const W = 45 * F.step; let n = 0; const near = G.tiles.filter(t => Math.abs(t.cx - x) < 19000 && Math.abs(t.cz - z) < 19000).sort((a, b) => Math.hypot(a.cx - x, a.cz - z) - Math.hypot(b.cx - x, b.cz - z));
+  for (const t of near) { const k = `${t.i / 45}_${t.j / 45}`; if (n++ > 11) break; if (pics[k]) { pics[k].t = performance.now(); if (pics[k].m) for (const m of t.lod) if (m && m.material !== pics[k].m) m.material = pics[k].m; continue; } if (missing.has(k) || busyPics > 1) continue; busyPics++; const p = pics[k] = { t: performance.now() }, im = new Image(); im.onload = () => { busyPics--; if (pics[k] !== p) return; const q = tex(im, { an: 8 }); const ex = W / F.img / F.pw, ey = W / F.img / F.ph; q.repeat.set(1 / ex, 1 / ey); q.offset.set(-(t.i * F.step / F.img + F.po) / F.pw / ex, -(1 - ((t.j + 45) * F.step / F.img + F.po) / F.ph) / ey); q.updateMatrix(); p.m = M.farMade(q); }; im.onerror = () => { busyPics--; delete pics[k]; missing.add(k); }; im.src = `${F.sky}${k}.jpg?v=1`; }
   const all = Object.entries(pics); if (all.length > 16) { all.sort((a, b) => a[1].t - b[1].t); const [k, p] = all[0]; if (p.m) { for (const t of G.tiles) for (const m of t.lod) if (m && m.material === p.m) m.material = M.far; p.m.map.dispose(); p.m.dispose(); delete pics[k]; } }
 }
 export function clear() { for (const c of [...chunks.values()]) shut(c); }
