@@ -77,8 +77,11 @@ let way = null, pace = null; const racing = () => opt.assist && P.cruise > 0 && 
 const grips = rural => { const wet = U.uWet.value > 0, h = hold(), quick = rural && P.siren; return [wet ? h * 0.6 : h + (quick ? 1.6 : 0), (model.df || 0) * (wet ? 0.6 : 1), wet ? 6.6 : Math.max(9.6, h), wet ? 0.77 : quick ? 0.93 : armed || P.siren ? 0.94 : 0.86, rural ? Math.max(5, h * 0.62) : 20]; };
 function plan(dt) {
   way = Line.way(); pace = Line.speeds(way, ...grips(G.rural));
-  const run = (k, on, up, down) => { P[k] = clamp((P[k] || 0) + (on ? dt * up : -dt * down), 0, 1); }; const u = P.siren ? 1 : 1.3; run('wide', !leaving() && !P.pit && !Lights.near(P.s, 90) && clearRoad(5.5 * u, 7 * u), 0.4, P.siren ? 0.42 : 0.32); run('fast', P.wide === 1 && clearRoad(9 * u, 11 * u), 0.8, 2);
+  const run = (k, on, up, down) => { P[k] = clamp((P[k] || 0) + (on ? dt * up : -dt * down), 0, 1); }; const u = P.siren ? 1 : 1.3; run('wide', !leaving() && !P.pit && (!P.siren || G.rural || bendy()) && !Lights.near(P.s, 90) && clearRoad(5.5 * u, 7 * u), 0.4, P.siren ? 0.42 : 0.32); run('fast', P.wide === 1 && clearRoad(9 * u, 11 * u), 0.8, 2);
   if (P.pit) return; if (!G.rural) return pickLane(); P.lane = undefined; const ring = Rings.ringAt(P.s, 40); run('mid', P.siren && !ring && P.wide < 1, 0.45, 0.4); P.pass = !P.siren && !ring && overtake(); P.stuck = !P.pass && P.left > 0.4 && Tr.cars.some(c => c.dir > 0 && c.d > 0 && c.s - P.s > -(c.l + P.l) / 2 - 4 - Math.max(0, c.v - P.v) * 2 && c.s - P.s < (c.l + P.l) / 2 + 5 + Math.max(0, P.v - c.v) * 1.6); if (!P.stuck || P.left < 0.55) run('left', P.pass || P.stuck, 0.5, 0.5);
+}
+function bendy() { // the siren keeps to the left lane, unless a bend ahead can only be taken at full speed with the whole width
+  const top = Math.min(P.cruise, model.top / KMH) - 1; for (let s = P.s - 60; s < P.s + 80 + P.v * 6; s += 20) if (Line.look(pace.own, way, s) < top) return true; return false;
 }
 function clearRoad(T, U) { // nobody near enough to mind that we use all lanes: T seconds to oncoming cars, U to the slower ones ahead
   for (const c of Tr.cars) { const x = c.s - P.s; if (c.dir > 0 ? x > -14 - Math.max(0, c.v - P.v) * 4 && x < 45 + Math.max(0, P.v - c.v) * U : G.rural && x > -6 && x < 50 + (P.v + Math.max(c.v, 12)) * T) return false; } return true;
@@ -100,7 +103,7 @@ function pickLane() { // autobahn: move to the next lane if someone slower is in
     if (!block) { P.lane = l + 1; return; } const dv = P.v - block.v, x = block.s - P.s + (block.l + P.l) / 2 + 8; if (dv < 3 ? to < 750 : x / dv * P.v > to - 350) P.behind = block; return; }
   P.behind = null;
   if (l >= then && l > 0) { P.lane = room(l - 1) ? l - 1 : l; return; } // our lane ends soon
-  const fresh = P.lane === undefined; P.lane = l; if (fresh && Math.abs(P.d - laneMid(l)) > 0.8) return; let gap = 1e9, v = 0; for (const c of Tr.cars) if (c.dir > 0 && c.s > P.s && inLane(c, l) && c.s - P.s < gap) { gap = c.s - P.s; v = c.v; } const want = Math.min(P.cruise, 200); if (gap > 40 + Math.max(0, want - v) * 5 || v > want - 1.5) return;
+  const fresh = P.lane === undefined; P.lane = l; if (fresh && Math.abs(P.d - laneMid(l)) > 0.8) return; if (P.siren && l > 0 && room(l - 1) && !Tr.cars.some(c => c.dir > 0 && c.s > P.s && c.s - P.s < 30 + Math.max(0, P.v - c.v) * 5 && inLane(c, l - 1))) { P.lane = l - 1; return; } let gap = 1e9, v = 0; // with the siren on the left lane is ours for (const c of Tr.cars) if (c.dir > 0 && c.s > P.s && inLane(c, l) && c.s - P.s < gap) { gap = c.s - P.s; v = c.v; } const want = Math.min(P.cruise, 200); if (gap > (P.siren ? 20 + Math.max(0, want - v) * 3 : 40 + Math.max(0, want - v) * 5) || v > want - 1.5) return;
   const a = room(l - 1), b = P.siren || armed ? room(l + 1) : 0; if (Math.max(a, b) > gap + 25) P.lane = a >= b ? l - 1 : l + 1;
 }
 const soft = k => smooth(0, 1, P[k] || 0);
