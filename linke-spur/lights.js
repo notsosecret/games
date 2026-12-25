@@ -2,7 +2,7 @@
 // Every junction has two phases that take turns, and all roads through it share one clock. A crossing for walkers is green
 // for cars most of the time. With the siren on, the next lights ahead turn green, as they do for a real emergency car.
 import { T, patch } from './mats.js?v=11';
-import { G, frame, at, put } from './geo.js?v=26';
+import { G, frame, at, put } from './geo.js?v=27';
 import { LIGHTS, PLACES } from './tlights.js?v=1';
 const NONE = [], CYCLE = [46, 44], WITH = { 7: 6, 9: 8, 3: 2 }; // WITH: neighbours that change together
 let time = 0, forced = -1, scene = null, origin = null, shown = new Map();

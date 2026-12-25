@@ -24,7 +24,7 @@
 <script>
 // Fetches the big data files before the game code asks for them, and shows how far the download is. Update the sizes (in bytes) when a file changes.
 window.Pre = (() => {
-  const files = { 'data/far.jpg?v=1': 1936754, 'data/route.bin?v=2': 1244594, 'data/trees.webp?v=2': 467676 }, got = {}, out = {}, bar = document.getElementById('load-bar'), num = document.getElementById('load-n');
+  const files = { 'data/far.jpg?v=1': 1936754, 'data/route.bin?v=3': 1274738, 'data/trees.webp?v=2': 467676 }, got = {}, out = {}, bar = document.getElementById('load-bar'), num = document.getElementById('load-n');
   const total = Object.values(files).reduce((a, b) => a + b), mb = n => (n / 1e6).toFixed(1);
   const show = () => { let n = 0; for (const k in got) n += Math.min(got[k], files[k]); bar.firstChild.style.transform = `scaleX(${n / total})`; bar.setAttribute('aria-valuenow', Math.round(n / total * 100)); num.textContent = `${mb(n)} of ${mb(total)} MB`; };
   const get = async (url, again) => {
@@ -69,7 +69,7 @@ window.Pre = (() => {
   <details><summary>What is real and what isn't</summary>
     <p><b>Real:</b> the course of the road, its lanes and speed limits where OpenStreetMap has them, exits, bridges, tunnels, hills and mountains, forests, lakes, and the position and size of the buildings. The ground is from satellite photos of 2025 and 2026.</p>
     <p><b>Made up:</b> the look of buildings and trees, road surface, noise and crash barriers in places, speed cameras, electronic speed signs and all traffic. No street-level photos are used.</p>
-    <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL), <a href="https://docs.overturemaps.org/attribution">Overture Maps Foundation</a>. Contains modified Copernicus Sentinel data 2026. Elevation: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain Tiles</a>, with EU-DEM produced using Copernicus data and information funded by the European Union, DGM Österreich (data.gv.at) and SRTM courtesy of the U.S. Geological Survey. Engine sound: <a href="https://github.com/Meenic/firing-order">Firing Order</a> by Meenic (MIT).</p>
+    <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL), <a href="https://docs.overturemaps.org/attribution">Overture Maps Foundation</a>. Contains modified Copernicus Sentinel data 2026. Elevation: Bayerische Vermessungsverwaltung – <a href="https://geodaten.bayern.de">www.geodaten.bayern.de</a> (DGM1, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, edited), Copernicus DEM GLO-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under Copernicus by the European Union and ESA, <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain Tiles</a>, with EU-DEM produced using Copernicus data and information funded by the European Union, DGM Österreich (data.gv.at) and SRTM courtesy of the U.S. Geological Survey. Engine sound: <a href="https://github.com/Meenic/firing-order">Firing Order</a> by Meenic (MIT).</p>
   </details>
   <a href="ride.html">Set up a ride and share it</a>
   <a href="roads.html">All roads in the game</a>
@@ -89,6 +89,6 @@ window.Pre = (() => {
 <section id="fail" class="screen"><div class="sheet small"><h2>3D is off</h2><p>This game needs WebGL 2. Try an up-to-date Safari or Chrome.</p><a href="../">All games</a></div></section>
 <script src="../tilt.js"></script>
 <script src="../engine/engine.js?v=2"></script>
-<script type="module" src="main.js?v=62"></script>
+<script type="module" src="main.js?v=63"></script>
 </body>
 </html>

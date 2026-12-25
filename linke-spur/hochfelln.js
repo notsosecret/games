@@ -4,11 +4,11 @@
 //   A asphalt and P paving, G grass as triangles, K kerbs, L painted lines (these four in 5 cm steps), W the wall beside the A 8,
 //   C parked cars [x, n, direction, 1 = lorry], T plants [x, n, kind, height], M lamps, nord / sud the restaurants,
 //   cN / cS the roofs over the pumps and huts as [x, n, length, width, direction], goN / goS the way through, U [x, n, height] the road that passes under the A 8 at the exit Bergen
-import { G, frame, at, clamp, lerp, smooth, rng } from './geo.js?v=26';
+import { G, frame, at, clamp, lerp, smooth, rng } from './geo.js?v=27';
 import { canvas } from './mats.js?v=11';
-import { BRANDS, price, name, parked } from './rest.js?v=15';
+import { BRANDS, price, name, parked } from './rest.js?v=16';
 const ID = { a8: 1, ae: 1 };
-export const file = id => ID[id] ? 'data/hochfelln.json?v=2' : null;
+export const file = id => ID[id] ? 'data/hochfelln.json?v=3' : null;
 const inside = (P, x, y) => { let k = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) k = !k; return k; };
 export const within = (L, s, d) => L.some(P => inside(P, s, d));
 const corners = ([x, n, l, w, a], m = 0) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([p, q]) => { const u = p * (l / 2 + m), v = q * (w / 2 + m); return [x + Math.cos(a) * u - Math.sin(a) * v, n + Math.sin(a) * u + Math.cos(a) * v]; });
@@ -40,7 +40,7 @@ export function under(ch, Buf, M) { // that road, and the undersides of the brid
   for (const [a, b] of [[-at(G.wL, c[0]) - 0.9, at(G.wR, c[0]) + 0.9], [ramp - 3.3, ramp + 3.3]]) { const sh = d => { const [s1] = [c[0]]; let r = s1, e = 1e9; for (const [x, n] of U) { const v = to(x, n); if (Math.abs(v[1] - d) < e) { e = Math.abs(v[1] - d); r = v[0]; } } return r; }, sa = sh(a), sb = sh(b), W = 19; for (let k = -W; k < W; k += 9.5) { const P = [Q(sa + k, a, -1.1), Q(sa + k + 9.5, a, -1.1), Q(sb + k + 9.5, b, -1.1), Q(sb + k, b, -1.1)]; B.face(P, con.map(v => v * 0.6)); for (const [i, j] of [[0, 1], [3, 2]]) B.face([P[i], P[j], [P[j][0], P[j][1] + 0.9, P[j][2]], [P[i][0], P[i][1] + 0.9, P[i][2]]], con); } }
   return [X.mesh(M.road, false, true), B.mesh(M.flat, true, true)];
 }
-export const high = (s, d, gw) => { s = clamp(s, 1, G.L - 1); const gap = d > 0 ? d - at(G.wR, s) : -d - at(G.wL, s), g = gw(s, d)[1]; return Math.max(lerp(frame(s).h + 0.02, g + 0.12, smooth(1.5, 24, gap)), gap > 1 ? g + 0.07 : -1e9); };
+export const high = (s, d, gw) => { s = clamp(s, 1, G.L - 1); const gap = d > 0 ? d - at(G.wR, s) : -d - at(G.wL, s), g = gw(s, d)[1]; return Math.max(lerp(frame(s).h + 0.02, g + 0.3, smooth(1.5, 24, gap)), gap > 1 ? g + 0.07 : -1e9); };
 const near = ch => { const q = G.hoch; return q && ch.s1 > q.lo && ch.s0 < q.hi ? q : null; };
 export function plants(ch, plant, gw) { const q = near(ch); if (!q) return; const { H, to } = q, R = rng(4); for (const [x, n, k, h] of H.T) { const [s, d] = to(x, n), t = 0.75 + R() * 0.4; if (s < ch.s0 || s >= ch.s1) continue; const v = gw(s, d, -0.12); plant(v[0], v[1], v[2], k, h * (k === 6 ? 1.7 : 1.05), h, t); } }
 export function clear(ch, mark) { const q = near(ch); if (!q) return; const { H, to } = q; for (const [V] of [...H.A, ...H.P]) for (let i = 0; i < V.length; i += 2) { const [s, d] = to(V[i] / 20, V[i + 1] / 20); if (s > ch.s0 - 12 && s < ch.s1 + 12) mark(ch, s, d, 5); } for (const h of [...H.huts, H.cS, H.cN]) for (const c of corners(h)) mark(ch, ...to(...c), 3); for (const u of H.U) mark(ch, ...to(...u), 14); }

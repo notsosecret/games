@@ -1,13 +1,13 @@
 // The other country roads where they leave or cross ours: the road you did not take goes on with its own surface, lines and
 // pavements, at its real width. The lines come from data/ways.json (written by arms.py). Heights follow the land of the road
 // being driven, and the asphalt between two roads that part is filled with round corners.
-import { G, frame, at, ground, cover, limitAt, clamp, lerp, smooth } from './geo.js?v=26';
-import * as Rings from './rings.js?v=24';
-import * as Cross from './cross.js?v=9';
+import { G, frame, at, ground, cover, limitAt, clamp, lerp, smooth } from './geo.js?v=27';
+import * as Rings from './rings.js?v=25';
+import * as Cross from './cross.js?v=10';
 import { LIGHTS } from './tlights.js?v=1';
 const REACH = 520, SIDE = 430, PAVE = 2.1, ROUND = 6; // metres of another road that are drawn, how far to the side, the width of a pavement, the radius of a corner
 let ways = null, asked = null; const made = new Map(), CELL = 24, key = (x, n) => Math.floor(x / CELL) * 100003 + Math.floor(n / CELL);
-export const load = () => asked || (asked = fetch('data/ways.json?v=1').then(r => r.json()).then(J => { ways = Object.entries(J).map(([id, q]) => unpack(id, q)); }).catch(() => { asked = null; }));
+export const load = () => asked || (asked = fetch('data/ways.json?v=2').then(r => r.json()).then(J => { ways = Object.entries(J).map(([id, q]) => unpack(id, q)); }).catch(() => { asked = null; }));
 function unpack(id, q) { // every 10 m in the file, every 5 m here
   const sum = a => { const o = new Float64Array(a.length); let v = a[0], g = 0; o[0] = v / 100; for (let i = 1; i < a.length; i++) { g += a[i]; v += g; o[i] = v / 100; } return o; }, fine = a => { const n = a.length, o = new Float64Array(n * 2 - 1); for (let i = 0; i < n; i++) { o[i * 2] = a[i]; if (i < n - 1) { const p = a[Math.max(0, i - 1)], r = a[Math.min(n - 1, i + 2)]; o[i * 2 + 1] = (9 * (a[i] + a[i + 1]) - p - r) / 16; } } return o; };
   const x = fine(sum(q.x)), n = fine(sum(q.y)), z = fine(sum(q.z)), w = new Float32Array(x.length); q.w.forEach(([i, v], k) => w.fill(v, i * 2, k + 1 < q.w.length ? q.w[k + 1][0] * 2 : w.length)); return { id, x, n, z, w, bridges: q.bridges, tunnels: q.tunnels };
