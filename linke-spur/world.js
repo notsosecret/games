@@ -1,15 +1,15 @@
 // Builds the landscape in 500 m pieces around the car, from the real route, terrain, forests and buildings.
 import { ROADS } from './roads.js?v=16';
 import { M, U, T, tex } from './mats.js?v=11';
-import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend, below, borrow, copy, has, load } from './geo.js?v=25';
-import * as Hoch from './hochfelln.js?v=7';
-import * as Cross from './cross.js?v=8';
-import * as Arms from './arms.js?v=1';
-import * as Rings from './rings.js?v=23';
-import * as Rest from './rest.js?v=14';
-import * as Pit from './pit.js?v=14';
-import * as S from './signs.js?v=31';
-import { lot } from './cars.js?v=30';
+import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend, below, borrow, copy, has, load } from './geo.js?v=26';
+import * as Hoch from './hochfelln.js?v=8';
+import * as Cross from './cross.js?v=9';
+import * as Arms from './arms.js?v=2';
+import * as Rings from './rings.js?v=24';
+import * as Rest from './rest.js?v=15';
+import * as Pit from './pit.js?v=15';
+import * as S from './signs.js?v=32';
+import { lot } from './cars.js?v=31';
 export const CH = 500; const V = { x: 0, y: 0, z: 0 };
 let scene, root, bank = 0, chunks = new Map(), queue = [], strips = {}, signs, farGroup; export const origin = { x: 0, z: 0 };
 const C = (r, g, b) => [r, g, b];
@@ -273,7 +273,7 @@ const STEPS = [ch => land(ch), ch => road(ch), ch => overBridges(ch), ch => buil
 export function init(sc) { scene = sc; root = new T.Group(); scene.add(root); reload(); }
 function wipe() { clear(); strips.gone = true; for (let k = 0; k < 9; k++) if (strips[k]) { const u = M.land[bank + k].uL, t = u.value; if (t && t !== blankT) t.dispose(); u.value = null; } strips = {}; if (farGroup) { root.remove(farGroup); farGroup.traverse(m => { if (m.geometry) m.geometry.dispose(); }); farGroup = null; } }
 export function reload() { cancel(); wipe(); lay(); paint(); } // after geo.use(): forget the old road and lay out the new one
-function lay() { survey(); Arms.prepare(gw, (x, n) => !!zone && !!a8 && own8(x, -n).e < NEAR + 10); signs = S.plan(); G.traps = traps(); pics = {}; busyPics = 0; far(); }
+function lay() { survey(); Arms.prepare(gw, (x, n) => !!zone && !!a8 && (own8(x, -n).e > NEAR + 10 && its(x, -n) || nearest(tracks[0], x, -n).e < 2), (x, n) => !!zone && nearest(tracks[0], x, -n).e < 70); signs = S.plan(); G.traps = traps(); pics = {}; busyPics = 0; far(); }
 // The world of the road you are about to turn onto is built in the background, so the change needs no loading screen.
 // Everything that belongs to one world is in here; the spare one waits in a hidden group.
 let spare = null; const keep = () => ({ chunks, queue, strips, signs, farGroup, a8, tracks, mouth, zone, pics, busyPics, root, bank }), wear = w => { ({ chunks, queue, strips, signs, farGroup, a8, tracks, mouth, zone, pics, busyPics, root, bank } = w); };

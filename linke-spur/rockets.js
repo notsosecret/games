@@ -1,9 +1,9 @@
 // Rockets: while they are switched on, whatever blocks the lane ahead is blown off the road.
 // Everything moves in route coordinates (s metres along, d metres across, h metres above the road).
 import { T, patch } from './mats.js?v=11';
-import { G, at, frame, clamp, lerp } from './geo.js?v=25';
-import * as World from './world.js?v=32';
-import * as Tr from './traffic.js?v=34';
+import { G, at, frame, clamp, lerp } from './geo.js?v=26';
+import * as World from './world.js?v=33';
+import * as Tr from './traffic.js?v=35';
 import * as Snd from './audio.js?v=13';
 const MAX = 420, BITS = 72, R = Math.random, spread = v => (R() - 0.5) * 2 * v;
 export const wrecks = []; const shots = [], puffs = [], bits = [], O = new T.Object3D(), pos = {}; let points, chunks, pool, wait = 0, side = 1; O.rotation.order = 'YXZ';

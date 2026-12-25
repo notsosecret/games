@@ -4,9 +4,9 @@
 //   A asphalt and P paving, G grass as triangles, K kerbs, L painted lines (these four in 5 cm steps), W the wall beside the A 8,
 //   C parked cars [x, n, direction, 1 = lorry], T plants [x, n, kind, height], M lamps, nord / sud the restaurants,
 //   cN / cS the roofs over the pumps and huts as [x, n, length, width, direction], goN / goS the way through, U [x, n, height] the road that passes under the A 8 at the exit Bergen
-import { G, frame, at, clamp, lerp, smooth, rng } from './geo.js?v=25';
+import { G, frame, at, clamp, lerp, smooth, rng } from './geo.js?v=26';
 import { canvas } from './mats.js?v=11';
-import { BRANDS, price, name, parked } from './rest.js?v=14';
+import { BRANDS, price, name, parked } from './rest.js?v=15';
 const ID = { a8: 1, ae: 1 };
 export const file = id => ID[id] ? 'data/hochfelln.json?v=2' : null;
 const inside = (P, x, y) => { let k = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) k = !k; return k; };
