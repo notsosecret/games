@@ -76,7 +76,7 @@ window.Pre = (() => {
   <a href="../">All games</a>
 </div></main>
 
-<section id="pause" class="screen" aria-label="Paused"><div class="sheet small"><h2>Paused</h2><p id="p-where"></p><p id="p-sound"></p><button id="b-resume" class="go">Resume</button><a id="b-street" class="alt" target="_blank" rel="noopener">See this spot in Street View</a><button id="b-skip" class="alt">Map: skip to another place</button><button id="b-turn" class="alt">Turn around</button><button id="b-roof" class="alt" hidden>Open the roof</button><button id="b-quit" class="alt">Menu</button></div></section>
+<section id="pause" class="screen" aria-label="Paused"><div class="sheet small"><h2>Paused</h2><p id="p-where"></p><p id="p-sound"></p><button id="b-resume" class="go">Resume</button><a id="b-street" class="alt" target="_blank" rel="noopener">See this spot in Street View</a><button id="b-new" class="alt" hidden>Load the new version</button><button id="b-skip" class="alt">Map: skip to another place</button><button id="b-turn" class="alt">Turn around</button><button id="b-roof" class="alt" hidden>Open the roof</button><button id="b-quit" class="alt">Menu</button></div></section>
 <section id="map" class="screen" aria-label="Map"><div class="sheet"><h2>Where do you want to drive?</h2>
   <div id="map-view"><div id="map-in"><canvas id="map-pic"></canvas><svg id="map-svg" aria-hidden="true"></svg><i id="map-now" hidden></i><i id="map-pin"></i></div></div>
   <input id="map-range" type="range" min="60" step="100" aria-label="Place on the route"><p id="map-where" role="status"></p>
@@ -89,6 +89,6 @@ window.Pre = (() => {
 <section id="fail" class="screen"><div class="sheet small"><h2>3D is off</h2><p>This game needs WebGL 2. Try an up-to-date Safari or Chrome.</p><a href="../">All games</a></div></section>
 <script src="../tilt.js"></script>
 <script src="../engine/engine.js?v=2"></script>
-<script type="module" src="main.js?v=59"></script>
+<script type="module" src="main.js?v=60"></script>
 </body>
 </html>
