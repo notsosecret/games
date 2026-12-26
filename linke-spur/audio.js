@@ -52,6 +52,7 @@ export function init(engine) { // from a tap
   const A = window.AudioContext || window.webkitAudioContext; if (!A) return; id = engine; ac = new A(); const me = ac; heal = 0; moved = [0, performance.now()]; build(); ac.onstatechange = () => { if (ac === me && on && !document.hidden && me.state !== 'running' && me.state !== 'closed') me.resume().catch(() => {}); }; ac.resume().catch(() => {});
 }
 export const setOn = v => { const again = v && !on && ac; on = v; if (out) out.gain.value = on ? 0.9 : 0; if (again) { sick = true; init(id); } else if (ac) claim(); }, wake = () => { if (ac && on && !document.hidden) init(id); }, hush = () => { if (ac) ac.suspend().catch(() => {}); if (silent) silent.pause(); };
+export const tap = () => { if (!ac || !cap) return null; const d = ac.createMediaStreamDestination(); cap.connect(d); return d.stream; }; // for a video clip
 export const status = () => !on ? 'Sound is switched off in the menu.' : !ac || ac.state !== 'running' ? 'Your phone is holding the sound back. Tap Resume to bring it back.' : motor && motor.ready ? (reason && `Sound restarted by itself: ${reason}.`) : 'The engine sound is still loading, so you hear a simpler one.';
 export const red = () => motor && motor.ready ? [motor.idle, motor.redline] : [850, 6800];
 let slip = null; function squeal(x, inside) { // tyres sliding: a recording made once, so nothing has to be filtered live (that can silence an iPhone for good)

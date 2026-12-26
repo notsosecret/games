@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preload" href="fonts/schild-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 </head>
 <body data-screen="load">
 <canvas id="view" aria-label="View of the road"></canvas>
@@ -82,7 +82,7 @@ window.Pre = (() => {
   <a href="../">All games</a>
 </div></main>
 
-<section id="pause" class="screen" aria-label="Paused"><div class="sheet small"><h2>Paused</h2><p id="p-where"></p><p id="p-sound"></p><button id="b-resume" class="go">Resume</button><a id="b-street" class="alt" target="_blank" rel="noopener">See this spot in Street View</a><button id="b-new" class="alt" hidden>Load the new version</button><button id="b-skip" class="alt">Map: skip to another place</button><button id="b-turn" class="alt">Turn around</button><button id="b-fix" class="alt" hidden>Repair the car</button><button id="b-roof" class="alt" hidden>Open the roof</button><button id="b-quit" class="alt">Menu</button></div></section>
+<section id="pause" class="screen" aria-label="Paused"><div class="sheet small"><h2>Paused</h2><p id="p-where"></p><p id="p-sound"></p><button id="b-resume" class="go">Resume</button><a id="b-street" class="alt" target="_blank" rel="noopener">See this spot in Street View</a><button id="b-new" class="alt" hidden>Load the new version</button><button id="b-skip" class="alt">Map: skip to another place</button><button id="b-turn" class="alt">Turn around</button><button id="b-photo" class="alt">Photo mode</button><button id="b-replay" class="alt">Replay</button><button id="b-fix" class="alt" hidden>Repair the car</button><button id="b-roof" class="alt" hidden>Open the roof</button><button id="b-quit" class="alt">Menu</button></div></section>
 <section id="map" class="screen" aria-label="Map"><div class="sheet"><h2>Where do you want to drive?</h2>
   <div id="map-view"><div id="map-in"><canvas id="map-pic"></canvas><svg id="map-svg" aria-hidden="true"></svg><i id="map-now" hidden></i><i id="map-pin"></i></div></div>
   <input id="map-range" type="range" min="60" step="100" aria-label="Place on the route"><p id="map-where" role="status"></p>
@@ -91,10 +91,11 @@ window.Pre = (() => {
   <div class="gz"><button id="goto-in" aria-label="Closer">+</button><button id="goto-out" aria-label="Further away">−</button></div></div>
   <div class="gs"><b id="goto-n" role="status"></b><p id="goto-t"></p><label for="goto-list">Or pick a town</label><select id="goto-list"><option value="">All towns</option></select>
   <button id="goto-go" class="go">Take me there</button><button id="goto-turn" class="go">Turn around and go</button><button id="goto-new" class="go">Start a new drive there</button><button id="goto-end" class="alt">End the route</button><button id="goto-back" class="alt">Back to the drive</button></div></section>
-<section id="result" class="screen" aria-label="Result"><div class="sheet small"><h2 id="r-title"></h2><p id="r-line"></p><dl><div><dt>Distance</dt><dd id="r-dist"></dd></div><div><dt>Time</dt><dd id="r-time"></dd></div><div><dt>Average</dt><dd id="r-avg"></dd></div><div><dt>Top speed</dt><dd id="r-top"></dd></div><div><dt>Fines</dt><dd id="r-fines"></dd></div><div><dt>Crashes</dt><dd id="r-crash"></dd></div><div><dt>Cars blown up</dt><dd id="r-boom"></dd></div></dl><button id="b-again" class="go" hidden>Again</button><button id="b-on" class="go">Back onto the A8</button><button id="b-menu" class="alt">Menu</button></div></section>
+<section id="result" class="screen" aria-label="Result"><div class="sheet small"><h2 id="r-title"></h2><p id="r-line"></p><dl><div><dt>Distance</dt><dd id="r-dist"></dd></div><div><dt>Time</dt><dd id="r-time"></dd></div><div><dt>Average</dt><dd id="r-avg"></dd></div><div><dt>Top speed</dt><dd id="r-top"></dd></div><div><dt>Fines</dt><dd id="r-fines"></dd></div><div><dt>Crashes</dt><dd id="r-crash"></dd></div><div><dt>Cars blown up</dt><dd id="r-boom"></dd></div></dl><button id="b-again" class="go" hidden>Again</button><button id="b-on" class="go">Back onto the A8</button><button id="b-replay2" class="alt" hidden>Replay the last seconds</button><button id="b-menu" class="alt">Menu</button></div></section>
+<div id="studio"><u><i id="st-bar"></i></u><button id="st-back">Back</button><button id="st-light">Light</button><button id="st-shot"></button><button id="st-clip"></button></div>
 <section id="fail" class="screen"><div class="sheet small"><h2>3D is off</h2><p>This game needs WebGL 2. Try an up-to-date Safari or Chrome.</p><a href="../">All games</a></div></section>
 <script src="../tilt.js"></script>
 <script src="../engine/engine.js?v=2"></script>
-<script type="module" src="main.js?v=69"></script>
+<script type="module" src="main.js?v=70"></script>
 </body>
 </html>

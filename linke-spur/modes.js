@@ -4,7 +4,7 @@ import { T, U } from './mats.js?v=14';
 import { G, frame, bend, lanesAt, clamp, lerp } from './geo.js?v=30';
 import { extra, spectre, glows } from './cars.js?v=36';
 import * as Tr from './traffic.js?v=40';
-import * as Snd from './audio.js?v=13';
+import * as Snd from './audio.js?v=14';
 export const TRIALS = [
   { id: 't-sk', name: 'Schleching to Kössen', road: 'ks', from: 18160, to: 24620 },
   { id: 't-ks', name: 'Kössen to Schleching', road: 'rs', from: 420, to: 7300 },

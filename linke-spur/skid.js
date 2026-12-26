@@ -2,7 +2,7 @@
 import { T } from './mats.js?v=14';
 import { frame, clamp, smooth } from './geo.js?v=30';
 import * as World from './world.js?v=38';
-import * as Rockets from './rockets.js?v=50';
+import * as Rockets from './rockets.js?v=51';
 const N = 300, FADE = 7, at = { x: 0, z: 0 }; let mesh, pos, born, head = 0, last = [null, null], wait = 0;
 // load: how much of the grip the corner takes (0 to 1), turn: its curvature, positive to the right.
 export function swing(P, dt, load, turn, wet) {
