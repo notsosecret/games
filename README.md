@@ -122,6 +122,8 @@ Files: `main.js` (driving, cars, controls, rules, camera), `roads.js` (the roads
 
 More parts: `own.js` (shapes and paint of the made-up cars and the Chiron; `hyper.js` builds them), `cabin.js` (their interiors, one style for each car), `modes.js` (time trials with a ghost, challenges), `damage.js` (dents, crashes, repair), `pad.js` (game controllers), `seasons.js` (snow, leaves; "Today" follows the date), `studio.js` (photo mode, replay, clips), `offline.js`, `sw.js` and `data/offline.json` (roads kept for driving without a connection; run `node linke-spur/offline.mjs` after changing any file).
 
+`friend.js` and `relay.js` let friends drive together: the invitation link holds a random room code, each game sends the place of its car five times a second, encrypted with a key made from that code, over two free public MQTT relays at once. To test without them, run a local relay and open the game with `?relay=ws://localhost:9001`.
+
 `landmarks.js` and `data/landmarks.json` hold 462 churches, chapels and castles near the roads in their surveyed shape, from the LoD2 building model of the Bayerische Vermessungsverwaltung (CC BY 4.0).
 
 `roads.html` is a separate page with a map and a list of every road in the game. It reads the list from `roads.js` and the lines from `data/roads.json`; run `python3 linke-spur/roads.py` after adding a road.

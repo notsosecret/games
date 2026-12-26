@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preload" href="fonts/schild-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 </head>
 <body data-screen="load">
 <canvas id="view" aria-label="View of the road"></canvas>
@@ -40,7 +40,7 @@ window.Pre = (() => {
   <div class="tools"><button id="b-siren" aria-label="Police siren" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 17v-4a5 5 0 0 1 10 0v4zM5 18.500h14V21H5zM11 2h2v3.500h-2zM3.400 5.800l1.400-1.400 2.400 2.400-1.400 1.400zM16.800 6.800l2.400-2.400 1.400 1.400-2.400 2.400zM1.500 12H5v2H1.500zM19 12h3.500v2H19z"/></svg></button><button id="b-rocket" aria-label="Rockets" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20.8 3.2c-5-.6-9 1-11.9 4.6L5.200 8.200 2.800 12l4 .6 4.600 4.600.6 4 3.800-2.400.4-3.700c3.600-2.900 5.200-6.900 4.600-11.900zM15 11a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM6.300 15.200c-2 .6-2.700 2.700-2.900 5.400 2.700-.2 4.800-.9 5.400-2.900z"/></svg></button><button id="b-land" aria-label="Land by itself" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 19h20v2H2zM20.300 15.300c.8.200 1.600-.300 1.800-1.100.2-.8-.3-1.600-1.100-1.800L16 11l-4.200-7.300-2-.5 1.300 6.500-4.600-1.200-1-2.300-1.400-.4.300 4.500c0 .5.400 1 .9 1.100z"/></svg></button><button id="b-cam" aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-2h6l2 2h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zm8 2.2a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></button><button id="b-car" aria-label="Change car" aria-expanded="false" aria-controls="swap"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5.200 10 6.900 5.300A2 2 0 0 1 8.800 4h6.400a2 2 0 0 1 1.900 1.300L18.800 10a2.500 2.500 0 0 1 2.200 2.500V19a1 1 0 0 1-1 1h-1.500a1 1 0 0 1-1-1v-1.500h-11V19a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6.500A2.500 2.500 0 0 1 5.200 10zM7.400 10h9.200l-1.300-4H8.700zM6.500 15.300a1.300 1.300 0 1 0 0-2.600 1.300 1.300 0 0 0 0 2.600zM17.500 15.300a1.300 1.300 0 1 0 0-2.600 1.300 1.300 0 0 0 0 2.600z"/></svg></button><button id="b-sound" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4.500v15L7 15H3z"/><path class="on" d="M14.500 8.300l1.300-1.500a6.800 6.800 0 0 1 0 10.400l-1.300-1.500a4.800 4.800 0 0 0 0-7.400zM17.300 5.100l1.300-1.500a11 11 0 0 1 0 16.800l-1.300-1.500a9 9 0 0 0 0-13.800z"/><path class="off" d="M14.500 9.600l1.400-1.400 2.100 2.100 2.100-2.100 1.400 1.400-2.100 2.100 2.100 2.100-1.400 1.400-2.100-2.100-2.100 2.100-1.400-1.400 2.100-2.100z"/></svg></button><button id="b-goto" aria-label="Map: where to?"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 4.400a2.600 2.600 0 1 1 0 5.200 2.600 2.600 0 0 1 0-5.200z"/></svg></button><button id="b-pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button></div>
   <div class="dash"><div id="h-limit" class="free"></div><div class="spd"><b id="h-speed">0</b><span>km/h</span><u><i id="h-rev"></i></u></div><div class="alt-m"><b id="h-alt">0 m</b><span>altitude</span></div></div><div class="cr"><button id="b-minus" aria-label="Cruise slower">−</button><button id="b-cruise"><span id="cruise-v">Cruise</span></button><button id="b-plus" aria-label="Cruise faster">+</button><button id="b-max" aria-label="Cruise at top speed" aria-pressed="false">Max</button></div>
   <button id="guide" aria-label="Open the map" hidden><canvas id="g-map" aria-hidden="true"></canvas><span id="g-turn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path id="g-arrow" d=""/></svg><b id="g-dist"></b><i id="g-street"></i></span></button>
-  <b id="m-chip" role="status" hidden></b>
+  <b id="m-chip" role="status" hidden></b><span id="f-chip" hidden></span>
   <div class="street" id="h-st" role="status" aria-label="Current road"><i id="h-no"></i><b id="h-street"></b></div>
   <div class="trip"><span id="h-left"></span><u><i id="h-bar"></i></u><span id="h-time"></span><span id="h-gear" hidden></span></div>
 </div>
@@ -60,6 +60,7 @@ window.Pre = (() => {
   <label class="field"><span>Start from</span><select id="from"></select></label>
   <button id="b-map" class="alt">Choose on the map</button>
   <button id="b-start" class="go">Drive</button>
+  <button id="b-mates" class="alt">Drive with a friend</button>
   <button id="b-keep" class="alt" hidden></button>
   <section><h2>Car</h2><div id="g-car" class="cars" role="radiogroup" aria-label="Car"></div></section>
   <section><h2>Conditions</h2><div id="g-look" class="seg" role="radiogroup" aria-label="Conditions"></div></section>
@@ -83,7 +84,7 @@ window.Pre = (() => {
   <a href="../">All games</a>
 </div></main>
 
-<section id="pause" class="screen" aria-label="Paused"><div class="sheet small"><h2>Paused</h2><p id="p-where"></p><p id="p-sound"></p><button id="b-resume" class="go">Resume</button><a id="b-street" class="alt" target="_blank" rel="noopener">See this spot in Street View</a><button id="b-new" class="alt" hidden>Load the new version</button><button id="b-skip" class="alt">Map: skip to another place</button><button id="b-turn" class="alt">Turn around</button><button id="b-photo" class="alt">Photo mode</button><button id="b-replay" class="alt">Replay</button><button id="b-fix" class="alt" hidden>Repair the car</button><button id="b-roof" class="alt" hidden>Open the roof</button><button id="b-quit" class="alt">Menu</button></div></section>
+<section id="pause" class="screen" aria-label="Paused"><div class="sheet small"><h2>Paused</h2><p id="p-where"></p><p id="p-sound"></p><button id="b-resume" class="go">Resume</button><a id="b-street" class="alt" target="_blank" rel="noopener">See this spot in Street View</a><button id="b-new" class="alt" hidden>Load the new version</button><button id="b-skip" class="alt">Map: skip to another place</button><button id="b-turn" class="alt">Turn around</button><button id="b-mates2" class="alt">Drive with a friend</button><button id="b-photo" class="alt">Photo mode</button><button id="b-replay" class="alt">Replay</button><button id="b-fix" class="alt" hidden>Repair the car</button><button id="b-roof" class="alt" hidden>Open the roof</button><button id="b-quit" class="alt">Menu</button></div></section>
 <section id="map" class="screen" aria-label="Map"><div class="sheet"><h2>Where do you want to drive?</h2>
   <div id="map-view"><div id="map-in"><canvas id="map-pic"></canvas><svg id="map-svg" aria-hidden="true"></svg><i id="map-now" hidden></i><i id="map-pin"></i></div></div>
   <input id="map-range" type="range" min="60" step="100" aria-label="Place on the route"><p id="map-where" role="status"></p>
@@ -92,11 +93,12 @@ window.Pre = (() => {
   <div class="gz"><button id="goto-in" aria-label="Closer">+</button><button id="goto-out" aria-label="Further away">−</button></div></div>
   <div class="gs"><b id="goto-n" role="status"></b><p id="goto-t"></p><label for="goto-list">Or pick a town</label><select id="goto-list"><option value="">All towns</option></select>
   <button id="goto-go" class="go">Take me there</button><button id="goto-turn" class="go">Turn around and go</button><button id="goto-new" class="go">Start a new drive there</button><button id="goto-end" class="alt">End the route</button><button id="goto-back" class="alt">Back to the drive</button></div></section>
+<section id="mates" class="screen" aria-label="Drive with a friend"><div class="sheet small"><h2>Drive with a friend</h2><p id="f-state" role="status"></p><div id="f-list"></div><label class="field"><span>Your name</span><input id="f-name" type="text" maxlength="20" autocomplete="off" placeholder="Optional"></label><button id="f-share" class="go">Invite a friend</button><button id="f-leave" class="alt" hidden>Stop driving together</button><button id="f-back" class="alt">Back</button><p class="how">You see each other’s cars, but drive through them. Everyone has their own traffic. The position in the game, the name and the car go encrypted over free public relay servers (EMQX, HiveMQ, Mosquitto); only people with the link can read them.</p></div></section>
 <section id="result" class="screen" aria-label="Result"><div class="sheet small"><h2 id="r-title"></h2><p id="r-line"></p><dl><div><dt>Distance</dt><dd id="r-dist"></dd></div><div><dt>Time</dt><dd id="r-time"></dd></div><div><dt>Average</dt><dd id="r-avg"></dd></div><div><dt>Top speed</dt><dd id="r-top"></dd></div><div><dt>Fines</dt><dd id="r-fines"></dd></div><div><dt>Crashes</dt><dd id="r-crash"></dd></div><div><dt>Cars blown up</dt><dd id="r-boom"></dd></div></dl><button id="b-again" class="go" hidden>Again</button><button id="b-on" class="go">Back onto the A8</button><button id="b-replay2" class="alt" hidden>Replay the last seconds</button><button id="b-menu" class="alt">Menu</button></div></section>
 <div id="studio"><u><i id="st-bar"></i></u><button id="st-back">Back</button><button id="st-light">Light</button><button id="st-shot"></button><button id="st-clip"></button></div>
 <section id="fail" class="screen"><div class="sheet small"><h2>3D is off</h2><p>This game needs WebGL 2. Try an up-to-date Safari or Chrome.</p><a href="../">All games</a></div></section>
 <script src="../tilt.js"></script>
 <script src="../engine/engine.js?v=2"></script>
-<script type="module" src="main.js?v=72"></script>
+<script type="module" src="main.js?v=73"></script>
 </body>
 </html>

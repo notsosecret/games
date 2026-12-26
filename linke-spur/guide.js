@@ -6,6 +6,7 @@ import * as Nav from './nav.js?v=8';
 const $ = id => document.getElementById(id), RAD = Math.PI / 180;
 const ARROW = { left: 'M19 21V11a3 3 0 0 0-3-3H5M10 3L5 8l5 5', right: 'M5 21V11a3 3 0 0 1 3-3h11M14 3l5 5-5 5', on: 'M12 21V4M6 10l6-6 6 6', exit: 'M7 21v-7l9-9M8.5 4.500H17V13', back: 'M6 21V9a5 5 0 0 1 10 0v7M11.500 12l4.500 4.500 4.500-4.500', ring: 'M12 21v-5M12 16a4.500 4.500 0 1 1 4.200-3M20.500 9l-4 4.300L12.500 10', flag: 'M6 21V4h11l-2 4 2 4H6' };
 let cv = null, c = null, wait = 0, plan = null, off = false, W = 0, H = 0, k = 1, drawn = '';
+export const extra = { marks: () => [] }; // friends on the map, set by friend.js
 export const text = m => m < 950 ? Math.max(10, Math.round(m / (m < 300 ? 10 : 50)) * (m < 300 ? 10 : 50)) + ' m' : (m / 1000).toFixed(1) + ' km';
 export function init(open) { cv = $('g-map'); c = cv.getContext('2d'); $('guide').onclick = open; Nav.load().catch(() => { off = true; }); }
 const size = () => { const r = cv.parentElement.getBoundingClientRect(); if (!r.width) return false; k = Math.min(2.5, devicePixelRatio || 1); if (Math.round(r.width) !== W || Math.round(r.height) !== H) { W = Math.round(r.width); H = Math.round(r.height); cv.width = W * k; cv.height = H * k; } return true; };
@@ -26,5 +27,6 @@ function paint(s, v) {
   const own = []; for (let u = Math.max(0, s - 200); u < Math.min(G.L - 1, s + span * 1.4); u += 15) own.push(...Nav.here(u)); trace(own, w + 0.5, '#d7e2f0');
   if (plan) { const t = []; for (let u = s; u < Math.min(plan.end, s + span * 1.4); u += 15) t.push(...Nav.here(u)); trace(t, w + 1.5, '#38a0ff'); for (const p of plan.rest) trace(p, w + 1.5, '#38a0ff'); }
   c.font = '700 11px Schild'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#0a1524'; c.fillStyle = '#fff'; const set = []; for (const t of Nav.towns()) { if (Math.abs(t.x - me[0]) > R || Math.abs(t.y - me[1]) > R) continue; const [x, y] = at(t.x, t.y), h = c.measureText(t.n).width / 2; if (x < h + 3 || x > W - h - 3 || y < top + 12 || y > Y - 14 || set.some(q => Math.abs(q[0] - x) < q[2] + h && Math.abs(q[1] - y) < 13)) continue; set.push([x, y, h]); c.strokeText(t.n, x, y - 5); c.fillText(t.n, x, y - 5); }
+  for (const f of extra.marks()) { let [x, y] = at(f.x, f.y); x = clamp(x, 8, W - 8); y = clamp(y, top + 8, H - 8); c.beginPath(); c.arc(x, y, 5.5, 0, 6.3); c.fillStyle = '#ff7a2a'; c.strokeStyle = '#0a1524'; c.lineWidth = 2; c.stroke(); c.fill(); } // friends
   c.beginPath(); c.moveTo(X, Y - 9); c.lineTo(X + 7, Y + 7); c.lineTo(X, Y + 3); c.lineTo(X - 7, Y + 7); c.closePath(); c.fillStyle = '#ffd23c'; c.strokeStyle = '#0a1524'; c.lineWidth = 2; c.stroke(); c.fill();
 }
