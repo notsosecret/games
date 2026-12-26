@@ -3,10 +3,11 @@
 // roads come from data/roads.json, so no road has to be downloaded for it. Places are kept in map coordinates (see roadmap.js).
 import { G, latlon, clamp } from './geo.js?v=27';
 import { ROADS, FORKS, OTHER, ref } from './roads.js?v=16';
+import { street as onStreet } from './streets.js?v=2';
 import { SECTIONS } from './autobahn.js?v=5';
 import { read, roadMap } from './roadmap.js?v=1';
 const $ = id => document.getElementById(id), D = Math.PI / 180, X = lon => lon / 360, Y = lat => -Math.log(Math.tan((45 + lat / 2) * D)) / (2 * Math.PI);
-const metre = y => 40075017 * Math.cos(2 * Math.atan(Math.exp(-y * 2 * Math.PI)) - Math.PI / 2); // metres in one unit of the map at this height
+export const metre = y => 40075017 * Math.cos(2 * Math.atan(Math.exp(-y * 2 * Math.PI)) - Math.PI / 2); // metres in one unit of the map at this height
 let data = null, map = null, L = {}, base = {}; // base: for every road the line it runs on, and whether it runs along it backwards
 async function ready() {
   if (data) return; const d = await read({ ROADS, OTHER, SECTIONS }); L = d.J.len; for (const R of [...d.autobahn, ...d.country]) { const l = R.lines[0], p = l.p, c = [0]; for (let i = 2; i < p.length; i += 2) c.push(c[c.length - 1] + Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]) * metre(p[i + 1])); const e = { p, c, box: l.box, all: c[c.length - 1], R }; base[R.id] = { e, back: false }; const o = OTHER[R.id]; if (o && !base[o]) base[o] = { e, back: true }; } data = d;
@@ -30,7 +31,7 @@ function place(name, x, y, town) { // on: how far along every road that passes t
   const ends = {}; if (town) for (const id in base) { const { e, back } = base[id], first = back ? e.R.goal : e.R.from, last = back ? e.R.from : e.R.goal; if (on[id] !== undefined) continue; if (last === name) on[id] = len(id) - 220; else if (first === name) on[id] = 90; else continue; ends[id] = true; } // every road that begins or ends in that town will do
   return { name, x, y, on, exact: ends };
 }
-const here = s => { const [a, b] = latlon(s); return [X(b), Y(a)]; };
+export const here = s => { const [a, b] = latlon(s); return [X(b), Y(a)]; };
 function exact(g) { // the same place on the road we are on
   const id = G.id; if (g.on[id] === undefined || g.exact[id]) return; g.exact[id] = true; const s0 = g.on[id], r = Math.max(700, G.L * 0.015); let b = 1e9, q = s0; for (const st of [40, 4]) { const c = q, w = st === 40 ? r : 60; for (let s = Math.max(60, c - w); s <= Math.min(G.L - 60, c + w); s += st) { const [x, y] = here(s), d = Math.hypot(x - g.x, y - g.y); if (d < b) { b = d; q = s; } } } g.on[id] = clamp(q, 90, G.L - 220);
 }
@@ -42,6 +43,16 @@ export function pick(f, s) { // which way to go at this fork; -1 without a goal
 }
 export function update(dt, s) { // the name of the place once we are there
   if (!goal) return null; exact(goal); const g = goal.on[G.id]; if (g !== undefined && s >= g && s < g + 300) { const n = goal.name; goal = null; return n; } left -= 0; wait -= dt; if (wait <= 0 || goal.road !== G.id) { wait = 2; goal.road = G.id; const w = way(G.id, s, goal); lost = !w; if (w) left = w.m; } return null;
+}
+// ---- for the small map and the next turn (guide.js)
+export const load = ready, loaded = () => !!data, long = id => len(id), lines = () => own || (own = [...new Set(Object.values(base).map(b => b.e))]), towns = () => data.towns; let own = null;
+const bear = p => Math.atan2(p[p.length - 2] - p[0], -(p[p.length - 1] - p[1])) * 180 / Math.PI;
+export function plan(s) { // { id, s, end, rest: the lines after this road, next: { m, icon, id, s, name } }
+  if (!goal || !data) return null; exact(goal); const w = way(G.id, s, goal); if (!w) return null; const out = { id: G.id, name: goal.name, s, end: w.legs[0][2], rest: w.legs.slice(1).map(l => cut(l[0], l[1], Math.min(l[2], l[1] + 6000))).filter(Boolean), next: null }; let m = 0;
+  for (let i = 0; i < w.hops.length && !out.next; i++) { const h = w.hops[i], [id, a, b] = w.legs[i]; m += b - a; let j = i + 1; while (j < w.legs.length - 1 && (!base[w.legs[j][0]] || w.legs[j][2] - w.legs[j][1] < 200)) j++; const T = w.legs[j], from = cut(id, Math.max(0, b - 90), b), to = cut(T[0], Math.min(T[1] + 40, len(T[0]) - 130), Math.min(T[1] + 160, len(T[0]))); if (!h.f) continue;
+    let icon = 'on'; const x = from && to ? ((bear(to) - bear(from) + 540) % 360) - 180 : 0; if (h.f.exit) icon = 'exit'; else if (Math.abs(x) > 150) icon = 'back'; else if (id === G.id && G.rings.some(q => q.a < b + 60 && q.b > b - 60)) icon = 'ring'; else if (x > 28) icon = 'right'; else if (x < -28) icon = 'left'; else if (onStreet(id, b - 5, len(id)).join() === onStreet(T[0], T[1] + 60, len(T[0])).join()) continue;
+    out.next = { m, icon, id: T[0], s: T[1] + 60 }; }
+  if (!out.next) out.next = { m: w.m, icon: 'flag', end: true, name: goal.name }; return out;
 }
 // ---- the map
 let chosen = null, act = null, pos = 0; const km = m => m < 950 ? Math.round(m / 50) * 50 + ' m' : m < 9950 ? (m / 1000).toFixed(1) + ' km' : Math.round(m / 1000) + ' km';
