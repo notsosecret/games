@@ -1,15 +1,15 @@
 // Builds the landscape in 500 m pieces around the car, from the real route, terrain, forests and buildings.
 import { ROADS } from './roads.js?v=16';
-import { M, U, T, tex } from './mats.js?v=11';
-import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend, below, borrow, copy, has, load } from './geo.js?v=27';
-import * as Hoch from './hochfelln.js?v=9';
-import * as Cross from './cross.js?v=10';
-import * as Arms from './arms.js?v=3';
-import * as Rings from './rings.js?v=25';
-import * as Rest from './rest.js?v=16';
-import * as Pit from './pit.js?v=16';
-import * as S from './signs.js?v=33';
-import { lot } from './cars.js?v=32';
+import { M, U, T, tex } from './mats.js?v=12';
+import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend, below, borrow, copy, has, load } from './geo.js?v=28';
+import * as Hoch from './hochfelln.js?v=10';
+import * as Cross from './cross.js?v=11';
+import * as Arms from './arms.js?v=4';
+import * as Rings from './rings.js?v=26';
+import * as Rest from './rest.js?v=17';
+import * as Pit from './pit.js?v=17';
+import * as S from './signs.js?v=34';
+import { lot } from './cars.js?v=33';
 export const CH = 500; const V = { x: 0, y: 0, z: 0 };
 let scene, root, bank = 0, chunks = new Map(), queue = [], strips = {}, signs, farGroup; export const origin = { x: 0, z: 0 };
 const C = (r, g, b) => [r, g, b];
@@ -256,6 +256,9 @@ function trees(ch) {
   if (!G.rural) for (let s = s0; s < s1; s += 2.6) { const m = at(G.med, s); if (m > 4.2 && !onBridge(s) && !inTunnel(s, 8)) add(s, -m / 2 + (R() - 0.5) * (m - 3.4), R() < 0.16 && m > 6 ? 6 : 7, 2.2 + R() * 1.4, 0.6 + R() * 0.7, 0.7 + R() * 0.4, true); }
   if (!k) return null; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(new Float32Array(P.length), 3)); g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(k * 2), 2)); g.setAttribute('aC', new T.Float32BufferAttribute(CC, 4)); g.setAttribute('aT', new T.Float32BufferAttribute(TT, 2)); g.setIndex(I); g.computeBoundingSphere(); g.boundingSphere.radius += 30; const m = new T.Mesh(g, M.tree); m.receiveShadow = false; return m;
 }
+// Street lamps in the villages: one every 34 m, on the side with houses. They light up at night (see drawTraffic in main.js).
+const ARM = 1.5, lampAt = k => { const s = k * 34 + 17; if (!G.rural || s < 20 || s > G.L - 20 || onBridge(s, 6) || inTunnel(s, 12) || Rings.ringAt(s, 14)) return 0; const l = limitAt(s).v; if (!(l > 0 && l <= 60)) return 0; const h = d => cover(s, d) === 8 || cover(s, d * 1.6) === 8, r = h(9), q = h(-9); if (!r && !q) return 0; const sd = r && q ? k % 8 < 4 ? 1 : -1 : r ? 1 : -1; for (const x of G.rib) if (x.k <= 5 && x.s[0] < s + 8 && x.s[x.s.length - 1] > s - 8 && x.s.some((u, i) => Math.abs(u - s) < 6 && Math.abs(x.d[i] - sd * 6) < 4)) return 0; return sd * ((sd > 0 ? at(G.wR, s) : at(G.wL, s)) + 2.6); };
+export function streetLamps(a, b) { const m = G.lampD || (G.lampD = new Map()), out = []; for (let k = Math.floor(a / 34); k * 34 + 17 < b; k++) { if (k * 34 + 17 < a) continue; let d = m.get(k); if (d === undefined) m.set(k, d = lampAt(k)); if (d) out.push([k * 34 + 17, d - Math.sign(d) * ARM, d]); } return out; }
 function furniture(ch) { // posts, signs, pylons
   const { s0, s1, o, g } = ch, B = new Buf(o), St = new Buf(o), white = C(0.78, 0.78, 0.76), black = C(0.03, 0.03, 0.03), out = [];
   for (let s = Math.ceil(s0 / 50) * 50; s < s1; s += 50) { if (inTunnel(s, 5) || s < 2 || s > G.L - 2 || (G.rural && inTown(s)) || Rings.ringAt(s)) continue; for (const d of [at(G.wR, s) + 0.75, -at(G.wL, s) - 0.75]) { if (ch.am && joins(s, d) || d > 0 && rampGap(s) || G.open && G.open.has((d > 0 ? 1 : -1) * Math.round(s / 10))) continue; const v = w(s, d), f = frame(s), a = Math.atan2(-f.ty, f.tx); const b = onBridge(s) ? 0.25 : 0; B.box(v[0], v[1] + b, v[2], 0.12, 0.72, 0.12, a, white); B.box(v[0], v[1] + b + 0.72, v[2], 0.125, 0.2, 0.125, a, black); B.box(v[0], v[1] + b + 0.77, v[2], 0.14, 0.11, 0.05, a, C(2.2, 2.1, 1.7)); B.box(v[0], v[1] + b + 0.92, v[2], 0.12, 0.08, 0.12, a, white); } }
@@ -263,6 +266,7 @@ function furniture(ch) { // posts, signs, pylons
   for (const p of ch.am ? zone.signs : signs) { if (p.s < s0 || p.s >= s1) continue;
     if (p.gantry !== undefined) { const R = at(G.wR, p.s) + 1.6, l = Math.max(2, Math.round(at(G.thw, p.s) / G.LW)), a = w(p.s, R), m = w(p.s, -1.1), H = 6.3; for (const v of [a, m]) post(St, v, 0.2, H + 1.1, 0); for (const h of [H, H + 1]) St.face([[a[0], a[1] + h, a[2]], [m[0], m[1] + h, m[2]], [m[0], m[1] + h + 0.18, m[2]], [a[0], a[1] + h + 0.18, a[2]]]); for (let i = 0; i < 9; i++) { const x = (i + 0.5) / 9; const u = a.map((q, k) => lerp(q, m[k], x)), t = a.map((q, k) => lerp(q, m[k], x + (i % 2 ? 0.05 : -0.05))); St.face([[u[0], u[1] + H, u[2]], [t[0], t[1] + H + 1, t[2]], [t[0], t[1] + H + 1, t[2] + 0.1], [u[0], u[1] + H, u[2] + 0.1]]); } for (let i = 0; i < l; i++) place(S.limitSign(p.gantry, true), p.s - 0.45, G.LW * (i + 0.5), H - 0.25); continue; }
     const sg = p.sg(), W0 = p.side > 0 ? at(G.wR, p.s) : G.rural ? at(G.wL, p.s) + p.e + sg.w / 2 : at(G.med, p.s) / 2, d = p.side > 0 ? W0 + p.e + sg.w / 2 : -W0; let s = p.s; if (p.nose) s = p.s + 25; if (inTunnel(s, 25)) continue; const [v, f] = place(sg, s, p.nose ? at(G.wR, s) + 2.6 : d, p.h, p.side > 0 ? -0.05 : 0); const dd = p.nose ? at(G.wR, s) + 2.6 : d; for (const x of sg.w > 1.6 ? [-0.32, 0.32] : [0]) { const q = w(s + 0.1, dd + x * sg.w); q[1] -= 1.5; post(St, q, sg.w > 1.6 ? 0.08 : 0.04, 1.5 + p.h + sg.h * 0.95, 0); } }
+  if (!ch.am) for (const [s, , d] of streetLamps(s0, s1)) { const v = gw(s, d), f = frame(s), a = Math.atan2(-f.ty, f.tx), g8 = C(0.26, 0.28, 0.29), y = f.h + 6.6, x = Math.sign(d), q = w(s, d - x * ARM / 2); B.box(v[0], v[1] - 0.2, v[2], 0.13, y - v[1] + 0.2, 0.13, a, g8); B.box(q[0], y - 0.06, q[2], 0.08, 0.07, ARM, a, g8); const e = w(s, d - x * ARM); B.box(e[0], y - 0.1, e[2], 0.28, 0.12, 0.62, a, g8, g8); }
   for (const [s, d] of G.power) if (s >= s0 && s < s1) { const v = gw(s, d); if (zone && !ch.am && its(v[0], v[2])) continue; const H = 38, f = frame(s), P = (a, b, h) => [v[0] + a, v[1] + h, v[2] + b]; for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const n = (h) => P(a * lerp(3.4, 0.5, h / H), b * lerp(3.4, 0.5, h / H), h); for (let h = 0; h < H; h += 6.4) { const p = n(h), q = n(Math.min(H, h + 6.4)); St.face([p, q, [q[0] + 0.16, q[1], q[2]], [p[0] + 0.2, p[1], p[2]]]); const c = P(-a * lerp(3.4, 0.5, (h + 6) / H), b * lerp(3.4, 0.5, (h + 6) / H), h + 6); St.face([p, c, [c[0], c[1] + 0.12, c[2]], [p[0], p[1] + 0.12, p[2]]]); } } for (const [h, r] of [[24, 9], [31, 7], [37, 3]]) { const c = f.ty * r, e = f.tx * r; St.face([P(-c, -e, h), P(c, e, h), P(c * 0.1, e * 0.1, h + 0.9), P(-c * 0.1, -e * 0.1, h + 0.9)]); } }
   return [B.mesh(M.flat), St.mesh(M.steel, true), ...out];
 }

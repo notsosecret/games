@@ -1,6 +1,6 @@
 // The blue lights: a low LED bar that follows the roof of whichever car it is put on, flashers set flush into the nose and the tail,
 // the glare round every lit lamp, and the blue light that falls on the road and everything beside it (uBlue in mats.js).
-import { T, U, patch, canvas, tex } from './mats.js?v=11';
+import { T, U, patch, canvas, tex } from './mats.js?v=12';
 const HALF = 0.56, DOME = [0.17, 0.545], clamp = (x, a, b) => Math.min(b, Math.max(a, x)), step = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 // a cross-section [[z, y]...] pulled along x. fit(x) scales it, so that the ends come out round; curve(x) lowers it to follow the roof.
 function pull(x0, x1, sec, fit, curve, n = 18) {

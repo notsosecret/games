@@ -2,12 +2,16 @@
 import * as T from '../drift/lib/three.min.js?v=1';
 export const U = { // shared by every patched material
   uHaze: { value: 1 / 9000 }, uHazeC: { value: new T.Color(0.6, 0.7, 0.82) }, uSunC: { value: new T.Color(1, 0.9, 0.7) }, uSunV: { value: new T.Vector3(0, 1, 0) },
-  uHead: { value: 0 }, uHeadP: { value: new T.Vector3() }, uHeadD: { value: new T.Vector3(0, 0, -1) }, uNight: { value: 0 }, uWet: { value: 0 }, uTime: { value: 0 }, uBlue: { value: 0 }, uBlueP: { value: new T.Vector3() }, // where the blue lights are, and how bright
+  uHead: { value: 0 }, uHeadP: { value: new T.Vector3() }, uHeadD: { value: new T.Vector3(0, 0, -1) }, uNight: { value: 0 }, uHigh: { value: 0 }, uLampN: { value: 0 }, uLamp: { value: Array.from({ length: 8 }, () => new T.Vector3()) }, // main beam, and the street lamps nearest to the car
+  uWet: { value: 0 }, uTime: { value: 0 }, uBlue: { value: 0 }, uBlueP: { value: new T.Vector3() }, // where the blue lights are, and how bright
 };
-const HEAD = `uniform float uHaze,uHead,uNight,uWet,uTime;uniform vec3 uHazeC,uSunC,uSunV,uHeadP,uHeadD;uniform float uBlue;uniform vec3 uBlueP;
+const HEAD = `uniform float uHaze,uHead,uNight,uWet,uTime;uniform vec3 uHazeC,uSunC,uSunV,uHeadP,uHeadD;uniform float uBlue;uniform vec3 uBlueP;uniform float uHigh;uniform int uLampN;uniform vec3 uLamp[8];
 vec3 blues(vec3 alb,vec3 vp){if(uBlue<=0.)return vec3(0.);float d=length(vp-uBlueP);return (alb+.012)*vec3(.03,.2,1.)*uBlue*smoothstep(.3,2.6,d)/(9.+d*d);}
 vec3 hazed(vec3 c,vec3 vp){float d=length(vp);float f=1.-exp(-pow(d*uHaze,1.15));float s=pow(max(0.,dot(normalize(vp),uSunV)),6.);return mix(c,mix(uHazeC,uSunC,s*.55),f);}
-vec3 lamps(vec3 alb,vec3 vp){if(uHead<=0.)return vec3(0.);vec3 r=vp-uHeadP;float d=length(r);vec3 n=r/d;float a=dot(n,uHeadD);float up=n.y-uHeadD.y;float cone=(smoothstep(.55,.97,a)*.16+smoothstep(.9,1.,a)*.75)*(1.-smoothstep(.0,.05,up)*.8);return alb*uHead*cone*(13./(1.+d*d*.0009))*smoothstep(1.,9.,d);}
+vec3 lamps(vec3 alb,vec3 vp){if(uHead<=0.)return vec3(0.);vec3 r=vp-uHeadP;float d=length(r);vec3 n=r/d,R=normalize(vec3(-uHeadD.z,0.,uHeadD.x));float a=dot(n,uHeadD),up=n.y-uHeadD.y,x=dot(n,R);
+float cut=-.012+clamp(x,0.,.16)*.2,low=1.-smoothstep(cut-.012,cut+.012,up);float beam=(smoothstep(.72,.985,a)*.3+smoothstep(.955,.999,a)*.75)*(low+.05*(1.-low));float hi=uHigh*smoothstep(.975,.9995,a)*1.25;
+vec3 c=alb*uHead*vec3(1.,.97,.9)*(beam*7.5/(1.+d*d*.0011)+hi*8./(1.+d*d*.00022))*smoothstep(.6,5.,d);
+for(int i=0;i<8;i++){if(i>=uLampN)break;vec3 q=vp-uLamp[i];float h=dot(q,q);c+=alb*vec3(1.,.8,.52)*uHead*52./(14.+h)*smoothstep(1500.,300.,h);}return c;}
 `;
 export function patch(m, o = {}) {
   m.fog = false; m.onBeforeCompile = sh => {

@@ -1,28 +1,28 @@
-import { T, U, M, init as mats, tex } from './mats.js?v=11';
-import { G, load, use, has, borrow, copy, frame, put, at, bend, lanesAt, limitAt, km, latlon, ground, clamp, lerp, smooth } from './geo.js?v=27';
-import * as Rings from './rings.js?v=25';
-import * as World from './world.js?v=34';
-import * as Sky from './sky.js?v=11';
-import * as Cars from './cars.js?v=32';
-import * as C63 from './c63.js?v=30';
-import * as R8 from './r8.js?v=8';
-import * as Body from './c63body.js?v=31';
-import * as Hyper from './hyper.js?v=30';
-import * as Jet from './jet.js?v=25';
-import * as Fly from './fly.js?v=28';
-import * as Tr from './traffic.js?v=36';
-import * as RouteMap from './map.js?v=29';
-import * as Line from './line.js?v=21';
-import * as Skid from './skid.js?v=28';
-import * as Rockets from './rockets.js?v=45';
+import { T, U, M, init as mats, tex } from './mats.js?v=12';
+import { G, load, use, has, borrow, copy, frame, put, at, bend, lanesAt, limitAt, km, latlon, ground, clamp, lerp, smooth } from './geo.js?v=28';
+import * as Rings from './rings.js?v=26';
+import * as World from './world.js?v=35';
+import * as Sky from './sky.js?v=12';
+import * as Cars from './cars.js?v=33';
+import * as C63 from './c63.js?v=31';
+import * as R8 from './r8.js?v=9';
+import * as Body from './c63body.js?v=32';
+import * as Hyper from './hyper.js?v=31';
+import * as Jet from './jet.js?v=26';
+import * as Fly from './fly.js?v=29';
+import * as Tr from './traffic.js?v=37';
+import * as RouteMap from './map.js?v=30';
+import * as Line from './line.js?v=22';
+import * as Skid from './skid.js?v=29';
+import * as Rockets from './rockets.js?v=46';
 import { street as onStreet } from './streets.js?v=2';
 import { ROADS, FORKS, OTHER, ref } from './roads.js?v=16';
-import * as Siren from './siren.js?v=5';
-import * as Pit from './pit.js?v=16';
-import * as Nav from './nav.js?v=5';
-import * as Guide from './guide.js?v=1';
-import * as Lights from './lights.js?v=5';
-import { board } from './rest.js?v=16';
+import * as Siren from './siren.js?v=6';
+import * as Pit from './pit.js?v=17';
+import * as Nav from './nav.js?v=6';
+import * as Guide from './guide.js?v=2';
+import * as Lights from './lights.js?v=6';
+import { board } from './rest.js?v=17';
 import * as Snd from './audio.js?v=13';
 const long = v => v.split(/[\s-]/).some(q => q.length > 8); // a word too wide for the sign on an upright phone
 const $ = id => document.getElementById(id), KMH = 3.6, touch = matchMedia('(pointer:coarse)').matches, TEST = new URLSearchParams(location.search);
@@ -262,7 +262,9 @@ function placeCar(o, c) { const q = c.loop || (c.dir < 0 && Rings.ringAt(c.s)); 
 function drawTraffic() { const n = {}; for (const k in fleet) n[k] = 0; const F = fleet.shadow; for (const c of Rockets.wrecks) { const m = fleet[c.k], i = n[c.k]++; if (i >= 34) continue; place(D, c.s, c.d, c.yaw, c.h); D.rotation.x += c.x; D.rotation.z = c.z; D.scale.set(1, 1, 1); if (Math.cos(c.x) * Math.cos(c.z) < 0) D.position.y += c.k === 'truck' || c.k === 'coach' ? 3.6 : 1.4; D.updateMatrix(); m.setMatrixAt(i, D.matrix); m.geometry.attributes.aI.setXYZW(i, ...c.col, 0); }
   for (const c of Tr.cars) { const m = fleet[c.k], i = n[c.k]++; if (i >= 34) continue; placeCar(D, c); if (c.dir < 0) { D.rotation.y += Math.PI; D.rotation.x *= -1; } D.scale.set(1, 1, 1); D.updateMatrix(); m.setMatrixAt(i, D.matrix); const a = m.geometry.attributes.aI, q = c.flash > 0 && Math.sin(c.flash * 26) > 0 ? -1 : c.a < -1.1 || c.v < 1 ? 1 : 0; a.setXYZW(i, c.col[0], c.col[1], c.col[2], q); D.rotation.x -= Math.PI / 2; D.translateZ(0.035); D.scale.set(c.w * 1.3, c.l * 1.12, 1); D.updateMatrix(); F.setMatrixAt(n.shadow++, D.matrix); }
   for (const c of World.passing(P.s, clock, opt.dens)) { const m = fleet[c.k], i = n[c.k]++; if (i >= 34) continue; D.position.set(c.x - World.origin.x, c.h, c.z - World.origin.z); D.rotation.set(c.up, c.yaw, 0); D.scale.set(1, 1, 1); D.updateMatrix(); m.setMatrixAt(i, D.matrix); m.geometry.attributes.aI.setXYZW(i, ...c.col, 0); }
-  glow.m.visible = U.uNight.value > 0; if (glow.m.visible) { let i = 0; const q = U.uNight.value, pa = glow.p.array, ca = glow.c.array, add = (s, d, h, r, g, b, z) => { if (i >= 160) return; put(s, d, undefined, v3); pa.set([v3.x - World.origin.x, v3.y + h, v3.z - World.origin.z], i * 3); ca.set([r * q, g * q, b * q, z], i * 4); i++; }; for (const c of Tr.cars) { if (c.loop || (c.dir < 0 && Rings.ringAt(c.s))) continue; const front = (c.dir > 0) === (c.s < P.s), e = (c.l / 2 + 0.05) * (c.s < P.s ? 1 : -1), h = c.big ? 0.9 : 0.68, x = c.w * 0.36, on = c.flash > 0 && Math.sin(c.flash * 26) > 0 ? 3 : 1, br = c.a < -1.1 ? 2.4 : 0.8; for (const k of [-x, x]) front ? add(c.s + e, c.d + k, h, 1.0 * on, 0.95 * on, 0.82 * on, 3.4) : add(c.s + e, c.d + k, h + 0.12, 0.9 * br, 0.05 * br, 0.03 * br, 1.5); } glow.h.value = renderer.domElement.height * 0.9; glow.m.geometry.setDrawRange(0, i); glow.p.needsUpdate = glow.c.needsUpdate = true; } for (const k in fleet) { fleet[k].count = Math.min(n[k], k === 'shadow' ? 102 : 34); fleet[k].instanceMatrix.needsUpdate = true; if (k !== 'shadow') fleet[k].geometry.attributes.aI.needsUpdate = true; } }
+  glow.m.visible = U.uNight.value > 0; if (!glow.m.visible) U.uLampN.value = U.uHigh.value = 0; if (glow.m.visible) { let i = 0; const q = U.uNight.value, pa = glow.p.array, ca = glow.c.array, add = (s, d, h, r, g, b, z) => { if (i >= 160) return; put(s, d, undefined, v3); pa.set([v3.x - World.origin.x, v3.y + h, v3.z - World.origin.z], i * 3); ca.set([r * q, g * q, b * q, z], i * 4); i++; }; for (const c of Tr.cars) { if (c.loop || (c.dir < 0 && Rings.ringAt(c.s))) continue; const front = (c.dir > 0) === (c.s < P.s), e = (c.l / 2 + 0.05) * (c.s < P.s ? 1 : -1), h = c.big ? 0.9 : 0.68, x = c.w * 0.36, on = c.flash > 0 && Math.sin(c.flash * 26) > 0 ? 3 : 1, br = c.a < -1.1 ? 2.4 : 0.8; for (const k of [-x, x]) front ? add(c.s + e, c.d + k, h, 1.0 * on, 0.95 * on, 0.82 * on, 3.4) : add(c.s + e, c.d + k, h + 0.12, 0.9 * br, 0.05 * br, 0.03 * br, 1.5); } { // street lamps, and the main beam wherever nobody is dazzled
+      const near = [], v = q > 0.9 && G.rural && !P.air ? World.streetLamps(P.s - 120, P.s + 900) : []; for (const [s, d] of v) { const f = frame(s); put(s, d, undefined, v3); const h = f.h + 6.4; if (i < 160) { pa.set([v3.x - World.origin.x, h, v3.z - World.origin.z], i * 3); ca.set([1.0, 0.74, 0.42, 3.6], i * 4); i++; } if (near.length < 8 && s > P.s - 45) near.push([v3.x - World.origin.x, h, v3.z - World.origin.z]); }
+      near.forEach((p, k) => U.uLamp.value[k].set(...p).applyMatrix4(cam.matrixWorldInverse)); U.uLampN.value = near.length; const high = q > 0.9 && P.v > 11 && state === 'drive' && !near.length && !Tr.cars.some(c => c.s > P.s && c.s < P.s + 330 && (G.rural || c.dir > 0)); U.uHigh.value = clamp(U.uHigh.value + (high ? 0.04 : -0.09), 0, 1); } glow.h.value = renderer.domElement.height * 0.9; glow.m.geometry.setDrawRange(0, i); glow.p.needsUpdate = glow.c.needsUpdate = true; } for (const k in fleet) { fleet[k].count = Math.min(n[k], k === 'shadow' ? 102 : 34); fleet[k].instanceMatrix.needsUpdate = true; if (k !== 'shadow') fleet[k].geometry.attributes.aI.needsUpdate = true; } }
 const under = (x, z) => { const X = x + World.origin.x, N = -(z + World.origin.z); return P.air ? Math.max(Fly.floor(P, X, N) - (P.air.strip ? 3 : 0), -1e4) : frame(P.s).h - 0.4; };
 function wing(dt) { // the jet: place it, move its parts, and look at it
   const A = P.air, f = frame(P.s); if (A) { if (me.g.visible) { me.g.position.set(A.x - World.origin.x, A.h, -A.n - World.origin.z); me.g.quaternion.copy(A.q); } } else { me.g.rotation.order = 'YXZ'; place(me.g, P.s, P.d, P.psi + (P.slip ? P.slip.yaw * (1 - smooth(0, 0.5, P.slip.t)) : 0)); if (P.slip) { const q = P.slip, k = 1 - smooth(0, 1, q.t); me.g.position.x += q.x * k; me.g.position.y += q.h * k; me.g.position.z -= q.n * k; if (k <= 0) P.slip = null; } }

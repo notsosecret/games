@@ -1,9 +1,9 @@
 // The other country roads where they leave or cross ours: the road you did not take goes on with its own surface, lines and
 // pavements, at its real width. The lines come from data/ways.json (written by arms.py). Heights follow the land of the road
 // being driven, and the asphalt between two roads that part is filled with round corners.
-import { G, frame, at, ground, cover, limitAt, clamp, lerp, smooth } from './geo.js?v=27';
-import * as Rings from './rings.js?v=25';
-import * as Cross from './cross.js?v=10';
+import { G, frame, at, ground, cover, limitAt, clamp, lerp, smooth } from './geo.js?v=28';
+import * as Rings from './rings.js?v=26';
+import * as Cross from './cross.js?v=11';
 import { LIGHTS } from './tlights.js?v=1';
 const REACH = 520, SIDE = 430, PAVE = 2.1, ROUND = 6; // metres of another road that are drawn, how far to the side, the width of a pavement, the radius of a corner
 let ways = null, asked = null; const made = new Map(), CELL = 24, key = (x, n) => Math.floor(x / CELL) * 100003 + Math.floor(n / CELL);
