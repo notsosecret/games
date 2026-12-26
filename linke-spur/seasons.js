@@ -1,8 +1,8 @@
 // Spring, summer, autumn and winter: snow on the land and the roofs, leaves on the trees or in the wind, fog over the Chiemsee.
-import { T, U } from './mats.js?v=14';
-import { G, frame, latlon, lerp, clamp, smooth } from './geo.js?v=30';
+import { T, U } from './mats.js?v=15';
+import { G, frame, latlon, lerp, clamp, smooth } from './geo.js?v=31';
 export const NAMES = { today: 'Today', spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' };
-export const real = k => { if (k !== 'today' && NAMES[k]) return k; const d = new Date(), m = d.getMonth() * 100 + d.getDate(); return m < 301 || m >= 1200 ? 'winter' : m < 515 ? 'spring' : m < 920 ? 'summer' : 'autumn'; };
+export const real = k => { if (k !== 'today' && NAMES[k]) return k; const d = new Date(), m = (d.getMonth() + 1) * 100 + d.getDate(); return m < 301 || m >= 1200 ? 'winter' : m < 515 ? 'spring' : m < 920 ? 'summer' : 'autumn'; };
 export let season = 'spring'; let cloud, base = { hz: 1e-4, c: new T.Color() }, fog = 0, seen = -1e9, want = 0; const N = 900, seed = new Float32Array(N * 3).map(() => Math.random());
 export const cold = () => season === 'winter';
 export function set(k) { season = real(k); U.uSnow.value = season === 'winter' ? 1 : 0; U.uLeaf.value = season === 'summer' || season === 'autumn' ? 1 : 0; U.uGold.value = season === 'autumn' ? 1 : 0; seen = -1e9; }

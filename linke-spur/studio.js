@@ -1,9 +1,9 @@
 // Photo mode and replay. The last 45 seconds are kept as places on the road, ten a second, and are driven again by the same
 // drawing code as the game itself. main.js calls keep() while driving, step() and view() while one of the two is open.
-import { T } from './mats.js?v=14';
-import { G, frame, lerp, clamp } from './geo.js?v=30';
-import * as Tr from './traffic.js?v=40';
-import * as World from './world.js?v=38';
+import { T } from './mats.js?v=15';
+import { G, frame, lerp, clamp } from './geo.js?v=31';
+import * as Tr from './traffic.js?v=41';
+import * as World from './world.js?v=39';
 const LEN = 45, RATE = 0.1, $ = id => document.getElementById(id), KEYS = ['s', 'd', 'psi', 'drift', 'v', 'gas', 'brk', 'rev', 'st', 'yaw', 'roll', 'pitch']; let tape = [], wait = 0, road = '', act, saved = null, t0 = 0, dur = 0, now = 0, shot = 'auto', rec = null, chunks = [], still = null;
 export const orbit = { yaw: 2.6, up: 0.18, far: 6.5, fov: 45 }; const eye = new T.Vector3(), aim = new T.Vector3(), up = new T.Vector3(0, 1, 0);
 export const seconds = () => tape.length > 20 ? Math.round((tape.length - 1) * RATE) : 0;

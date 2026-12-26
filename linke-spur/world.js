@@ -1,20 +1,20 @@
 // Builds the landscape in 500 m pieces around the car, from the real route, terrain, forests and buildings.
 import { ROADS } from './roads.js?v=16';
-import { M, U, T, tex } from './mats.js?v=14';
-import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend, below, borrow, copy, has, load } from './geo.js?v=30';
-import * as Marks from './landmarks.js?v=1';
-import * as Hoch from './hochfelln.js?v=12';
-import * as Cross from './cross.js?v=13';
-import * as Arms from './arms.js?v=6';
-import * as Rings from './rings.js?v=28';
-import * as Rest from './rest.js?v=19';
-import * as Pit from './pit.js?v=19';
-import * as S from './signs.js?v=36';
-import { lot } from './cars.js?v=36';
+import { M, U, T, tex } from './mats.js?v=15';
+import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend, below, borrow, copy, has, load } from './geo.js?v=31';
+import * as Marks from './landmarks.js?v=2';
+import * as Hoch from './hochfelln.js?v=13';
+import * as Cross from './cross.js?v=14';
+import * as Arms from './arms.js?v=7';
+import * as Rings from './rings.js?v=29';
+import * as Rest from './rest.js?v=20';
+import * as Pit from './pit.js?v=20';
+import * as S from './signs.js?v=37';
+import { lot } from './cars.js?v=37';
 export const CH = 500; const V = { x: 0, y: 0, z: 0 };
 let scene, root, bank = 0, chunks = new Map(), queue = [], strips = {}, signs, farGroup; export const origin = { x: 0, z: 0 };
 const C = (r, g, b) => [r, g, b];
-class Buf { // grows a mesh: positions relative to the piece's own corner
+export class Buf { // grows a mesh: positions relative to the piece's own corner
   constructor(o, ...extra) { this.o = o; this.p = []; this.n = []; this.c = []; this.i = []; this.x = {}; for (const [k, s] of extra) this.x[k] = { s, a: [] }; this.k = 0; }
   v(x, y, z, nx, ny, nz, c, ...e) { this.p.push(x - this.o.x, y, z - this.o.z); this.n.push(nx, ny, nz); if (c) this.c.push(c[0], c[1], c[2]); let i = 0; for (const k in this.x) this.x[k].a.push(...e[i++]); return this.k++; }
   quad(a, b, c, d) { this.i.push(a, b, c, a, c, d); }
@@ -213,19 +213,25 @@ function overBridges(ch) {
     const f = frame(b.s), ang = Math.atan2(-f.ty, f.tx), pier = d => { const v = w(b.s, d); for (const t of [-1, 1]) { const q = w(clamp(b.s + t * (hw - 1.2) * 0.6, 1, G.L - 1), d); B.box(q[0], v[1] - 0.2, q[2], 0.9, 6.4 - 1.1, 0.7, ang, con); } }; if (at(G.med, b.s) > 2.5 && b.b - b.a > 24) pier(-at(G.med, b.s) / 2); if (b.b - b.a > 46) { pier(beside(b.s, at(G.wR, b.s) + 2.6)); pier(beside(b.s, -at(G.wL, b.s) - 2.6)); } }
   return [B.mesh(M.flat, true, true), R.mesh(M.steel)];
 }
-function buildings(ch) {
-  const { s0, s1, o } = ch, b = G.bld, B = new Buf(o, ['aU', 3]); let lo = 0, hi = b.s.length; while (lo < hi) { const m = lo + hi >> 1; if (b.s[m] < s0) lo = m + 1; else hi = m; }
-  const brick = ROADS[G.id].land === 'be', walls = brick ? [C(0.36, 0.17, 0.11), C(0.42, 0.21, 0.14), C(0.31, 0.15, 0.11), C(0.62, 0.59, 0.54), C(0.46, 0.33, 0.22)] : [C(0.62, 0.59, 0.52), C(0.68, 0.66, 0.62), C(0.6, 0.53, 0.4), C(0.64, 0.6, 0.48), C(0.55, 0.55, 0.52)], roofs = [C(0.24, 0.1, 0.06), C(0.2, 0.09, 0.06), C(0.13, 0.09, 0.07), C(0.27, 0.13, 0.08), C(0.1, 0.095, 0.095)], wood = C(0.16, 0.095, 0.05);
-  for (let i = lo; i < b.s.length && b.s[i] < s1; i++) { if (G.bare && G.bare.has(i)) continue; const s = b.s[i], d = b.d[i] / 10; if (Marks.taken(s, d)) continue; const l = b.l[i] / 10, q = b.w[i] / 10, t = b.t[i], f = frame(s), an = b.a[i] / 250 * Math.PI + Math.atan2(f.ty, f.tx), R = rng(i + 5), [x, y0, z] = gw(s, d), c = Math.cos(an), n = Math.sin(an); let h = b.h[i] / 2, y = y0 - 1.2; if (zone && (ch.am ? own8(x, z).e < l / 2 + 2 || Math.abs(d) > WIDE8 : its(x, z))) continue; mark(ch, s, d, l / 2 + 2);
-    const P = (a, e, u) => [x + a * c - e * n, y + u, z - a * n - e * c], L = l / 2, W = q / 2, far = Math.abs(d) > 300;
-    if (t === 1) { h = Math.max(4.5, h); const col = R() < 0.5 ? C(0.5, 0.5, 0.49) : R() < 0.5 ? C(0.58, 0.55, 0.5) : C(0.36, 0.39, 0.42), kd = h > 7 || R() < 0.4 ? 2 : 3; H4(B, P, L, W, h + 1.2, col, kd); B.face([P(-L, W, h + 1.2), P(-L, -W, h + 1.2), P(L, -W, h + 1.2), P(L, W, h + 1.2)], C(0.24, 0.24, 0.235)); if (h > 40) { B.face([P(-L, W, h + 1), P(L, W, h + 1), P(L, W, h + 3), P(-L, W, h + 3)], col); } continue; }
-    if (t === 2 && l * q < 50) { H4(B, P, L, W, 3.6, R() < 0.5 ? wood : walls[i % 5], 0); gable(B, P, L, W, 3.6, 0.8, roofs[(i * 7) % 5], wood, 0.25); continue; }
+const PLASTER = [C(0.62, 0.59, 0.52), C(0.68, 0.66, 0.62), C(0.6, 0.53, 0.4), C(0.64, 0.6, 0.48), C(0.55, 0.55, 0.52)], TILES = [C(0.24, 0.1, 0.06), C(0.2, 0.09, 0.06), C(0.13, 0.09, 0.07), C(0.27, 0.13, 0.08), C(0.1, 0.095, 0.095)];
+// One building: t 0 house, 1 large flat roof, 2 barn or garage, 3 church. an: its long side, anticlockwise from east; toRoad: which end faces the road.
+export function house(B, { x, y, z, an, l, q, t, h, R, i, far, toRoad = 1, walls = PLASTER, roofs = TILES }) {
+  const c = Math.cos(an), n = Math.sin(an), wood = C(0.16, 0.095, 0.05);
+    const P = (a, e, u) => [x + a * c - e * n, y + u, z - a * n - e * c], L = l / 2, W = q / 2;
+    if (t === 1) { h = Math.max(4.5, h); const col = R() < 0.5 ? C(0.5, 0.5, 0.49) : R() < 0.5 ? C(0.58, 0.55, 0.5) : C(0.36, 0.39, 0.42), kd = h > 7 || R() < 0.4 ? 2 : 3; H4(B, P, L, W, h + 1.2, col, kd); B.face([P(-L, W, h + 1.2), P(-L, -W, h + 1.2), P(L, -W, h + 1.2), P(L, W, h + 1.2)], C(0.24, 0.24, 0.235)); if (h > 40) { B.face([P(-L, W, h + 1), P(L, W, h + 1), P(L, W, h + 3), P(-L, W, h + 3)], col); } return; }
+    if (t === 2 && l * q < 50) { H4(B, P, L, W, 3.6, R() < 0.5 ? wood : walls[i % 5], 0); gable(B, P, L, W, 3.6, 0.8, roofs[(i * 7) % 5], wood, 0.25); return; }
     const church = t === 3, wc = church ? C(0.74, 0.72, 0.66) : t === 2 ? wood : walls[Math.floor(R() * 5)], eav = church ? 7.5 : t === 2 ? clamp(h * 0.62, 3, 7) : clamp(h * 0.68, 3.2, 14), rh = W * (church ? 1.1 : 0.42 + R() * 0.12), rc = roofs[Math.floor(R() * 5)];
     if (church) { // the footprint on the map includes the tower: it takes one end of it, the one away from the road
-      const tw = clamp(W * 0.55, 1.6, 3.2), sg = (c * f.ty - n * f.tx) * d < 0 ? -1 : 1, K = (a, e, u) => P(a * sg - sg * tw, e * sg, u), Lh = L - tw, th = 17 + tw * 2, tx = L, Q = (a, e, u) => K(a + tx, e, u); H4(B, K, Lh, W, eav + 1.2, wc, 0); gable(B, K, Lh, W, eav + 1.2, rh, rc, wc, 0.3); H4(B, Q, tw, tw, th, wc, 0); const pr = [[tw * 1.05, 0], [tw * 0.8, tw * 0.5], [tw * 1.15, tw * 1.3], [tw * 0.95, tw * 2], [tw * 0.35, tw * 2.7], [tw * 0.1, tw * 3.4], [0.03, tw * 4.4]], cu = R() < 0.5 ? C(0.17, 0.3, 0.24) : C(0.1, 0.09, 0.09); for (let k = 1; k < pr.length; k++) for (let a = 0; a < 8; a++) { const u = a / 8 * 6.283 + 0.39, v = u + 0.785, [r0, h0] = pr[k - 1], [r1, h1] = pr[k]; B.face([Q(Math.cos(u) * r0, Math.sin(u) * r0, th + h0), Q(Math.cos(u) * r1, Math.sin(u) * r1, th + h1), Q(Math.cos(v) * r1, Math.sin(v) * r1, th + h1), Q(Math.cos(v) * r0, Math.sin(v) * r0, th + h0)].reverse(), cu); } continue;
+      const tw = clamp(W * 0.55, 1.6, 3.2), sg = toRoad < 0 ? -1 : 1, K = (a, e, u) => P(a * sg - sg * tw, e * sg, u), Lh = L - tw, th = 17 + tw * 2, tx = L, Q = (a, e, u) => K(a + tx, e, u); H4(B, K, Lh, W, eav + 1.2, wc, 0); gable(B, K, Lh, W, eav + 1.2, rh, rc, wc, 0.3); H4(B, Q, tw, tw, th, wc, 0); const pr = [[tw * 1.05, 0], [tw * 0.8, tw * 0.5], [tw * 1.15, tw * 1.3], [tw * 0.95, tw * 2], [tw * 0.35, tw * 2.7], [tw * 0.1, tw * 3.4], [0.03, tw * 4.4]], cu = R() < 0.5 ? C(0.17, 0.3, 0.24) : C(0.1, 0.09, 0.09); for (let k = 1; k < pr.length; k++) for (let a = 0; a < 8; a++) { const u = a / 8 * 6.283 + 0.39, v = u + 0.785, [r0, h0] = pr[k - 1], [r1, h1] = pr[k]; B.face([Q(Math.cos(u) * r0, Math.sin(u) * r0, th + h0), Q(Math.cos(u) * r1, Math.sin(u) * r1, th + h1), Q(Math.cos(v) * r1, Math.sin(v) * r1, th + h1), Q(Math.cos(v) * r0, Math.sin(v) * r0, th + h0)].reverse(), cu); } return;
     }
     H4(B, P, L, W, eav + 1.2, wc, t === 2 ? 3 : 1); if (t === 0 && R() < 0.4 && !far) { const e = eav * 0.55 + 1.2; for (const sg of [1, -1]) B.face(sg > 0 ? [P(-L, W + 0.06, e), P(L, W + 0.06, e), P(L, W + 0.06, eav + 1.2), P(-L, W + 0.06, eav + 1.2)] : [P(L, -W - 0.06, e), P(-L, -W - 0.06, e), P(-L, -W - 0.06, eav + 1.2), P(L, -W - 0.06, eav + 1.2)], wood, [[0, 0], [l, 0], [l, 2], [0, 2]], 3); }
     gable(B, P, L, W, eav + 1.2, rh, rc, wc, 0.9);
+}
+function buildings(ch) {
+  const { s0, s1, o } = ch, b = G.bld, B = new Buf(o, ['aU', 3]); let lo = 0, hi = b.s.length; while (lo < hi) { const m = lo + hi >> 1; if (b.s[m] < s0) lo = m + 1; else hi = m; }
+  const brick = ROADS[G.id].land === 'be', walls = brick ? [C(0.36, 0.17, 0.11), C(0.42, 0.21, 0.14), C(0.31, 0.15, 0.11), C(0.62, 0.59, 0.54), C(0.46, 0.33, 0.22)] : [C(0.62, 0.59, 0.52), C(0.68, 0.66, 0.62), C(0.6, 0.53, 0.4), C(0.64, 0.6, 0.48), C(0.55, 0.55, 0.52)], roofs = [C(0.24, 0.1, 0.06), C(0.2, 0.09, 0.06), C(0.13, 0.09, 0.07), C(0.27, 0.13, 0.08), C(0.1, 0.095, 0.095)];
+  for (let i = lo; i < b.s.length && b.s[i] < s1; i++) { if (G.bare && G.bare.has(i)) continue; const s = b.s[i], d = b.d[i] / 10; if (Marks.taken(s, d)) continue; const l = b.l[i] / 10, q = b.w[i] / 10, t = b.t[i], f = frame(s), an = b.a[i] / 250 * Math.PI + Math.atan2(f.ty, f.tx), R = rng(i + 5), [x, y0, z] = gw(s, d), c = Math.cos(an), n = Math.sin(an); let h = b.h[i] / 2, y = y0 - 1.2; if (zone && (ch.am ? own8(x, z).e < l / 2 + 2 || Math.abs(d) > WIDE8 : its(x, z))) continue; mark(ch, s, d, l / 2 + 2);
+    house(B, { x, y, z, an, l, q, t, h, R, i, walls, roofs, far: Math.abs(d) > 300, toRoad: (c * f.ty - n * f.tx) * d });
   }
   if (!ch.am) Marks.build(ch, B, mark); const m = B.mesh(M.house, false, true); return m;
 }
@@ -305,7 +311,13 @@ function far() { // the Alps and everything else beyond the corridor, 200 m grid
     for (let j = 0; j < q - 1; j++) for (let i = 0; i < q - 1; i++) { const a = j * q + i; I.push(a, a + q, a + 1, a + 1, a + q, a + q + 1); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(Nn, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(Uv, 2)); g.setIndex(I); g.computeBoundingSphere(); const m = new T.Mesh(g, M.far); m.userData = { x: F.x + i0 * F.step, z: -(F.y - j0 * F.step) }; m.visible = false; m.layers.enable(1); farGroup.add(m); return m; };
   G.tiles = []; for (let j = 0; j + N < F.h; j += N) for (let i = 0; i + N < F.w; i += N) G.tiles.push({ i, j, make: st => mesh(i, j, st), lod: [], cx: F.x + (i + N / 2) * F.step, cz: -(F.y - (j + N / 2) * F.step) }); root.add(farGroup);
 }
-function farUpdate(x, z) { let made = 0; for (const t of G.tiles) { const d = Math.hypot(t.cx - x, t.cz - z), k = d < 14000 ? 0 : d < 32000 ? 1 : d < 85000 ? 2 : 3; t.lod.forEach((m, i) => { if (m) m.visible = i === k; }); if (k < 3 && !t.lod[k]) { if (made++ > 3 && t.lod.some(Boolean)) { t.lod.find(Boolean).visible = true; continue; } t.lod[k] = t.make([1, 3, 9][k]); t.lod[k].visible = true; t.lod[k].position.set(t.lod[k].userData.x - origin.x, 0, t.lod[k].userData.z - origin.z); } if (d > 20000 && t.lod[0]) { farGroup.remove(t.lod[0]); t.lod[0].geometry.dispose(); t.lod[0] = null; } } }
+// The free drive draws its own area: the pieces along the road go, and the hills beyond sink where the area lies.
+let hills = null; export function free(box) {
+  if (box) { cancel(); clear(); zone = null; hills = G.far; const F = hills, z = F.z.slice(); for (let j = 0, i = 0; j < F.h; j++) for (let k = 0; k < F.w; k++, i++) { const x = F.x + k * F.step, y = F.y - j * F.step; if (x > box.x0 + 150 && x < box.x1 - 150 && y > box.y0 + 150 && y < box.y1 - 150) z[i] -= 500; } G.far = { ...F, z }; }
+  else if (hills) { G.far = hills; hills = null; } else return;
+  root.remove(farGroup); farGroup.traverse(m => { if (m.geometry) m.geometry.dispose(); }); far(); if (!box) reload();
+}
+export function farUpdate(x, z) { let made = 0; for (const t of G.tiles) { const d = Math.hypot(t.cx - x, t.cz - z), k = d < 14000 ? 0 : d < 32000 ? 1 : d < 85000 ? 2 : 3; t.lod.forEach((m, i) => { if (m) m.visible = i === k; }); if (k < 3 && !t.lod[k]) { if (made++ > 3 && t.lod.some(Boolean)) { t.lod.find(Boolean).visible = true; continue; } t.lod[k] = t.make([1, 3, 9][k]); t.lod[k].visible = true; t.lod[k].position.set(t.lod[k].userData.x - origin.x, 0, t.lod[k].userData.z - origin.z); } if (d > 20000 && t.lod[0]) { farGroup.remove(t.lod[0]); t.lod[0].geometry.dispose(); t.lod[0] = null; } } }
 function open8(i) { const s0 = i * CH, s1 = Math.min(a8.L, s0 + CH), f = borrow(a8, () => ({ ...frame(s0) })), g = new T.Group(), ch = { i: 1e5 + i, am: true, s0, s1, q: 1, o: { x: Math.round(f.x), z: Math.round(-f.n) }, g, step: 0, busy: new Set(), free: [] }; g.position.set(ch.o.x - origin.x, 0, ch.o.z - origin.z); root.add(g); chunks.set(ch.i, ch); queue.push(ch); }
 function open(i, q) { const s0 = i * CH, s1 = Math.min(G.L, s0 + CH), f = frame(s0), g = new T.Group(), ch = { i, s0, s1, q, o: { x: Math.round(f.x), z: Math.round(-f.n) }, g, step: 0, busy: new Set(), free: [] }; g.position.set(ch.o.x - origin.x, 0, ch.o.z - origin.z); root.add(g); chunks.set(i, ch); queue.push(ch); }
 export const prof = {};

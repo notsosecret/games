@@ -126,6 +126,8 @@ More parts: `own.js` (shapes and paint of the made-up cars and the Chiron; `hype
 
 `landmarks.js` and `data/landmarks.json` hold 462 churches, chapels and castles near the roads in their surveyed shape, from the LoD2 building model of the Bayerische Vermessungsverwaltung (CC BY 4.0).
 
+Free roaming (`roam.js`, `area.js`) is its own small world: 26 by 20 km around the Chiemsee with all 2,770 km of streets and tracks. `data/free/net.bin` holds the streets as edges between junctions with their names, widths, limits and heights, `data/free/<i>_<j>.bin` the land every 10 m, houses, trees and junction corners of 2 km squares, loaded around the car, and `land.jpg` the satellite picture. `area.js` reads and draws it, `roam.js` steers, follows streets, finds ways (Dijkstra) and moves the traffic. The heights are from the 1 m laser model of Bavaria (DGM1).
+
 `roads.html` is a separate page with a map and a list of every road in the game. It reads the list from `roads.js` and the lines from `data/roads.json`; run `python3 linke-spur/roads.py` after adding a road.
 
 Traunstein is in `traunstein.js` (names, signs, streets and every choice at a junction, written by a script from the road data) and `data/ts/`: one folder for each drive, and short ones, named after three junctions, for the turns between them.

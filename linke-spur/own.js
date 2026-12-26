@@ -2,7 +2,7 @@
 // t runs from the nose (0) to the tail (1); x right, y up, in metres. half: width seen from above (1 = the widest), low: sill, edge: height of the wings,
 // mid: height of bonnet and boot in the middle, ch: roof line, cw: half width of the cabin. face() is drawn for the nose and the side, back() for the tail and the side:
 // F(x, y) and R(x, y) are points by their distance from the middle, S(t, y) points along the side. q is the picture of what glows.
-import { lerp } from './geo.js?v=30';
+import { lerp } from './geo.js?v=31';
 const TAU = Math.PI * 2, DARK = '#0b0c0e', JOINT = '#0009', RED = '#ff2018', DAY = '#eaf1ff';
 export const line = P => { const n = P.length, d = [], m = []; for (let i = 0; i < n - 1; i++) d.push((P[i + 1][1] - P[i][1]) / (P[i + 1][0] - P[i][0])); m[0] = d[0]; m[n - 1] = d[n - 2]; for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : 2 / (1 / d[i - 1] + 1 / d[i]); return x => { let i = 0; while (i < n - 2 && P[i + 1][0] < x) i++; const h = P[i + 1][0] - P[i][0], u = Math.min(1, Math.max(0, (x - P[i][0]) / h)), a = u * u * (3 - 2 * u), b = u * (1 - u) * (1 - u), c = u * u * (u - 1); return P[i][1] * (1 - a) + P[i + 1][1] * a + h * (b * m[i] + c * m[i + 1]); }; };
 export const poly = (c, P, fill, stroke, w = 3) => { c.beginPath(); P.forEach((p, i) => i ? p.length > 2 ? c.quadraticCurveTo(p[2], p[3], p[0], p[1]) : c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); if (fill) { c.closePath(); c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(); } };

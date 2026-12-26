@@ -1,7 +1,7 @@
 // What a crash leaves behind: sparks, splinters, dents in the player's car, a spin, and steam from the bonnet.
-import { T } from './mats.js?v=14';
-import { frame, clamp } from './geo.js?v=30';
-import * as Rockets from './rockets.js?v=51';
+import { T } from './mats.js?v=15';
+import { frame, clamp } from './geo.js?v=31';
+import * as Rockets from './rockets.js?v=52';
 const R = Math.random, spread = v => (R() - 0.5) * 2 * v, V = new T.Vector3(), M = new T.Matrix4(), I = new T.Matrix4(); let steam = 0, spark = 0;
 export const state = { hurt: 0, whirl: 0, rate: 0 };
 // Push the bodywork in. x, z: where on the car (x to the right, z to the back), hard: 0 to 1.

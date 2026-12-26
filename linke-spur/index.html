@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preload" href="fonts/schild-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=27">
+<link rel="stylesheet" href="style.css?v=28">
 </head>
 <body data-screen="load">
 <canvas id="view" aria-label="View of the road"></canvas>
@@ -45,6 +45,7 @@ window.Pre = (() => {
   <div class="trip"><span id="h-left"></span><u><i id="h-bar"></i></u><span id="h-time"></span><span id="h-gear" hidden></span></div>
 </div>
 <div id="note" role="status"></div>
+<div id="turns" role="group" aria-label="Next streets"><button id="b-left" class="off" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21V11a3 3 0 0 0-3-3H5M10 3L5 8l5 5"/></svg><span><b></b><i></i></span></button><button id="b-right" class="off" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V11a3 3 0 0 1 3-3h11M14 3l5 5-5 5"/></svg><span><b></b><i></i></span></button></div>
 <div id="fork" role="group" aria-labelledby="fork-q" hidden><b id="fork-q"></b><p id="fork-t" aria-hidden="true"><span id="fork-n"></span><b id="fork-d"></b></p><div id="fork-o"></div></div>
 <div id="swap" role="radiogroup" aria-label="Change car" hidden></div>
 <div id="fade" aria-hidden="true"></div>
@@ -55,6 +56,7 @@ window.Pre = (() => {
   <button id="b-cont" class="alt" hidden></button>
   <div id="g-mode" class="seg" role="radiogroup" aria-label="Kind of drive"></div>
   <label class="field on-course"><span>Course</span><select id="course"></select></label><p id="c-info" class="on-course"></p>
+  <label class="field on-roam"><span>Start in</span><select id="town"></select></label><p class="on-roam">Every street around the Chiemsee, 26 by 20 km from Prien to Bergen. Steer into any of them, or tap a street name to turn.</p>
   <label class="field"><span>Road</span><select id="num"></select></label>
   <label class="field"><span>Section</span><select id="road"></select></label>
   <label class="field"><span>Start from</span><select id="from"></select></label>
@@ -70,12 +72,13 @@ window.Pre = (() => {
   <div class="opts"><label><input type="checkbox" id="o-assist"><span>Lane assist</span></label><label><input type="checkbox" id="o-line"><span>Racing line</span></label><label class="touch-only"><input type="checkbox" id="o-tilt"><span>Tilt steering</span></label><label id="f-roof" hidden><input type="checkbox" id="o-roof"><span>Roof open</span></label><label><input type="checkbox" id="o-map"><span>Small map</span></label><label><input type="checkbox" id="o-mirror"><span>Mirror</span></label><label><input type="checkbox" id="o-buzz"><span>Vibration</span></label><label><input type="checkbox" id="o-sound"><span>Sound</span></label></div>
   <p id="tilt-msg" role="status"></p>
   <p class="how touch-only">Slide on the left pad to steer. Cruise control is on when you set off: change its speed with − and +, or tap Brake to switch it off. The car button at the top right changes the car while you drive. At the Grabenstätt exit and every fork after it, tap the way you want to go. Swipe across the view to look round the car or inside it. At the top right, the siren makes cars ahead move over, and the rocket blows up whatever blocks your lane.</p>
+  <p class="how">Free roaming, at the top of this menu, opens the whole area around the Chiemsee: steer into any street, drive across meadows, and hold Brake to reverse. Cruise control keeps to the speed limit until you change it, follows the street, gives way and turns where you tap a street name. The pin opens the map: tap a place and the car takes you there.</p>
   <p class="how">The jet is at the end of the car list. Hold Gas until 250 km/h, then pull up (slide up on the pad, or the up arrow). In the air, left and right bank, up climbs and down dives, Gas lights the afterburner, and − and + set the speed. The button with the plane, or L, lands it on the autobahn by itself. With lane assist off you can fly loops and rolls.</p>
-  <p class="how key-only">Arrow keys or WASD to drive, E for cruise control, + and − to change its speed, M for top speed, N for sound, C for the camera, V for another car, B for the siren, R for rockets, 1, 2 and 3 to choose the way at a fork, P to pause. On the country roads, watch for oncoming cars.</p>
+  <p class="how key-only">Arrow keys or WASD to drive, E for cruise control, + and − to change its speed, M for top speed, N for sound, Q and X for the next turn when roaming, C for the camera, V for another car, B for the siren, R for rockets, 1, 2 and 3 to choose the way at a fork, P to pause. On the country roads, watch for oncoming cars.</p>
   <p class="how">Game controllers work too: connect one by Bluetooth. Left stick steers, the triggers are gas and brake, A is cruise control, B the camera, X the siren, Y the rockets, the shoulder buttons change the cruise speed, up on the cross is top speed, left and right on the cross choose the way at a fork, and Start pauses.</p>
   <p id="m-best"></p>
   <details><summary>What is real and what isn't</summary>
-    <p><b>Real:</b> the course of the road, its lanes and speed limits where OpenStreetMap has them, exits, bridges, tunnels, hills and mountains, forests, lakes, and the position and size of the buildings. The ground is from satellite photos of 2025 and 2026.</p>
+    <p><b>Real:</b> in free roaming, every street with its name, height and one-way rule; everywhere, the course of the road, its lanes and speed limits where OpenStreetMap has them, exits, bridges, tunnels, hills and mountains, forests, lakes, and the position and size of the buildings. The ground is from satellite photos of 2025 and 2026.</p>
     <p><b>Made up:</b> the look of buildings and trees, road surface, noise and crash barriers in places, speed cameras, electronic speed signs and all traffic. No street-level photos are used.</p>
     <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL), <a href="https://docs.overturemaps.org/attribution">Overture Maps Foundation</a>. Contains modified Copernicus Sentinel data 2026. Elevation: Bayerische Vermessungsverwaltung – <a href="https://geodaten.bayern.de">www.geodaten.bayern.de</a> (ground: DGM1, churches and castles: LoD2, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, edited), autobahns in the rest of Germany: <a href="https://sonny.4lima.de">LiDAR terrain model by Sonny</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, edited) from the open data of the federal states, Copernicus DEM GLO-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under Copernicus by the European Union and ESA, <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain Tiles</a>, with EU-DEM produced using Copernicus data and information funded by the European Union, DGM Österreich (data.gv.at) and SRTM courtesy of the U.S. Geological Survey. Engine sound: <a href="https://github.com/Meenic/firing-order">Firing Order</a> by Meenic (MIT).</p>
   </details>
@@ -94,11 +97,13 @@ window.Pre = (() => {
   <div class="gs"><b id="goto-n" role="status"></b><p id="goto-t"></p><label for="goto-list">Or pick a town</label><select id="goto-list"><option value="">All towns</option></select>
   <button id="goto-go" class="go">Take me there</button><button id="goto-turn" class="go">Turn around and go</button><button id="goto-new" class="go">Start a new drive there</button><button id="goto-end" class="alt">End the route</button><button id="goto-back" class="alt">Back to the drive</button></div></section>
 <section id="mates" class="screen" aria-label="Drive with a friend"><div class="sheet small"><h2>Drive with a friend</h2><p id="f-state" role="status"></p><div id="f-list"></div><label class="field"><span>Your name</span><input id="f-name" type="text" maxlength="20" autocomplete="off" placeholder="Optional"></label><button id="f-share" class="go">Invite a friend</button><button id="f-leave" class="alt" hidden>Stop driving together</button><button id="f-back" class="alt">Back</button><p class="how">You see each other’s cars, but drive through them. Everyone has their own traffic. The position in the game, the name and the car go encrypted over free public relay servers (EMQX, HiveMQ, Mosquitto); only people with the link can read them.</p></div></section>
+<section id="area" aria-label="Map of the Chiemsee area"><div class="gm"><canvas id="area-c" aria-label="Map. Tap a street or a village."></canvas><div class="gz"><button id="area-in" aria-label="Closer">+</button><button id="area-out" aria-label="Further away">−</button></div></div>
+  <div class="gs"><b id="area-n" role="status"></b><label for="area-list">Or pick a place</label><select id="area-list"><option value="">All places</option></select><button id="area-go" class="go">Take me there</button><button id="area-new" class="alt">Start there</button><button id="area-end" class="alt">End the route</button><button id="area-back" class="alt">Back to the drive</button></div></section>
 <section id="result" class="screen" aria-label="Result"><div class="sheet small"><h2 id="r-title"></h2><p id="r-line"></p><dl><div><dt>Distance</dt><dd id="r-dist"></dd></div><div><dt>Time</dt><dd id="r-time"></dd></div><div><dt>Average</dt><dd id="r-avg"></dd></div><div><dt>Top speed</dt><dd id="r-top"></dd></div><div><dt>Fines</dt><dd id="r-fines"></dd></div><div><dt>Crashes</dt><dd id="r-crash"></dd></div><div><dt>Cars blown up</dt><dd id="r-boom"></dd></div></dl><button id="b-again" class="go" hidden>Again</button><button id="b-on" class="go">Back onto the A8</button><button id="b-replay2" class="alt" hidden>Replay the last seconds</button><button id="b-menu" class="alt">Menu</button></div></section>
 <div id="studio"><u><i id="st-bar"></i></u><button id="st-back">Back</button><button id="st-light">Light</button><button id="st-shot"></button><button id="st-clip"></button></div>
 <section id="fail" class="screen"><div class="sheet small"><h2>3D is off</h2><p>This game needs WebGL 2. Try an up-to-date Safari or Chrome.</p><a href="../">All games</a></div></section>
 <script src="../tilt.js"></script>
 <script src="../engine/engine.js?v=2"></script>
-<script type="module" src="main.js?v=73"></script>
+<script type="module" src="main.js?v=74"></script>
 </body>
 </html>

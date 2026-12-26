@@ -1,8 +1,8 @@
 // The small live map and the next turn. The map turns with the car; the turn shows once a place is picked on the big map.
-import { G, clamp } from './geo.js?v=30';
+import { G, clamp } from './geo.js?v=31';
 import { ref } from './roads.js?v=16';
 import { street as onStreet } from './streets.js?v=2';
-import * as Nav from './nav.js?v=8';
+import * as Nav from './nav.js?v=9';
 const $ = id => document.getElementById(id), RAD = Math.PI / 180;
 const ARROW = { left: 'M19 21V11a3 3 0 0 0-3-3H5M10 3L5 8l5 5', right: 'M5 21V11a3 3 0 0 1 3-3h11M14 3l5 5-5 5', on: 'M12 21V4M6 10l6-6 6 6', exit: 'M7 21v-7l9-9M8.5 4.500H17V13', back: 'M6 21V9a5 5 0 0 1 10 0v7M11.500 12l4.500 4.500 4.500-4.500', ring: 'M12 21v-5M12 16a4.500 4.500 0 1 1 4.200-3M20.500 9l-4 4.300L12.500 10', flag: 'M6 21V4h11l-2 4 2 4H6' };
 let cv = null, c = null, wait = 0, plan = null, off = false, W = 0, H = 0, k = 1, drawn = '';

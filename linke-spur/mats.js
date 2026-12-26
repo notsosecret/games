@@ -63,7 +63,7 @@ float pud=uWet*smoothstep(.35,.62,n3.g*.5+n2.g*.5+wheel*.12);diffuseColor.rgb*=1
     glow: 'outgoingLight*=1.-.35*uWet;',
     rough: 'roughnessFactor=mix(roughnessFactor,mix(.5,.22,pud),uWet);' });
   const g = { uniforms: { ...un, uL: { value: null } } };
-  M.land = Array.from({ length: 18 }, () => { const u = { value: null }; const m = patch(new T.MeshLambertMaterial(), { key: 'land', uniforms: { uN: N, uL: u },
+  M.land = Array.from({ length: 19 }, () => { const u = { value: null }; const m = patch(new T.MeshLambertMaterial(), { key: 'land', uniforms: { uN: N, uL: u },
     vert: v => v.replace('#include <common>', '#include <common>\nattribute vec4 aG;varying vec4 vG;varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG=aG;vP=position;'),
     head: 'uniform sampler2D uN,uL;varying vec4 vG;varying vec3 vP;',
     color: `vec3 sat=texture2D(uL,vG.xy).rgb;sat=pow(sat,vec3(2.2));float e=vG.z,wt=smoothstep(.45,.6,vG.w);

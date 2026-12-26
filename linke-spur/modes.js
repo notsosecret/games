@@ -1,9 +1,9 @@
 // Time trials against your own best drive, and challenges: deliver on time, no fines, get away from the police.
 // main.js calls start, hold, step, draw; a course that is over comes back as a result for the last screen.
-import { T, U } from './mats.js?v=14';
-import { G, frame, bend, lanesAt, clamp, lerp } from './geo.js?v=30';
-import { extra, spectre, glows } from './cars.js?v=36';
-import * as Tr from './traffic.js?v=40';
+import { T, U } from './mats.js?v=15';
+import { G, frame, bend, lanesAt, clamp, lerp } from './geo.js?v=31';
+import { extra, spectre, glows } from './cars.js?v=37';
+import * as Tr from './traffic.js?v=41';
 import * as Snd from './audio.js?v=14';
 export const TRIALS = [
   { id: 't-sk', name: 'Schleching to Kössen', road: 'ks', from: 18160, to: 24620 },

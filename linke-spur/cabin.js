@@ -1,9 +1,9 @@
 // Interiors for the cars that have none of their own (the C 63 and the R8 do): one set of parts, put together and coloured by a style for each car.
 // Metres from the middle of the car: x right, y up, z back. Everything is drawn for a car 1.24 m high and moved up or down for the others.
-import { T, patch, canvas, tex } from './mats.js?v=14';
-import { Shape } from './cars.js?v=36';
-import { ring, disc, pill, frameRR } from './c63.js?v=34';
-import { clamp, lerp } from './geo.js?v=30';
+import { T, patch, canvas, tex } from './mats.js?v=15';
+import { Shape } from './cars.js?v=37';
+import { ring, disc, pill, frameRR } from './c63.js?v=35';
+import { clamp, lerp } from './geo.js?v=31';
 const X = -0.37, TAU = Math.PI * 2, F = (w, s) => `${w} ${s}px Schild`, hex = (r, g, b) => (r << 16) + (g << 8) + b;
 const BLACK = 0x17181b, WOOD = [0x3a2415, 0.35, 0], CARBON = [0x15171a, 0.3, 0.2], ALU = [0x8d9195, 0.35, 0.7], PIANO = [0x060709, 0.14, 0];
 // skin: dashboard and doors, seat, trim, seam, light: colour of the display, dials: kind of display, max: end of the speed scale, red and end: revs in thousands,
