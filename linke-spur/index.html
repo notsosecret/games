@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preload" href="fonts/schild-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=26">
 </head>
 <body data-screen="load">
 <canvas id="view" aria-label="View of the road"></canvas>
@@ -60,6 +60,7 @@ window.Pre = (() => {
   <label class="field"><span>Start from</span><select id="from"></select></label>
   <button id="b-map" class="alt">Choose on the map</button>
   <button id="b-start" class="go">Drive</button>
+  <button id="b-keep" class="alt" hidden></button>
   <section><h2>Car</h2><div id="g-car" class="cars" role="radiogroup" aria-label="Car"></div></section>
   <section><h2>Conditions</h2><div id="g-look" class="seg" role="radiogroup" aria-label="Conditions"></div></section>
   <section><h2>Season</h2><div id="g-season" class="seg" role="radiogroup" aria-label="Season"></div></section>
@@ -96,6 +97,6 @@ window.Pre = (() => {
 <section id="fail" class="screen"><div class="sheet small"><h2>3D is off</h2><p>This game needs WebGL 2. Try an up-to-date Safari or Chrome.</p><a href="../">All games</a></div></section>
 <script src="../tilt.js"></script>
 <script src="../engine/engine.js?v=2"></script>
-<script type="module" src="main.js?v=70"></script>
+<script type="module" src="main.js?v=71"></script>
 </body>
 </html>
