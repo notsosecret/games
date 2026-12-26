@@ -9,7 +9,7 @@ import * as Rings from './rings.js?v=26';
 import * as Rest from './rest.js?v=17';
 import * as Pit from './pit.js?v=17';
 import * as S from './signs.js?v=34';
-import { lot } from './cars.js?v=33';
+import { lot } from './cars.js?v=34';
 export const CH = 500; const V = { x: 0, y: 0, z: 0 };
 let scene, root, bank = 0, chunks = new Map(), queue = [], strips = {}, signs, farGroup; export const origin = { x: 0, z: 0 };
 const C = (r, g, b) => [r, g, b];

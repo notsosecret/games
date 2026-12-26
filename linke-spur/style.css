@@ -92,3 +92,9 @@ body:has(#fork:not([hidden])) #note{top:calc(164px + var(--t))}@media (max-aspec
 #g-turn{position:absolute;left:0;right:0;top:0;height:30px;display:flex;align-items:center;gap:6px;padding:0 9px 0 6px;background:var(--blue);line-height:1}#g-turn[hidden]{display:none}#g-turn.soon{background:#1f7ae0}#g-turn svg{width:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}#g-turn b{font-size:16px;white-space:nowrap}#g-turn i{font-style:normal;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-aspect-ratio:1/1){#guide{top:calc(148px + var(--t));width:172px;height:132px}body:has(#fork:not([hidden])) #guide{display:none}}
 .jet #guide{display:none}
+/* time trials and challenges */
+.on-course{display:none}#menu.course .on-course{display:grid}#menu.course p.on-course{display:block;color:var(--pale);font-size:16px}#menu.course :is(label:has(#num),label:has(#road),label:has(#from),#b-map,#b-cont,#m-best){display:none}#menu.course section:has(#g-dens){display:none}
+.course :is(#b-siren,#b-rocket,#b-car,#b-skip,#b-turn){display:none}
+#m-chip{position:absolute;left:50%;top:calc(16px + min(30vw,300px)*88/300 + var(--t));transform:translateX(-50%);background:var(--glass);border-radius:9px;padding:5px 12px;font-size:19px;line-height:1.1;white-space:nowrap}.nomirror #m-chip{top:calc(10px + var(--t))}#m-chip.good{background:#0a6b3ae0}#m-chip.bad{background:#a3131ce0}
+#note.big{font-size:64px;line-height:1;padding:10px 30px}
+.course #note{top:calc(37% + var(--t))}

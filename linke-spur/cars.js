@@ -86,6 +86,9 @@ export function fleet(scene, max = 34) { // instanced traffic
   const F = {}, dark = blob(); for (const k of Object.keys(SIZE)) { const g = model(k), a = new T.BufferAttribute(new Float32Array(max * 4), 4); a.isInstancedBufferAttribute = true; a.meshPerAttribute = 1; a.setUsage(T.DynamicDrawUsage); g.setAttribute('aI', a); mat = mat || material(true); const m = new T.InstancedMesh(g, mat, max); m.frustumCulled = false; m.castShadow = true; m.count = 0; m.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(m); F[k] = m; }
   const s = new T.InstancedMesh(new T.PlaneGeometry(1, 1), dark, max * 3); s.frustumCulled = false; s.count = 0; s.renderOrder = 1; scene.add(s); F.shadow = s; return F;
 }
+// One more car on the road, and the see-through one that shows your best drive.
+export function extra(k, col) { const g = model(k), a = new T.BufferAttribute(new Float32Array([...col, 0]), 4); a.isInstancedBufferAttribute = true; a.meshPerAttribute = 1; g.setAttribute('aI', a); const m = new T.InstancedMesh(g, mat = mat || material(true), 1), G = new T.Group(); m.setMatrixAt(0, new T.Matrix4()); m.frustumCulled = false; m.castShadow = true; G.add(m); return G; }
+export function spectre() { const G = new T.Group(), m = new T.Mesh(model('coupe'), new T.MeshBasicMaterial({ color: 0x6fd0ff, transparent: true, opacity: 0.4, depthWrite: true, fog: false })); m.frustumCulled = false; m.renderOrder = 3; G.add(m); G.rotation.order = 'YXZ'; return G; }
 // Parked vehicles of one piece of road: P has [place, angle, kind, chance]. The same models as in the traffic, without their own paint of light.
 export function lot(P, o) {
   const by = {}, D = new T.Object3D(), out = []; for (const q of P) (by[q[2]] = by[q[2]] || []).push(q);

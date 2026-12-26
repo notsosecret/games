@@ -3,7 +3,7 @@
 // The painted shell is one skin: its outline seen from above, pulled in by a depth that depends on the height.
 // A point on it is (s, y): s is the way round the car from the middle of the nose to the middle of the tail.
 import { T, patch, canvas, tex } from './mats.js?v=12';
-import { Shape } from './cars.js?v=33';
+import { Shape } from './cars.js?v=34';
 import { clamp, lerp, smooth } from './geo.js?v=28';
 const L = 4.75, TAU = Math.PI * 2, Z = t => (t - 0.5) * L, WB = [0.168, 0.766], TR = 0.345, RED = '#c4121a', TOPY = 1.12;
 // A smooth line through points that never overshoots.

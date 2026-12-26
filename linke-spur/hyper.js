@@ -3,8 +3,8 @@
 // t runs from the nose (0) to the tail (1); x right, y up, z back, in metres. The body is lofted from cross-sections:
 // sill to shoulder is drawn from the side picture, shoulder to middle from the top picture, the cabin is a second loft on top.
 import { T, U, patch, canvas, tex } from './mats.js?v=12';
-import { Shape } from './cars.js?v=33';
-import { rims } from './c63body.js?v=32';
+import { Shape } from './cars.js?v=34';
+import { rims } from './c63body.js?v=33';
 import { clamp, lerp, smooth } from './geo.js?v=28';
 const TAU = Math.PI * 2;
 // A smooth line through points that never overshoots.
