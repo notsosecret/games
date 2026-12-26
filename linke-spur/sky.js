@@ -1,5 +1,6 @@
 // Sky, sun, clouds and the four kinds of light.
-import { T, U, N } from './mats.js?v=12';
+import * as Seasons from './seasons.js?v=1';
+import { T, U, N } from './mats.js?v=13';
 const RAD = Math.PI / 180;
 export const LOOKS = { // az is measured from north; the drive heads west and north-west
   morning: { name: 'Morning', az: 118, el: 31, sun: [1, 0.93, 0.8], sunI: 3.1, sky: [0.5, 0.64, 0.92], land: [0.24, 0.25, 0.17], amb: 1.25, zen: [0.07, 0.2, 0.56], hor: [0.52, 0.68, 0.88], haze: [0.5, 0.62, 0.78], hz: 1 / 30000, cloud: 0.2, exp: 1.0 },
@@ -21,7 +22,7 @@ gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 }` })); dome.frustumCulled = false; dome.renderOrder = -10; dome.layers.set(1); scene.add(dome);
   sun = new T.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536); const c = sun.shadow.camera; c.left = c.bottom = -42; c.right = c.top = 42; c.near = 1; c.far = 260; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; scene.add(sun, sun.target); hemi = new T.HemisphereLight(0xffffff, 0x444444, 1); scene.add(hemi); }
-export function set(k) { look = LOOKS[k]; const a = look.az * RAD, e = look.el * RAD; u.sunD.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); u.sunC.value.setRGB(...look.sun); u.zen.value.setRGB(...look.zen); u.hor.value.setRGB(...look.hor); u.cloud.value = look.cloud; u.night.value = look.night || 0;
+export function set(k) { look = Seasons.look(LOOKS[k]); const a = look.az * RAD, e = look.el * RAD; u.sunD.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); u.sunC.value.setRGB(...look.sun); u.zen.value.setRGB(...look.zen); u.hor.value.setRGB(...look.hor); u.cloud.value = look.cloud; u.night.value = look.night || 0;
   sun.color.setRGB(...look.sun); sun.intensity = look.sunI; hemi.color.setRGB(...look.sky); hemi.groundColor.setRGB(...look.land); hemi.intensity = look.amb; U.uHaze.value = look.hz; U.uHazeC.value.setRGB(...look.haze); U.uSunC.value.setRGB(look.sun[0] * (look.night ? 0.02 : 1), look.sun[1] * (look.night ? 0.02 : 0.9), look.sun[2] * (look.night ? 0.03 : 0.8)); if (look.wet) U.uSunC.value.setRGB(0.5, 0.53, 0.56); U.uHead.value = look.head || 0; U.uNight.value = look.night || (look.wet ? 0.3 : 0); U.uWet.value = look.wet || 0; rend.toneMappingExposure = look.exp;
   const s = new T.Scene(), m = new T.Mesh(dome.geometry, dome.material); m.frustumCulled = false; m.scale.set(1, 1, 1); s.add(m); const gnd = new T.Mesh(new T.CircleGeometry(400, 24), new T.MeshBasicMaterial({ color: new T.Color(look.land[0] * 0.5, look.land[1] * 0.5, look.land[2] * 0.5) })); gnd.rotation.x = -Math.PI / 2; gnd.position.y = -2; s.add(gnd); if (env) env.dispose(); env = pm.fromScene(s, 0, 0.1, 1000); scene.environment = env.texture; scene.environmentIntensity = look.night ? 0.6 : 0.85; return look; }
 const v = new T.Vector3();

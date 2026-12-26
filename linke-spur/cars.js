@@ -1,6 +1,6 @@
 // Vehicles, modelled in code. One mesh per kind; the paint colour and the brake lights vary per vehicle.
-import { T, patch, U, canvas, tex } from './mats.js?v=12';
-import { lerp, clamp } from './geo.js?v=28';
+import { T, patch, U, canvas, tex } from './mats.js?v=13';
+import { lerp, clamp } from './geo.js?v=29';
 const KIND = { matte: 0, paint: 1, glass: 2, tail: 3, head: 4, metal: 5, tyre: 6, white: 7, ind: 8 };
 export class Shape { constructor() { this.p = []; this.k = []; this.i = []; this.n = 0; }
   v(x, y, z, k) { this.p.push(x, y, z); this.k.push(k); return this.n++; }

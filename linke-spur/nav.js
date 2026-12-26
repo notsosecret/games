@@ -1,7 +1,7 @@
 // Where to? The map that opens during a drive, and the way to the place picked on it.
 // The way is worked out over FORKS: from every place where the roads let you choose, to the next one. Lines and lengths of the
 // roads come from data/roads.json, so no road has to be downloaded for it. Places are kept in map coordinates (see roadmap.js).
-import { G, latlon, clamp } from './geo.js?v=28';
+import { G, latlon, clamp } from './geo.js?v=29';
 import { ROADS, FORKS, OTHER, ref } from './roads.js?v=16';
 import { street as onStreet } from './streets.js?v=2';
 import { SECTIONS } from './autobahn.js?v=5';

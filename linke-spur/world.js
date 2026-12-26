@@ -1,15 +1,15 @@
 // Builds the landscape in 500 m pieces around the car, from the real route, terrain, forests and buildings.
 import { ROADS } from './roads.js?v=16';
-import { M, U, T, tex } from './mats.js?v=12';
-import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend, below, borrow, copy, has, load } from './geo.js?v=28';
-import * as Hoch from './hochfelln.js?v=10';
-import * as Cross from './cross.js?v=11';
-import * as Arms from './arms.js?v=4';
-import * as Rings from './rings.js?v=26';
-import * as Rest from './rest.js?v=17';
-import * as Pit from './pit.js?v=17';
-import * as S from './signs.js?v=34';
-import { lot } from './cars.js?v=34';
+import { M, U, T, tex } from './mats.js?v=13';
+import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend, below, borrow, copy, has, load } from './geo.js?v=29';
+import * as Hoch from './hochfelln.js?v=11';
+import * as Cross from './cross.js?v=12';
+import * as Arms from './arms.js?v=5';
+import * as Rings from './rings.js?v=27';
+import * as Rest from './rest.js?v=18';
+import * as Pit from './pit.js?v=18';
+import * as S from './signs.js?v=35';
+import { lot } from './cars.js?v=35';
 export const CH = 500; const V = { x: 0, y: 0, z: 0 };
 let scene, root, bank = 0, chunks = new Map(), queue = [], strips = {}, signs, farGroup; export const origin = { x: 0, z: 0 };
 const C = (r, g, b) => [r, g, b];
