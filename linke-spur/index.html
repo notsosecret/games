@@ -64,11 +64,12 @@ window.Pre = (() => {
   <section><h2>Conditions</h2><div id="g-look" class="seg" role="radiogroup" aria-label="Conditions"></div></section>
   <section><h2>Traffic</h2><div id="g-dens" class="seg" role="radiogroup" aria-label="Traffic"></div></section>
   <label class="field"><span>Engine sound</span><select id="engine"></select></label>
-  <div class="opts"><label><input type="checkbox" id="o-assist"><span>Lane assist</span></label><label><input type="checkbox" id="o-line"><span>Racing line</span></label><label class="touch-only"><input type="checkbox" id="o-tilt"><span>Tilt steering</span></label><label id="f-roof" hidden><input type="checkbox" id="o-roof"><span>Roof open</span></label><label><input type="checkbox" id="o-map"><span>Small map</span></label><label><input type="checkbox" id="o-mirror"><span>Mirror</span></label><label><input type="checkbox" id="o-sound"><span>Sound</span></label></div>
+  <div class="opts"><label><input type="checkbox" id="o-assist"><span>Lane assist</span></label><label><input type="checkbox" id="o-line"><span>Racing line</span></label><label class="touch-only"><input type="checkbox" id="o-tilt"><span>Tilt steering</span></label><label id="f-roof" hidden><input type="checkbox" id="o-roof"><span>Roof open</span></label><label><input type="checkbox" id="o-map"><span>Small map</span></label><label><input type="checkbox" id="o-mirror"><span>Mirror</span></label><label><input type="checkbox" id="o-buzz"><span>Vibration</span></label><label><input type="checkbox" id="o-sound"><span>Sound</span></label></div>
   <p id="tilt-msg" role="status"></p>
   <p class="how touch-only">Slide on the left pad to steer. Cruise control is on when you set off: change its speed with − and +, or tap Brake to switch it off. The car button at the top right changes the car while you drive. At the Grabenstätt exit and every fork after it, tap the way you want to go. Swipe across the view to look round the car or inside it. At the top right, the siren makes cars ahead move over, and the rocket blows up whatever blocks your lane.</p>
   <p class="how">The jet is at the end of the car list. Hold Gas until 250 km/h, then pull up (slide up on the pad, or the up arrow). In the air, left and right bank, up climbs and down dives, Gas lights the afterburner, and − and + set the speed. The button with the plane, or L, lands it on the autobahn by itself. With lane assist off you can fly loops and rolls.</p>
   <p class="how key-only">Arrow keys or WASD to drive, E for cruise control, + and − to change its speed, M for top speed, N for sound, C for the camera, V for another car, B for the siren, R for rockets, 1, 2 and 3 to choose the way at a fork, P to pause. On the country roads, watch for oncoming cars.</p>
+  <p class="how">Game controllers work too: connect one by Bluetooth. Left stick steers, the triggers are gas and brake, A is cruise control, B the camera, X the siren, Y the rockets, the shoulder buttons change the cruise speed, up on the cross is top speed, left and right on the cross choose the way at a fork, and Start pauses.</p>
   <p id="m-best"></p>
   <details><summary>What is real and what isn't</summary>
     <p><b>Real:</b> the course of the road, its lanes and speed limits where OpenStreetMap has them, exits, bridges, tunnels, hills and mountains, forests, lakes, and the position and size of the buildings. The ground is from satellite photos of 2025 and 2026.</p>
@@ -80,7 +81,7 @@ window.Pre = (() => {
   <a href="../">All games</a>
 </div></main>
 
-<section id="pause" class="screen" aria-label="Paused"><div class="sheet small"><h2>Paused</h2><p id="p-where"></p><p id="p-sound"></p><button id="b-resume" class="go">Resume</button><a id="b-street" class="alt" target="_blank" rel="noopener">See this spot in Street View</a><button id="b-new" class="alt" hidden>Load the new version</button><button id="b-skip" class="alt">Map: skip to another place</button><button id="b-turn" class="alt">Turn around</button><button id="b-roof" class="alt" hidden>Open the roof</button><button id="b-quit" class="alt">Menu</button></div></section>
+<section id="pause" class="screen" aria-label="Paused"><div class="sheet small"><h2>Paused</h2><p id="p-where"></p><p id="p-sound"></p><button id="b-resume" class="go">Resume</button><a id="b-street" class="alt" target="_blank" rel="noopener">See this spot in Street View</a><button id="b-new" class="alt" hidden>Load the new version</button><button id="b-skip" class="alt">Map: skip to another place</button><button id="b-turn" class="alt">Turn around</button><button id="b-fix" class="alt" hidden>Repair the car</button><button id="b-roof" class="alt" hidden>Open the roof</button><button id="b-quit" class="alt">Menu</button></div></section>
 <section id="map" class="screen" aria-label="Map"><div class="sheet"><h2>Where do you want to drive?</h2>
   <div id="map-view"><div id="map-in"><canvas id="map-pic"></canvas><svg id="map-svg" aria-hidden="true"></svg><i id="map-now" hidden></i><i id="map-pin"></i></div></div>
   <input id="map-range" type="range" min="60" step="100" aria-label="Place on the route"><p id="map-where" role="status"></p>
@@ -93,6 +94,6 @@ window.Pre = (() => {
 <section id="fail" class="screen"><div class="sheet small"><h2>3D is off</h2><p>This game needs WebGL 2. Try an up-to-date Safari or Chrome.</p><a href="../">All games</a></div></section>
 <script src="../tilt.js"></script>
 <script src="../engine/engine.js?v=2"></script>
-<script type="module" src="main.js?v=66"></script>
+<script type="module" src="main.js?v=67"></script>
 </body>
 </html>

@@ -20,6 +20,7 @@ export function init(scene) {
 }
 export function clear() { shots.length = puffs.length = bits.length = wrecks.length = 0; wait = 0.4; }
 export const puff = (s, d, h, o) => { if (puffs.length < MAX) puffs.push({ s, d, h, vs: 0, vd: 0, vh: 0, t: 0, life: 1, a: 1, r0: 1, r1: 2, c: [1, 1, 1], smoke: 1, ...o }); };
+export const bit = b => { if (bits.length >= BITS) bits.shift(); bits.push(b); };
 function boom(c, P) {
   const i = Tr.cars.indexOf(c); if (i >= 0) Tr.cars.splice(i, 1); const v = c.v, big = c.big ? 1.7 : 1, L = c.l / 2;
   puff(c.s, c.d, 1.2, { vs: v, r0: 9 * big, r1: 17 * big, life: 0.22, a: 1.6, c: [1, 0.86, 0.6], smoke: 0 });
@@ -44,7 +45,7 @@ export function update(dt, P, on, want, hit) {
   for (let i = wrecks.length - 1; i >= 0; i--) { const w = wrecks[i]; w.t += dt; w.s += w.vs * dt; const side = Math.sign(w.to - w.d); if (side === Math.sign(w.vd)) w.d += w.vd * dt; w.vh -= 9.81 * dt; w.h += w.vh * dt; if (w.h > 0) { w.x += w.wx * dt; w.z += w.wz * dt; } else { w.h = 0; if (w.vh < -4) { w.vh *= -0.28; w.wx *= 0.5; w.wz *= 0.5; } else { w.vh = 0; const f = a => lerp(a, Math.round(a / Math.PI) * Math.PI, Math.min(1, dt * 5)); w.x = f(w.x); w.z = f(w.z); } w.vs *= Math.exp(-dt * 1.6); }
     if ((w.fire -= dt) < 0 && w.t < 7) { w.fire = 0.07; puff(w.s, w.d, w.h + 1, { vs: w.vs * 0.6, vh: 2.5, vd: spread(0.6), r0: 1, r1: 2.2, life: 0.4, a: 0.8, c: [1, 0.35, 0.06], smoke: 0.2 }); puff(w.s, w.d, w.h + 1.6, { vs: w.vs * 0.4, vh: 4, vd: spread(1), r0: 1.4, r1: 5, life: 1.5, a: 0.45, c: [0.04, 0.04, 0.042] }); } if (w.s < P.s - 80 || w.t > 14) wrecks.splice(i, 1); }
   for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i]; b.t += dt; b.vh -= 9.81 * dt; b.s += b.vs * dt; b.d += b.vd * dt; b.h += b.vh * dt; b.r += b.w * dt; if (b.h < 0.05) { b.h = 0.05; b.vh *= -0.35; b.vs *= 0.7; b.vd *= 0.6; b.w *= 0.6; } if (b.t > 4 || b.s < P.s - 40) bits.splice(i, 1); }
-  for (let i = puffs.length - 1; i >= 0; i--) { const p = puffs[i]; p.t += dt; if (p.t >= p.life) { puffs[i] = puffs[puffs.length - 1]; puffs.pop(); continue; } p.s += p.vs * dt; p.d += p.vd * dt; p.h = Math.max(0.2, p.h + p.vh * dt); const k = Math.exp(-dt * 1.8); p.vs *= p.smoke === 1 ? k : 1; p.vd *= k; }
+  for (let i = puffs.length - 1; i >= 0; i--) { const p = puffs[i]; p.t += dt; if (p.t >= p.life) { puffs[i] = puffs[puffs.length - 1]; puffs.pop(); continue; } p.s += p.vs * dt; p.d += p.vd * dt; if (p.g) p.vh -= p.g * dt; p.h = Math.max(0.2, p.h + p.vh * dt); const k = Math.exp(-dt * 1.8); p.vs *= p.smoke === 1 ? k : 1; p.vd *= k; }
   return n;
 }
 export function draw(height, bright) {
