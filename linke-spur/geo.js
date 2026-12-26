@@ -3,8 +3,9 @@
 //   s  metres driven from Salzburg, d  metres to the right of its inner (left) lane edge.
 // World axes are three.js style: x east, y up, z south, in metres around 47.95 N 12.3 E.
 // On a country road d counts from the centre line, so oncoming traffic is at negative d.
-import * as Hoch from './hochfelln.js?v=11';
-import * as Arms from './arms.js?v=5';
+import * as Marks from './landmarks.js?v=1';
+import * as Hoch from './hochfelln.js?v=12';
+import * as Arms from './arms.js?v=6';
 import { ROADS } from './roads.js?v=16';
 export const G = {}; const roads = {}, wait = {}, fars = {};
 export const use = id => { for (const k in G) delete G[k]; return Object.assign(G, roads[id]); }, has = id => !!roads[id], copy = id => ({ ...roads[id] });
@@ -29,7 +30,7 @@ const region = id => fars[id] || (fars[id] = (async () => { const raw = await un
 async function open(id, tick) {
   const ab = id.includes('-'), steady = k => { // drop the odd post that belongs to a crossing road
     let up = 0; for (let i = 1; i < k.length; i++) up += Math.sign(k[i][1] - k[i - 1][1]); const g = k.map(([s, v]) => v - Math.sign(up) * s / 1000); return k.filter((q, i) => { const w = g.slice(Math.max(0, i - 5), i + 6).sort((a, b) => a - b); return Math.abs(g[i] - w[w.length >> 1]) < 1.2; }); }; const land = ab ? 'ab/' + id.replace(/r$/, '') : LANDS[id]; if (!land && id !== 'a8') await load('a8');
-  if (LANDS[id] === undefined && !ab && id !== 'a8' && id !== 'ae') await Arms.load(); const G = { id, dir: id === 'a8' ? 'data/' : ab ? `data/ab/${id}/` : `data/${id}/`, DM: 20, LW: 3.75 }, [file, hills, more0] = await Promise.all([fetched(id === 'a8' ? 'data/route.bin?v=3' : ab ? `data/ab/${id}/route.bin?v=3` : `data/${id}/route.bin?v=6`), land ? region(land) : null, ab || id === 'a8' || id === 'ae' ? fetched(`${id === 'a8' ? 'data/' : ab ? `data/ab/${id}/` : 'data/ae/'}exits.json?v=1`).then(b => new Response(b).json()).catch(() => null) : null]);
+  if (LANDS[id] === undefined && !ab && id !== 'a8' && id !== 'ae') await Arms.load(); if (!ab && !LANDS[id]) await Marks.load(); const G = { id, dir: id === 'a8' ? 'data/' : ab ? `data/ab/${id}/` : `data/${id}/`, DM: 20, LW: 3.75 }, [file, hills, more0] = await Promise.all([fetched(id === 'a8' ? 'data/route.bin?v=3' : ab ? `data/ab/${id}/route.bin?v=3` : `data/${id}/route.bin?v=6`), land ? region(land) : null, ab || id === 'a8' || id === 'ae' ? fetched(`${id === 'a8' ? 'data/' : ab ? `data/ab/${id}/` : 'data/ae/'}exits.json?v=1`).then(b => new Response(b).json()).catch(() => null) : null]);
   const raw = await unpack(file), n = size(raw); Object.assign(G, text(raw, n)); if (ab) G.km = steady(G.km);
   let o = 4 + n; const A = {};
   for (const [k, [t, c]] of Object.entries(G.arrays)) {

@@ -1,15 +1,16 @@
 // Builds the landscape in 500 m pieces around the car, from the real route, terrain, forests and buildings.
 import { ROADS } from './roads.js?v=16';
-import { M, U, T, tex } from './mats.js?v=13';
-import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend, below, borrow, copy, has, load } from './geo.js?v=29';
-import * as Hoch from './hochfelln.js?v=11';
-import * as Cross from './cross.js?v=12';
-import * as Arms from './arms.js?v=5';
-import * as Rings from './rings.js?v=27';
-import * as Rest from './rest.js?v=18';
-import * as Pit from './pit.js?v=18';
-import * as S from './signs.js?v=35';
-import { lot } from './cars.js?v=35';
+import { M, U, T, tex } from './mats.js?v=14';
+import { G, frame, at, put, ground, cover, rng, clamp, lerp, smooth, lanesAt, limitAt, bend, below, borrow, copy, has, load } from './geo.js?v=30';
+import * as Marks from './landmarks.js?v=1';
+import * as Hoch from './hochfelln.js?v=12';
+import * as Cross from './cross.js?v=13';
+import * as Arms from './arms.js?v=6';
+import * as Rings from './rings.js?v=28';
+import * as Rest from './rest.js?v=19';
+import * as Pit from './pit.js?v=19';
+import * as S from './signs.js?v=36';
+import { lot } from './cars.js?v=36';
 export const CH = 500; const V = { x: 0, y: 0, z: 0 };
 let scene, root, bank = 0, chunks = new Map(), queue = [], strips = {}, signs, farGroup; export const origin = { x: 0, z: 0 };
 const C = (r, g, b) => [r, g, b];
@@ -215,7 +216,7 @@ function overBridges(ch) {
 function buildings(ch) {
   const { s0, s1, o } = ch, b = G.bld, B = new Buf(o, ['aU', 3]); let lo = 0, hi = b.s.length; while (lo < hi) { const m = lo + hi >> 1; if (b.s[m] < s0) lo = m + 1; else hi = m; }
   const brick = ROADS[G.id].land === 'be', walls = brick ? [C(0.36, 0.17, 0.11), C(0.42, 0.21, 0.14), C(0.31, 0.15, 0.11), C(0.62, 0.59, 0.54), C(0.46, 0.33, 0.22)] : [C(0.62, 0.59, 0.52), C(0.68, 0.66, 0.62), C(0.6, 0.53, 0.4), C(0.64, 0.6, 0.48), C(0.55, 0.55, 0.52)], roofs = [C(0.24, 0.1, 0.06), C(0.2, 0.09, 0.06), C(0.13, 0.09, 0.07), C(0.27, 0.13, 0.08), C(0.1, 0.095, 0.095)], wood = C(0.16, 0.095, 0.05);
-  for (let i = lo; i < b.s.length && b.s[i] < s1; i++) { if (G.bare && G.bare.has(i)) continue; const s = b.s[i], d = b.d[i] / 10, l = b.l[i] / 10, q = b.w[i] / 10, t = b.t[i], f = frame(s), an = b.a[i] / 250 * Math.PI + Math.atan2(f.ty, f.tx), R = rng(i + 5), [x, y0, z] = gw(s, d), c = Math.cos(an), n = Math.sin(an); let h = b.h[i] / 2, y = y0 - 1.2; if (zone && (ch.am ? own8(x, z).e < l / 2 + 2 || Math.abs(d) > WIDE8 : its(x, z))) continue; mark(ch, s, d, l / 2 + 2);
+  for (let i = lo; i < b.s.length && b.s[i] < s1; i++) { if (G.bare && G.bare.has(i)) continue; const s = b.s[i], d = b.d[i] / 10; if (Marks.taken(s, d)) continue; const l = b.l[i] / 10, q = b.w[i] / 10, t = b.t[i], f = frame(s), an = b.a[i] / 250 * Math.PI + Math.atan2(f.ty, f.tx), R = rng(i + 5), [x, y0, z] = gw(s, d), c = Math.cos(an), n = Math.sin(an); let h = b.h[i] / 2, y = y0 - 1.2; if (zone && (ch.am ? own8(x, z).e < l / 2 + 2 || Math.abs(d) > WIDE8 : its(x, z))) continue; mark(ch, s, d, l / 2 + 2);
     const P = (a, e, u) => [x + a * c - e * n, y + u, z - a * n - e * c], L = l / 2, W = q / 2, far = Math.abs(d) > 300;
     if (t === 1) { h = Math.max(4.5, h); const col = R() < 0.5 ? C(0.5, 0.5, 0.49) : R() < 0.5 ? C(0.58, 0.55, 0.5) : C(0.36, 0.39, 0.42), kd = h > 7 || R() < 0.4 ? 2 : 3; H4(B, P, L, W, h + 1.2, col, kd); B.face([P(-L, W, h + 1.2), P(-L, -W, h + 1.2), P(L, -W, h + 1.2), P(L, W, h + 1.2)], C(0.24, 0.24, 0.235)); if (h > 40) { B.face([P(-L, W, h + 1), P(L, W, h + 1), P(L, W, h + 3), P(-L, W, h + 3)], col); } continue; }
     if (t === 2 && l * q < 50) { H4(B, P, L, W, 3.6, R() < 0.5 ? wood : walls[i % 5], 0); gable(B, P, L, W, 3.6, 0.8, roofs[(i * 7) % 5], wood, 0.25); continue; }
@@ -226,7 +227,7 @@ function buildings(ch) {
     H4(B, P, L, W, eav + 1.2, wc, t === 2 ? 3 : 1); if (t === 0 && R() < 0.4 && !far) { const e = eav * 0.55 + 1.2; for (const sg of [1, -1]) B.face(sg > 0 ? [P(-L, W + 0.06, e), P(L, W + 0.06, e), P(L, W + 0.06, eav + 1.2), P(-L, W + 0.06, eav + 1.2)] : [P(L, -W - 0.06, e), P(-L, -W - 0.06, e), P(-L, -W - 0.06, eav + 1.2), P(L, -W - 0.06, eav + 1.2)], wood, [[0, 0], [l, 0], [l, 2], [0, 2]], 3); }
     gable(B, P, L, W, eav + 1.2, rh, rc, wc, 0.9);
   }
-  const m = B.mesh(M.house, false, true); return m;
+  if (!ch.am) Marks.build(ch, B, mark); const m = B.mesh(M.house, false, true); return m;
 }
 const H4 = (B, P, L, W, h, c, k) => { const R = [[-L, W], [L, W], [L, -W], [-L, -W]]; for (let i = 0; i < 4; i++) { const a = R[i], b = R[(i + 1) % 4], n = Math.hypot(a[0] - b[0], a[1] - b[1]), q = [P(a[0], a[1], 0), P(b[0], b[1], 0), P(b[0], b[1], h), P(a[0], a[1], h)]; B.face(q.reverse(), c, [[0, h], [n, h], [n, 0], [0, 0]], k); } };
 function gable(B, P, L, W, e, r, c, wc, ov) { const s = r / W, a = W + ov, l = L + ov, y = e - s * ov; B.face([P(-l, a, y), P(-l, 0, e + r), P(l, 0, e + r), P(l, a, y)], c, [[0, 0], [0, W], [2 * l, W], [2 * l, 0]], 4); B.face([P(l, -a, y), P(l, 0, e + r), P(-l, 0, e + r), P(-l, -a, y)], c, [[0, 0], [0, W], [2 * l, W], [2 * l, 0]], 4); B.face([P(-L, W, e), P(-L, -W, e), P(-L, 0, e + r)], wc); B.face([P(L, -W, e), P(L, W, e), P(L, 0, e + r)], wc); B.face([P(-l, a, y - 0.02), P(l, a, y - 0.02), P(l, 0, e + r - 0.02), P(-l, 0, e + r - 0.02)], C(0.12, 0.08, 0.05)); B.face([P(l, -a, y - 0.02), P(-l, -a, y - 0.02), P(-l, 0, e + r - 0.02), P(l, 0, e + r - 0.02)], C(0.12, 0.08, 0.05)); }
