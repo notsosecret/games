@@ -11,6 +11,7 @@ Browser games built for phones first. Plain HTML, CSS and JavaScript with no bui
 | Sway | `sway/` | https://notsosecret.github.io/games/sway/ |
 | Orrowen | `orrowen/` | https://notsosecret.github.io/games/orrowen/ |
 | Linke Spur | `linke-spur/` | https://notsosecret.github.io/games/linke-spur/ |
+| Leeward | `leeward/` | https://notsosecret.github.io/games/leeward/ |
 
 To add a game, put it in a new folder with relative links and a 1200 × 750 `cover.jpg`, then add it to the list in `index.html` and to the table above.
 
@@ -141,3 +142,17 @@ The map that opens during a drive is `nav.js`: it works out the way to the place
 `ride.html` sets up a ride (road, start, finish, car, conditions, traffic, name) and puts it into a link that `main.js` reads (`shared`). Both pages draw their map with `roadmap.js`.
 
 Data in `data/` (Salzburg to Munich, and the distant hills for all roads), `data/ae/` (Munich to Salzburg), `data/ks/`, `data/kw/` (to Kössen via Schleching and via Reit im Winkl), `data/rs/`, `data/rw/` (back), `data/ee/`, `data/er/` (Ertvelde to Eeklo and back; `ee/far.*` is shared by both), `data/ab/` (the other autobahns, one folder per section, `r` for the way back; `far.*` is shared by both): © OpenStreetMap contributors (ODbL) and Overture Maps Foundation (December 2026); contains modified Copernicus Sentinel data 2025 and 2026; elevation from Mapzen Terrain Tiles. Lettering: a subset of D-DIN (SIL Open Font License, `fonts/OFL.txt`). Road and land heights: laser terrain model DGM1 of the Bayerische Vermessungsverwaltung (CC BY 4.0) in Bavaria, the 20 m laser terrain model by Sonny (https://sonny.4lima.de, CC BY 4.0) on the autobahns elsewhere in Germany (on roads in Bavaria it is 9 to 15 cm off the 1 m model at half of all places, and within 40 cm at 95 %), Copernicus DEM GLO-30 for a few distant hills, DGM Österreich in Austria.
+
+# Leeward
+
+A sailing and trading game in the Caribbean of 1680, in `leeward/`. Play: https://notsosecret.github.io/games/leeward/
+
+- `econ.js`: goods, towns, prices, ships, contracts and news. No graphics, so it can be tested in Node
+- `geo.js`: the map (coast, heights, depths), land shape and way-finding for ships
+- `world.js`, `ships.js`, `build.js`: sea, land, towns and light; ships, sails and wakes; the model builder
+- `main.js`, `ui.js`, `audio.js`: sailing, pirates and saving (localStorage); port screens and chart; synthesised sound
+- `map.png`: three grey pictures stacked (coast distance, land height, sea depth), made by `tools/bake.py` from Natural Earth coastlines (public domain) and Terrarium elevation tiles (Mapzen/AWS: SRTM, GMTED2010, ETOPO1). Small islands are drawn larger than life
+
+Fonts: IM Fell Double Pica and Alegreya Sans, SIL Open Font License (`leeward/fonts/`).
+
+Keyboard: A and D steer, W and S set or furl the sails, Space fires, M opens the chart. Raise the `?v=` numbers in `index.html` when files change.

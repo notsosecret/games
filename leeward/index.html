@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Leeward</title>
+<meta name="description" content="Sail and trade across the real Caribbean of 1680. Buy cheap, sell dear, outrun pirates and work your way up to a galleon. For phones and desktop browsers.">
+<meta name="theme-color" content="#0f5670">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Leeward">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="modulepreload" href="../drift/lib/three.min.js">
+<link rel="preload" href="fonts/im-fell-double-pica-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body data-screen="load">
+<canvas id="view" aria-label="Your ship on the Caribbean Sea, seen from above"></canvas>
+<div id="names" aria-hidden="true"></div>
+<div id="stick" aria-hidden="true"><i></i></div>
+
+<div id="hud">
+  <div id="stats"><b id="h-gold"></b><span id="h-hold"></span><span id="h-day"></span><div id="hullbar" role="img" aria-label="Hull"><i></i></div></div>
+  <div id="tools"><button id="b-chart" class="pill"><svg viewBox="0 0 24 24"><path d="M3 5.5 9 3l6 2.5L21 3v15.5L15 21l-6-2.500L3 21zM9 3v15.500M15 5.500V21" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/></svg>Chart</button><button id="b-menu" class="pill round" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+  <div id="wind" role="img" aria-label="Wind and speed"><svg viewBox="-50 -50 100 100"><circle r="46" class="face"/><path d="M0-44V-36M0 44V36M44 0H36M-44 0H-36" class="tick"/><text y="-23">N</text><g id="w-arrow"><path d="M0-31 8-13H3V24H-3V-13H-8Z"/></g><g id="w-ship"><path d="M0-15Q7-5 5 12H-5Q-7-5 0-15Z"/></g></svg><span id="h-speed"></span></div>
+  <div id="aim" aria-hidden="true"><i></i><span></span></div>
+  <div id="acts"><button id="b-fire" class="main">Fire broadside</button><button id="b-dock" class="main"></button><div class="row"><button id="b-sail" class="pill"></button><button id="b-fast" class="pill"></button></div></div>
+</div>
+<p id="toast" role="status"></p>
+
+<main id="title" class="screen"><div><h1>Leeward</h1><p>Sail and trade across the Caribbean, 1680.</p><button id="b-go" class="main"></button><button id="b-new" class="plain">Start a new voyage</button><a class="plain" href="../">More games</a></div></main>
+
+<section id="port" class="screen" aria-label="In port"><div class="sheet">
+  <header><div><h2 id="p-name"></h2><p id="p-sub"></p></div><div class="purse"><b id="p-gold"></b><span id="p-hold"></span></div></header>
+  <nav role="tablist"><button data-tab="market" role="tab">Market</button><button data-tab="work" role="tab">Work and news</button><button data-tab="yard" role="tab">Shipyard</button></nav>
+  <div id="p-body"></div>
+  <div id="deal" hidden></div>
+  <footer><button id="b-travel" class="main">Chart and fast travel</button><button id="b-leave" class="alt">Set sail</button></footer>
+</div></section>
+
+<section id="chart" class="screen" aria-label="Chart"><canvas id="c-map"></canvas><button id="c-close" class="pill">Close chart</button><p id="c-hint">Tap a port</p><div id="c-card" hidden></div></section>
+<section id="menu" class="screen dim" aria-label="Menu"><div class="box"><h2>Ship’s log</h2><dl id="m-stats"></dl><button id="m-close" class="main">Back to the sea</button><div class="pair"><button id="m-sound" class="alt"></button><button id="m-pirates" class="alt"></button></div><p class="how">Drag anywhere to steer, or tap where you want to go. Pinch to zoom. The game saves by itself on this device.<span class="keys"> Keyboard: A and D steer, W and S set or furl the sails, Space fires, M opens the chart.</span></p><a class="plain" href="../">More games</a></div></section>
+<section id="note" class="screen dim" aria-label="Message"><div class="box"><h2></h2><p></p><button class="main"></button></div></section>
+<section id="fail" class="screen dim"><div class="box"><h2>3D is off</h2><p>This game needs WebGL 2, which this browser isn’t offering. Try an up-to-date Safari or Chrome.</p></div></section>
+<noscript>This game needs JavaScript.</noscript>
+<script type="module" src="main.js?v=1"></script>
+</body>
+</html>
