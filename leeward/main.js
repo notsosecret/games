@@ -141,7 +141,8 @@ function input(el) {
 const setZoom = f => { zoom = Math.min(1.9, Math.max(.42, zoom * f)); };
 function closeChart() { if (busy) return; A.play('tap'); screen(S.port != null ? 'port' : 'sea'); }
 function menu() { const w = E.worth(S), r = E.RANKS[S.rank + 1], rows = [['Rank', E.RANKS[S.rank][1]], ['Worth', money(w) + ' gold'], ...(r ? [['Next rank at', money(r[0])]] : []), ['Ship', E.ship(S).name], ['Ports found', `${S.known.length} of ${E.PORTS.length}`], ['Best sale', money(S.stats.best) + ' gold profit'], ['Pirates sunk', S.stats.sunk], ['Distance sailed', money(S.stats.miles) + ' miles']]; $('#m-stats').innerHTML = rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join(''); toggles(); screen('menu'); }
-const toggles = () => { $('#m-sound').textContent = A.isOn() ? 'Turn sound off' : 'Turn sound on'; $('#m-pirates').textContent = S.pirates ? 'Turn pirates off' : 'Turn pirates on'; };
+const muteButton = () => { const b = $('#b-mute'), on = A.isOn(); b.classList.toggle('off', !on); b.setAttribute('aria-label', on ? 'Turn sound off' : 'Turn sound on'); };
+const toggles = () => { muteButton(); $('#m-sound').textContent = A.isOn() ? 'Turn sound off' : 'Turn sound on'; $('#m-pirates').textContent = S.pirates ? 'Turn pirates off' : 'Turn pirates on'; };
 
 /* ---- start ---- */
 function begin(s) { S = s; newShip(); zoom = 1; clearSea(); view.d = 0; if (S.port == null) { screen('sea'); if (!G.open(S.x, S.z)) Object.assign(S, G.nearestOpen(S.x, S.z)); } else { const p = S.port; dock(p); if (!S.hints.start) { S.hints.start = 1; toast('Buy what is made here, then sell it where it’s wanted', 6000); } } look(0, true); }
@@ -157,7 +158,7 @@ function size() { ren.setPixelRatio(Math.min(ratio, devicePixelRatio || 1)); ren
 async function boot() {
   try { ren = new T.WebGLRenderer({ canvas: $('#view'), antialias: true, powerPreference: 'high-performance' }); } catch { return screen('fail'); }
   ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFShadowMap; cam = new T.PerspectiveCamera(46, 1, 2, 900); const [,] = await Promise.all([G.load('map.png?v=1'), document.fonts.load('20px Fell'), document.fonts.load('800 20px Aleg')]); W.init(ren); size(); addEventListener('resize', size);
-  try { A.setOn(localStorage.getItem(KEY + '-sound') !== '0'); } catch { /* keep sound on */ } UI.setup(app); input($('#view')); const old = read();
+  try { A.setOn(localStorage.getItem(KEY + '-sound') !== '0'); } catch { /* keep sound on */ } muteButton(); $('#b-mute').onclick = () => { setSound(!A.isOn()); if (A.isOn()) { A.init(); A.play('tap'); } muteButton(); }; UI.setup(app); input($('#view')); const old = read();
   S = E.fresh(); const h = G.place(20.45, -73.3); Object.assign(S, { x: h.x, z: h.z, a: 1.9, day: .36, ship: old?.ship || 'sloop' }); newShip(); S.port = null; screen('title'); look(0, true); W.stream(view.x, view.z, 170, 12);
   const start = s => { A.init(); A.play('sails'); begin(s); }; $('#b-go').textContent = old ? 'Continue voyage' : 'Set sail'; $('#b-new').hidden = !old; $('#b-go').onclick = () => start(old || E.fresh()); let sure = false; $('#b-new').onclick = () => { if (!sure) { sure = true; $('#b-new').textContent = 'This erases your saved voyage. Tap again to start over'; return; } start(E.fresh()); };
   $('#b-chart').onclick = app.openChart; $('#c-close').onclick = closeChart; $('#b-menu').onclick = () => { A.play('tap'); menu(); }; $('#m-close').onclick = () => { screen('sea'); save(); }; $('#m-sound').onclick = () => { setSound(!A.isOn()); toggles(); }; $('#m-pirates').onclick = () => { S.pirates = !S.pirates; if (!S.pirates) foes.forEach(f => { if (f.pirate) f.flee = 1; }); toggles(); };

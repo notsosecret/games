@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="modulepreload" href="../drift/lib/three.min.js">
 <link rel="preload" href="fonts/im-fell-double-pica-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body data-screen="load">
 <canvas id="view" aria-label="Your ship on the Caribbean Sea, seen from above"></canvas>
@@ -29,6 +29,7 @@
   <div id="aim" aria-hidden="true"><i></i><span></span></div>
   <div id="acts"><button id="b-fire" class="main">Fire broadside</button><button id="b-dock" class="main"></button><div class="row"><button id="b-sail" class="pill"></button><button id="b-fast" class="pill"></button></div></div>
 </div>
+<button id="b-mute" class="pill round"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500Z" fill="currentColor"/><path class="son" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="soff" d="m16 9.500 5 5m0-5-5 5"/></svg></button>
 <p id="toast" role="status"></p>
 
 <main id="title" class="screen"><div><h1>Leeward</h1><p>Sail and trade across the Caribbean, 1680.</p><button id="b-go" class="main"></button><button id="b-new" class="plain">Start a new voyage</button><a class="plain" href="../">More games</a></div></main>
@@ -46,6 +47,6 @@
 <section id="note" class="screen dim" aria-label="Message"><div class="box"><h2></h2><p></p><button class="main"></button></div></section>
 <section id="fail" class="screen dim"><div class="box"><h2>3D is off</h2><p>This game needs WebGL 2, which this browser isn’t offering. Try an up-to-date Safari or Chrome.</p></div></section>
 <noscript>This game needs JavaScript.</noscript>
-<script type="module" src="main.js?v=1"></script>
+<script type="module" src="main.js?v=2"></script>
 </body>
 </html>
