@@ -3,7 +3,7 @@ import * as T from '../drift/lib/three.min.js';
 import * as G from './geo.js';
 import * as E from './econ.js';
 import * as W from './world.js';
-import * as UI from './ui.js';
+import * as UI from './ui.js?v=2';
 import * as A from './audio.js';
 import { makeShip, Wake, wakeLight } from './ships.js';
 const { $, toast, money } = UI, body = document.body, KEY = 'leeward', PI = Math.PI, lerp = (a, b, t) => a + (b - a) * t, rnd = (a, b) => a + Math.random() * (b - a), wrap = a => ((a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI, bearing = (x, z) => Math.atan2(x, -z);
@@ -164,6 +164,6 @@ async function boot() {
   $('#b-chart').onclick = app.openChart; $('#c-close').onclick = closeChart; $('#b-menu').onclick = () => { A.play('tap'); menu(); }; $('#m-close').onclick = () => { screen('sea'); save(); }; $('#m-sound').onclick = () => { setSound(!A.isOn()); toggles(); }; $('#m-pirates').onclick = () => { S.pirates = !S.pirates; if (!S.pirates) foes.forEach(f => { if (f.pirate) f.flee = 1; }); toggles(); };
   $('#b-dock').onclick = () => { const p = nearPort(); if (p >= 0) dock(p); }; $('#b-fire').onclick = fire; $('#b-sail').onclick = () => { sails = sails ? 0 : 1; A.play('sails'); hudIn = 0; }; $('#b-fast').onclick = () => { fast = !fast && !chased(); hudIn = 0; };
   document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); A.hush(); } else A.wake(); }); addEventListener('pagehide', save); document.addEventListener('pointerup', A.wake); document.addEventListener('gesturestart', e => e.preventDefault()); requestAnimationFrame(frame);
-  if (location.hash === '#test') window.game = { get S() { return S; }, set zoom(v) { zoom = v; }, E, G, W, app, dock, spawn, step, begin, foes: () => foes, flotsam, cam, ren, set day(v) { S.day = v; } };
+  if (location.hash === '#test') window.game = { UI, get S() { return S; }, set zoom(v) { zoom = v; }, E, G, W, app, dock, spawn, step, begin, foes: () => foes, flotsam, cam, ren, set day(v) { S.day = v; } };
 }
 boot();

@@ -80,10 +80,19 @@ function bake() {
   }
   g.putImageData(d, 0, 0);
 }
+export const chartView = () => ({ ...V, at: i => [sx(A.site(i).h.x), sy(A.site(i).h.z)] });
 const cw = () => cv.clientWidth, chh = () => cv.clientHeight, sx = x => (x - V.x) * V.k + cw() / 2, sy = z => (z - V.z) * V.k + chh() / 2;
-function clampV() { V.k = Math.max(cw() / (G.MX * 2), chh() / (G.MZ * 2), Math.min(2.2, V.k)); const a = Math.max(0, G.MX - cw() / 2 / V.k), b = Math.max(0, G.MZ - chh() / 2 / V.k); V.x = Math.max(-a, Math.min(a, V.x)); V.z = Math.max(-b, Math.min(b, V.z)); }
+function clampV() { V.k = Math.max(cw() / (G.MX * 2), chh() / (G.MZ * 2), Math.min(2.2, V.k)); const a = Math.max(0, G.MX - cw() / 2 / V.k), b = Math.max(0, G.MZ - chh() / 2 / V.k); V.x = Math.max(-a - room.left / V.k, Math.min(a, V.x)); V.z = Math.max(-b, Math.min(b + room.below / V.k, V.z)); }
+// The chart stays put when a port is tapped. Only a port that the card would hide slides out from under it, by the shortest way.
+let room = { left: 0, below: 0 }, slide = 0;
+function uncover(i) {
+  const c = $('#c-card').getBoundingClientRect(), q = A.site(i).h, x = sx(q.x), y = sy(q.z), gap = 34; if (y < c.top - gap || x > c.right + gap || x < c.left - gap) return;
+  const up = y - c.top + gap, right = c.right + gap - x, side = c.right + 120 < cw() && right < up, x0 = V.x, z0 = V.z, x1 = side ? x0 - right / V.k : x0, z1 = side ? z0 : z0 + up / V.k, t0 = performance.now(), me = ++slide;
+  if (side) room.left = Math.max(room.left, right); else room.below = Math.max(room.below, up);
+  const f = () => { if (me !== slide) return; const t = Math.min(1, (performance.now() - t0) / 220), e = t * (2 - t); V.x = x0 + (x1 - x0) * e; V.z = z0 + (z1 - z0) * e; draw(); if (t < 1) requestAnimationFrame(f); }; requestAnimationFrame(f);
+}
 export function openChart(s, me, target = -1) {
-  S = s; if (!base) bake(); trip = null; document.body.classList.remove('moving'); document.body.dataset.screen = 'chart'; V.k = Math.max(.42, Math.min(.75, cw() / 900)); V.x = me.x; V.z = me.z; pick = -1; way = null; $('#c-card').hidden = true; if (target >= 0) choose(target); draw();
+  S = s; if (!base) bake(); trip = null; document.body.classList.remove('moving'); document.body.dataset.screen = 'chart'; V.k = Math.max(.42, Math.min(.75, cw() / 900)); V.x = me.x; V.z = me.z; room = { left: 0, below: 0 }; slide++; pick = -1; way = null; $('#c-card').hidden = true; if (target >= 0) choose(target); draw();
 }
 const shipMark = (g, x, y, a) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, -11); g.quadraticCurveTo(7, -2, 4.5, 9); g.lineTo(-4.5, 9); g.quadraticCurveTo(-7, -2, 0, -11); g.fillStyle = '#a81e63'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); g.fill(); g.restore(); };
 function line(g, pts, dash) { g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](sx(p.x), sy(p.z))); g.setLineDash(dash); g.strokeStyle = '#a81e63'; g.lineWidth = 2.5; g.lineJoin = g.lineCap = 'round'; g.stroke(); g.setLineDash([]); }
@@ -103,18 +112,18 @@ function choose(i) {
   const jobs = S.jobs.filter(j => j.to === i).map(j => `${j.n} ${E.GOODS[j.good].name.toLowerCase()} in ${Math.max(0, Math.ceil(j.until - S.day))} days for ${money(j.pay)}`).join('; ');
   const mine = E.GOODS.filter(g => S.cargo[g.i] && seen).map(g => `${g.name} ${seen.price[g.i]}`).join(', ');
   c.innerHTML = `<div><h2>${p.name}</h2><p id="p-sub">${E.NATIONS[p.nation][0]}${here ? ' · you are here' : ` · ${n1(Math.max(.1, days).toFixed(1), 'day')} away`}</p></div><dl><dt>Makes</dt><dd>${list(p.makes)}</dd><dt>Wants</dt><dd>${list(p.wants)}</dd>${jobs ? `<dt>Contract</dt><dd>${jobs}</dd>` : ''}${mine ? `<dt>Paid for your cargo</dt><dd>${mine} <span style="color:var(--soft)">(${n1(Math.floor(S.day - seen.day), 'day')} ago)</span></dd>` : ''}</dl>` + (here ? '' : `<div class="two"><button class="main" id="c-fast" ${can ? '' : 'disabled'}>Fast travel<small>${!been ? 'Sail there once first' : A.chased() ? 'Not with pirates near' : S.gold < cost ? `Needs ${money(cost)} gold` : `${money(cost)} gold for the crew`}</small></button><button class="alt" id="c-sail">Sail there<small>Free, crew steers</small></button></div>`);
-  c.hidden = false; if (!here) { $('#c-fast').onclick = () => A.travel(i, way, days, cost); $('#c-sail').onclick = () => A.course(i, way); const q = A.site(i).h, me = A.me(), wide = cw() > chh(), ch = c.offsetHeight + 20, k = Math.min((cw() - (wide ? c.offsetWidth + 80 : 90)) / (Math.abs(q.x - me.x) + 40), (chh() - (wide ? 120 : ch + 130)) / (Math.abs(q.z - me.z) + 40)); V.k = Math.max(.3, Math.min(1.1, k)); V.x = (q.x + me.x) / 2 - (wide ? (c.offsetWidth + 20) / 2 / V.k : 0); V.z = (q.z + me.z) / 2 + (wide ? 0 : (ch - 60) / 2 / V.k); } draw();
+  c.hidden = false; if (!here) { $('#c-fast').onclick = () => A.travel(i, way, days, cost); $('#c-sail').onclick = () => A.course(i, way); } uncover(i); draw();
 }
 /** Plays the voyage on the chart, then resolves. */
 export function voyage(w, days, from) {
-  $('#c-card').hidden = true; document.body.classList.add('moving'); const T0 = performance.now(), D = Math.min(3200, 1300 + days * 700); let mn = [1e9, 1e9], mx = [-1e9, -1e9]; for (const p of w.pts) { mn = [Math.min(mn[0], p.x), Math.min(mn[1], p.z)]; mx = [Math.max(mx[0], p.x), Math.max(mx[1], p.z)]; }
+  slide++; $('#c-card').hidden = true; document.body.classList.add('moving'); const T0 = performance.now(), D = Math.min(3200, 1300 + days * 700); let mn = [1e9, 1e9], mx = [-1e9, -1e9]; for (const p of w.pts) { mn = [Math.min(mn[0], p.x), Math.min(mn[1], p.z)]; mx = [Math.max(mx[0], p.x), Math.max(mx[1], p.z)]; }
   V.k = Math.min(1.4, (cw() - 90) / (mx[0] - mn[0] + 20), (chh() - 220) / (mx[1] - mn[1] + 20)); V.x = (mn[0] + mx[0]) / 2; V.z = (mn[1] + mx[1]) / 2; way = w;
   return new Promise(res => { const f = () => { const t = Math.min(1, (performance.now() - T0) / D), e = t * t * (3 - 2 * t); let l = e * w.len, i = 1; const done = [w.pts[0]]; for (; i < w.pts.length; i++) { const a = w.pts[i - 1], b = w.pts[i], d = Math.hypot(b.x - a.x, b.z - a.z); if (l > d && i < w.pts.length - 1) { l -= d; done.push(b); continue; } const q = Math.min(1, l / (d || 1)); trip = { at: { x: a.x + (b.x - a.x) * q, z: a.z + (b.z - a.z) * q, a: Math.atan2(b.x - a.x, a.z - b.z) }, done }; done.push(trip.at); break; } draw(); toast(`Day ${Math.floor(from + days * e) + 1}`, 900); if (t < 1) requestAnimationFrame(f); else setTimeout(() => { trip = null; document.body.classList.remove('moving'); res(); }, 250); }; f(); });
 }
 function chartInput() {
   const ps = new Map(); let moved = 0, gap = 0; const soon = () => { if (!dirty) { dirty = true; requestAnimationFrame(() => { dirty = false; draw(); }); } };
   const zoom = (f, x, y) => { const wx = (x - cw() / 2) / V.k + V.x, wz = (y - chh() / 2) / V.k + V.z; V.k *= f; clampV(); V.x = wx - (x - cw() / 2) / V.k; V.z = wz - (y - chh() / 2) / V.k; soon(); };
-  cv.onpointerdown = e => { if (trip) return; cv.setPointerCapture(e.pointerId); ps.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ps.size === 1) moved = 0; else { const [a, b] = [...ps.values()]; gap = Math.hypot(a.x - b.x, a.y - b.y); moved = 99; } };
+  cv.onpointerdown = e => { if (trip) return; slide++; cv.setPointerCapture(e.pointerId); ps.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ps.size === 1) moved = 0; else { const [a, b] = [...ps.values()]; gap = Math.hypot(a.x - b.x, a.y - b.y); moved = 99; } };
   cv.onpointermove = e => { const p = ps.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy); if (ps.size === 1) { if (moved > 8) { V.x -= dx / V.k; V.z -= dy / V.k; soon(); } } else { const [a, b] = [...ps.values()], d = Math.hypot(a.x - b.x, a.y - b.y); zoom(d / (gap || d), (a.x + b.x) / 2, (a.y + b.y) / 2); gap = d; } };
   cv.onpointerup = cv.onpointercancel = e => { if (!ps.delete(e.pointerId) || moved > 8 || e.type !== 'pointerup') return; let b = -1, bd = 34; E.PORTS.forEach((p, i) => { const q = A.site(i).h, d = Math.hypot(sx(q.x) - e.clientX, sy(q.z) - e.clientY); if (d < bd) { bd = d; b = i; } }); A.sound('tap'); if (b >= 0) choose(b); else { pick = -1; way = null; $('#c-card').hidden = true; draw(); } };
   cv.onwheel = e => { e.preventDefault(); if (!trip) zoom(Math.exp(-e.deltaY * .0015), e.clientX, e.clientY); }; addEventListener('resize', () => { if (document.body.dataset.screen === 'chart') soon(); });
